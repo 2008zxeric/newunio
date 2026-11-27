@@ -41,7 +41,7 @@ export function useMemberData(): {
       const saved = localStorage.getItem(POINTS_KEY);
       if (saved !== null) return parseInt(saved, 10) || 0;
     } catch (e) { /* ignore */ }
-    return 1200; // 示例积分（银叶等级演示）
+    return 0; // 未登录/无记录时为 0 积分，不再使用演示积分
   });
   const [overrideLevel, setOverrideLevelState] = useState<MemberLevelKey | null>(() => {
     try {
