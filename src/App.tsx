@@ -34,6 +34,14 @@ const TAB_HASH: Record<string, string> = {
   poster: '/poster',
 };
 
+const SERIES_KEYS = ['yuan', 'he', 'sheng', 'jing'];
+
+// 从 hash 中解析馆藏系列参数（如 #/collection?series=yuan），无/非法值返回 null（全部）
+const getSeriesFromHash = (): string | null => {
+  const m = window.location.hash.match(/[?&]series=([a-z]+)/);
+  return m && SERIES_KEYS.includes(m[1]) ? m[1] : null;
+};
+
 const getTabFromHash = (): string => {
   const h = window.location.hash;
   if (h.includes('/admin')) return 'admin';
@@ -77,7 +85,15 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>(getTabFromHash);
+  const [collectionSeries, setCollectionSeries] = useState<string | null>(getSeriesFromHash);
   const navigate = useNavigate();
+
+  // 页脚/入口按系列跳馆藏：设置系列筛选并同步 hash（可分享/刷新保持）
+  const goCollectionSeries = (series: string) => {
+    setCollectionSeries(series);
+    setActiveTab('collection');
+    navigate(`/collection?series=${series}`);
+  };
   // 后台 tab → #/admin 路由（仅当 hash 尚未进入后台时导航；避免 #/admin/login 被踢回 #/admin 死循环）
   useEffect(() => {
     if (activeTab === 'admin' && !window.location.hash.includes('/admin')) navigate('/admin');
@@ -97,6 +113,7 @@ export default function App() {
     const onHashChange = () => {
       const t = getTabFromHash();
       setActiveTab((prev) => (prev === t ? prev : t));
+      setCollectionSeries(getSeriesFromHash());
       // 路由切换 → 页面回到最上方（手机端点击栏目入口后默认显示顶部；双保险兼容 iOS）
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
@@ -214,6 +231,7 @@ export default function App() {
             {(activeTab === 'collection' || activeTab === 'series' || activeTab === 'catalog') && (
               <ProductCatalog
                 onSelectProduct={(p) => setSelectedProduct(p)}
+                initialSeries={collectionSeries}
               />
             )}
 
@@ -299,10 +317,10 @@ export default function App() {
                 </span>
               </div>
               <ul className="space-y-1.5 text-[11px] text-[#2D2D2A]/75">
-                <li><button onClick={() => setActiveTab('collection')} className="hover:text-[#8C7E6A] transition-colors text-left">元 · 单方精油与基础油</button></li>
-                <li><button onClick={() => setActiveTab('collection')} className="hover:text-[#8C7E6A] transition-colors text-left">合 · 身心灵协同复方</button></li>
-                <li><button onClick={() => setActiveTab('collection')} className="hover:text-[#8C7E6A] transition-colors text-left">生 · 有机植物纯露水相</button></li>
-                <li><button onClick={() => setActiveTab('collection')} className="hover:text-[#8C7E6A] transition-colors text-left">香 · 空间黑岩扩香器物</button></li>
+                <li><button onClick={() => goCollectionSeries('yuan')} className="hover:text-[#8C7E6A] transition-colors text-left">元 · 单方精油与基础油</button></li>
+                <li><button onClick={() => goCollectionSeries('he')} className="hover:text-[#8C7E6A] transition-colors text-left">合 · 身心灵协同复方</button></li>
+                <li><button onClick={() => goCollectionSeries('sheng')} className="hover:text-[#8C7E6A] transition-colors text-left">生 · 有机植物纯露水相</button></li>
+                <li><button onClick={() => goCollectionSeries('jing')} className="hover:text-[#8C7E6A] transition-colors text-left">香 · 空间黑岩扩香器物</button></li>
               </ul>
             </div>
 

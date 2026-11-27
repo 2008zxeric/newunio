@@ -11,13 +11,18 @@ import { useWishlist } from '../hooks/useWishlist';
 
 interface ProductCatalogProps {
   onSelectProduct: (product: ProductItem) => void;
+  /** 入口指定的初始系列筛选（如页脚按系列跳转 'yuan'|'he'|'sheng'|'jing'）；null/缺省为全部 */
+  initialSeries?: string | null;
 }
 
-export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct }) => {
+const toSeriesFilter = (s?: string | null): SeriesKey | 'all' =>
+  s && (Object.keys(SERIES_META) as string[]).includes(s) ? (s as SeriesKey) : 'all';
+
+export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct, initialSeries }) => {
   const [allProducts, setAllProducts] = useState<ProductItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSeries, setSelectedSeries] = useState<SeriesKey | 'all'>('all');
+  const [selectedSeries, setSelectedSeries] = useState<SeriesKey | 'all'>(() => toSeriesFilter(initialSeries));
   const [selectedSubgroup, setSelectedSubgroup] = useState<string>('all');
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const [sortBy, setSortBy] = useState<'no' | 'code' | 'cn'>('no');
@@ -36,6 +41,12 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct 
     });
     return () => { mounted = false; };
   }, []);
+
+  // 入口系列参数变化时同步筛选（如在馆藏页内再次点击页脚系列入口）
+  useEffect(() => {
+    setSelectedSeries(toSeriesFilter(initialSeries));
+    setSelectedSubgroup('all');
+  }, [initialSeries]);
 
   const { wishlistCodes, toggleWishlist, isWishlisted } = useWishlist();
 
