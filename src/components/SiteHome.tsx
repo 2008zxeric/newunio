@@ -348,7 +348,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs pt-2">
                 <div className="p-3 rounded-xl bg-[#17251B]/70 border border-[#C5B49A]/30">
-                  <span className="text-[#E8DAC8] font-bold block mb-0.5">精准精准匹配</span>
+                  <span className="text-[#E8DAC8] font-bold block mb-0.5">精准匹配</span>
                   <span className="text-[10px] text-[#D5CBB9]">复方/单方协同建议</span>
                 </div>
                 <div className="p-3 rounded-xl bg-[#17251B]/70 border border-[#C5B49A]/30">
@@ -357,7 +357,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 </div>
                 <div className="p-3 rounded-xl bg-[#17251B]/70 border border-[#C5B49A]/30">
                   <span className="text-[#E8DAC8] font-bold block mb-0.5">专属使用仪式</span>
-                  <span className="text-[10px] text-[#D5CBB9]">吸吸法/按摩/扩香建议</span>
+                  <span className="text-[10px] text-[#D5CBB9]">吸嗅法/按摩/扩香建议</span>
                 </div>
               </div>
 

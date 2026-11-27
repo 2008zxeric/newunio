@@ -73,93 +73,20 @@ export interface UserHealthProfile {
   shippingAddress: string;
 }
 
-const DEFAULT_PROFILE: UserHealthProfile = {
-  name: '宋元静',
-  phone: '138****8823',
-  email: 'song.yj@unioaroma.com',
-  vipTier: 'UNIO 觉知黑金会员',
-  preferredNotes: ['深沉木质调', '保加利亚玫瑰', '阿曼乳香'],
-  ageGroup: '31-45 岁',
-  gender: 'female',
-  sleepQuality: '浅睡多梦 / 易惊醒',
-  stressLevel: '高度工作压力 / 肩颈紧绷',
-  skinType: '混合偏干 / 轻度敏感',
-  contraindications: ['无孕期', '轻度花粉过敏'],
-  shippingAddress: '浙江省宁波市鄞州区首南街道UNIO寻香工作室 302室',
+const EMPTY_PROFILE: UserHealthProfile = {
+  name: '访客',
+  phone: '',
+  email: '',
+  vipTier: 'UNIO 会员',
+  preferredNotes: [],
+  ageGroup: '',
+  gender: '',
+  sleepQuality: '',
+  stressLevel: '',
+  skinType: '',
+  contraindications: [],
+  shippingAddress: '',
 };
-
-// 示例订单（宋元静 2026-08-06 提交——orders 为空时展示效果；真实提交后自动切换）
-const DEMO_ORDERS = [
-  {
-    id: 'UO-DEMO-001',
-    items: [
-      { code: 'H-B-003', cn: '暖宫温经复方', en: 'Womb Warming Blend', price: '¥360', qty: 1 },
-      { code: 'YU02', cn: '真正薰衣草', en: 'True Lavender', price: '¥158/10ml', qty: 1 },
-    ],
-    totalPrice: 518,
-    wechatId: 'song.yj',
-    status: 'shipped',
-    trackingNumber: 'SF138200602188',
-    createdAt: '2026-08-06T10:30:00.000Z',
-  },
-  {
-    id: 'UO-DEMO-002',
-    items: [
-      { code: 'S-C-434', cn: '玫瑰纯露', en: 'Rose Hydrosol', price: '¥168', qty: 2 },
-    ],
-    totalPrice: 336,
-    wechatId: 'song.yj',
-    status: 'pending',
-    createdAt: '2026-08-06T11:05:00.000Z',
-  },
-];
-
-const MOCK_ORDERS = [
-  {
-    id: 'ORD-20260728-892',
-    date: '2026-07-28',
-    status: '已结缘配送',
-    items: [
-      { name: 'UNIO 阿曼神圣乳香精油 10ml', code: 'UNIO-EO-001', price: 420, qty: 1 },
-      { name: 'UNIO 黑色火山石扩香器物', code: 'UNIO-ACC-003', price: 280, qty: 1 },
-    ],
-    total: 700,
-    coaBatch: 'COA-2026-FRANK-882',
-    tracking: '顺丰速运 SF18293019283',
-  },
-  {
-    id: 'ORD-20260615-104',
-    date: '2026-06-15',
-    status: '已完成研磨',
-    items: [
-      { name: '一人一方 · 沉静降逆安眠复方 (定制 30ml)', code: 'UNIO-CUSTOM-092', price: 580, qty: 1 },
-    ],
-    total: 580,
-    coaBatch: 'COA-2026-CUSTOM-092',
-    tracking: '顺丰速运 SF90218239012',
-  },
-];
-
-const MOCK_FORMULATION_HISTORY = [
-  {
-    id: 'FORM-20260728',
-    date: '2026-07-28',
-    title: '沉静降逆安眠复方 (Night Tranquility)',
-    concept: '以阿曼乳香镇静虚火，保加利亚大马士革玫瑰舒缓情绪中枢，高山真薰衣草诱导深沉慢波睡眠。',
-    components: ['阿曼神圣乳香 (40%)', '保加利亚大马士革玫瑰 (20%)', '法国高山真薰衣草 (40%)'],
-    carrier: '空间无水扩香 / 晚间掌心吸嗅',
-    coaBatch: 'COA-BATCH-89201',
-  },
-  {
-    id: 'FORM-20260510',
-    date: '2026-05-10',
-    title: '元境冷杉肩颈解压精华油 (Forest Neck Oil)',
-    concept: '融合西伯利亚冷杉与大西洋雪松，针对长期伏案肩颈僵硬，舒缓肌肉气场滞留。',
-    components: ['西伯利亚冷杉 (35%)', '大西洋雪松 (35%)', '有机甜杏仁基础油 (30%)'],
-    carrier: '滚珠随身涂抹',
-    coaBatch: 'COA-BATCH-55102',
-  },
-];
 
 export const UserProfileView: React.FC<UserProfileViewProps> = ({ onSelectProduct, onNavigateTab, onOpenCart, onDirectCheckout }) => {
     const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>([]);
@@ -174,9 +101,17 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ onSelectProduc
   }, []);
 
 const [profile, setProfile] = useState<UserHealthProfile>(() => {
-    // 未登录：读取公共示例档案（宋元静演示）
-    const saved = localStorage.getItem('unio_user_profile');
-    return saved ? JSON.parse(saved) : DEFAULT_PROFILE;
+    // 未登录：只读取本机保存的个人档案；旧版本写入的演示档案一律丢弃，避免未登录时展示他人示例个人信息
+    try {
+      const saved = localStorage.getItem('unio_user_profile');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.name !== '宋元静' && parsed.email !== 'song.yj@unioaroma.com') {
+          return parsed;
+        }
+      }
+    } catch (e) { /* 忽略损坏数据 */ }
+    return EMPTY_PROFILE;
   });
   // 登录账号切换时：加载该账号自己的资料（按 user_id 分键——不同邮箱各自独立）
   const [authUser, setAuthUser] = useState<any>(null);
@@ -187,9 +122,9 @@ const [profile, setProfile] = useState<UserHealthProfile>(() => {
     if (saved) {
       try { setProfile(JSON.parse(saved)); return; } catch (e) { /* 忽略损坏数据 */ }
     }
-    // 该账号无档案 → 用登录邮箱前缀作名字的默认档案（不再显示宋元静示例）
+    // 该账号无档案 → 用登录邮箱前缀作名字的空白档案（不带任何示例健康信息）
     setProfile({
-      ...DEFAULT_PROFILE,
+      ...EMPTY_PROFILE,
       name: (authUser.email || 'UNIO 会员').split('@')[0],
       email: authUser.email || '',
       vipTier: 'UNIO 会员',
@@ -218,6 +153,7 @@ const [profile, setProfile] = useState<UserHealthProfile>(() => {
   const [showLocations, setShowLocations] = useState(false);
   const { savedFormulas, removeFormula } = useSavedFormulas();
   const [selectedCardPrescription, setSelectedCardPrescription] = useState<any | null>(null);
+  const [expandedFormulas, setExpandedFormulas] = useState(false);
 
   const wishlistedProducts = catalogProducts.filter((p) => wishlistCodes.includes(p.code));
 
@@ -357,7 +293,7 @@ const [profile, setProfile] = useState<UserHealthProfile>(() => {
           }`}
         >
           <Sparkles className="w-4 h-4 text-[#d2c4ad]" />
-          <span>香气档案与处方记录 ({MOCK_FORMULATION_HISTORY.length + savedFormulas.length})</span>
+          <span>香气档案与处方记录 ({savedFormulas.length})</span>
         </button>
 
         <button
@@ -369,7 +305,7 @@ const [profile, setProfile] = useState<UserHealthProfile>(() => {
           }`}
         >
           <ShoppingBag className="w-4 h-4 text-[#d2c4ad]" />
-          <span>我的订单历史 ({orders.length > 0 ? orders.length : DEMO_ORDERS.length})</span>
+          <span>我的订单历史 ({orders.length})</span>
         </button>
 
         <button
@@ -551,59 +487,11 @@ const [profile, setProfile] = useState<UserHealthProfile>(() => {
               <div className="flex items-center justify-between border-b border-[#2D2D2A]/10 pb-2">
                 <h3 className="font-serif font-bold text-base text-[#1C2E20] flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#8C7E6A]" />
-                  <span>“一人一方”高级私人处方记录 ({MOCK_FORMULATION_HISTORY.length})</span>
+                  <span>“一人一方”高级私人处方记录 ({savedFormulas.length})</span>
                 </h3>
                 <span className="text-[10px] font-mono text-[#8C7E6A]">CUSTOM FORMULATIONS</span>
               </div>
             )}
-
-            {MOCK_FORMULATION_HISTORY.map((item) => (
-              <div key={item.id} className="bg-[#2c2a26] text-[#f6f2eb] rounded-3xl border border-[#d2c4ad]/30 p-6 space-y-4 shadow-xl">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-white/10 pb-3">
-                  <div className="flex items-center gap-3">
-                    <UnioLogo size={24} color="#d2c4ad" />
-                    <div>
-                      <h3 className="font-serif text-lg text-[#d2c4ad] font-medium">{item.title}</h3>
-                      <span className="text-[10px] text-[#b4aca2] font-mono">{item.date} · 编码: {item.id}</span>
-                    </div>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-[#d2c4ad]/20 border border-[#d2c4ad]/40 text-[#d2c4ad] text-xs font-mono">
-                    {item.coaBatch}
-                  </span>
-                </div>
-
-                <p className="text-xs text-[#b4aca2] leading-relaxed italic font-serif">
-                  “{item.concept}”
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  {item.components.map((comp, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-white/5 border border-white/10 text-center">
-                      <span className="text-[#d2c4ad] font-serif font-bold">{comp}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap justify-between items-center text-xs text-[#b4aca2] pt-2 border-t border-white/10 gap-2">
-                  <span>推荐载体: {item.carrier}</span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setSelectedCardPrescription(item)}
-                      className="px-3 py-1.5 rounded-xl bg-white/10 text-[#d2c4ad] font-serif border border-[#d2c4ad]/30 hover:bg-white/20 transition-all text-xs flex items-center gap-1.5 shadow-sm"
-                    >
-                      <Feather className="w-3.5 h-3.5 text-[#A82E2E]" />
-                      <span>🖨️ 生成 UNIO 手记宣纸卡片 / 打印</span>
-                    </button>
-                    <button
-                      onClick={() => onNavigateTab('ai-consult')}
-                      className="px-4 py-1.5 rounded-xl bg-[#d2c4ad] text-[#2c2a26] font-serif font-bold hover:bg-[#c5b59c] transition-all"
-                    >
-                      按此配方再次研磨订制
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       )}
@@ -613,51 +501,9 @@ const [profile, setProfile] = useState<UserHealthProfile>(() => {
         <div className="space-y-4">
           {orders.length === 0 ? (
             <>
-            <div className="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-700 mb-4">
-              暂无真实订单——以下为示例订单（宋元静 2026-08-06 提交），用于演示状态流转效果。提交订单后此处展示真实数据。
+            <div className="px-4 py-6 rounded-xl bg-[#F9F7F2] border border-[#2D2D2A]/10 text-xs text-[#8C7E6A] text-center">
+              暂无真实订单。提交订单后此处展示真实数据。
             </div>
-            {DEMO_ORDERS.map((ord) => (
-              <div key={ord.id} className="bg-white rounded-3xl border border-[#2D2D2A]/10 p-6 space-y-4 shadow-sm">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-[#2D2D2A]/10 pb-3">
-                  <div>
-                    <span className="font-serif font-bold text-sm text-[#2D2D2A]">订单号: {ord.id}</span>
-                    <span className="block text-[11px] text-[#8C7E6A] font-mono">
-                      下单时间: {new Date(ord.createdAt).toLocaleString('zh-CN')} · 微信: {ord.wechatId}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${STATUS_LABEL[ord.status]?.[1] || 'bg-slate-100 text-slate-600'}`}>
-                      {STATUS_LABEL[ord.status]?.[0] || ord.status}
-                    </span>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  {ord.items.map((it, idx) => (
-                    <div key={idx} className="flex justify-between items-center text-xs p-3 rounded-2xl bg-[#F9F7F2] border border-[#2D2D2A]/10">
-                      <div>
-                        <span className="font-serif font-bold text-[#2D2D2A] block">{it.cn}</span>
-                        <span className="text-[10px] text-[#8C7E6A] font-mono">{it.code}</span>
-                      </div>
-                      <div className="text-right">
-                        <span className="font-mono text-sm text-[#2D2D2A] font-bold">{it.price}</span>
-                        <span className="block text-[10px] text-[#8C7E6A]">x{it.qty}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pt-2 text-xs border-t border-[#2D2D2A]/10">
-                  <div className="text-[#8C7E6A] space-y-0.5">
-                    {ord.trackingNumber && (
-                      <p className="flex items-center gap-1 font-mono text-[10px]"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> 物流单号: {ord.trackingNumber}</p>
-                    )}
-                  </div>
-                  <div className="text-right font-serif">
-                    <span className="text-xs text-[#8C7E6A] mr-2">实付金额:</span>
-                    <span className="text-lg font-bold text-[#2D2D2A]">¥{ord.totalPrice.toFixed(2)}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
             </>
           ) : (
             orders.map((ord) => (
