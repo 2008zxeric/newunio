@@ -100,7 +100,7 @@ export const PosterExporter: React.FC = () => {
   const [tagline, setTagline] = useState(`敬 品牌创始人 Alice-刘元红 —— 一套从 ${FOUNDING_YEAR} 年真实芳疗记录、全球原料与长期配方中生长出来的精品香气体系。`);
   const [quote, setQuote] = useState('“元取自创始人中间名，UNIO 意为融合自然。把个人记忆沉淀为完整、专业且可追溯的品牌表达。”');
   const [featuredProduct, setFeaturedProduct] = useState<ProductItem>(
-    ALL_PRODUCTS.find((p) => p.code.includes('Y-B-001')) || ALL_PRODUCTS[0]
+    ALL_PRODUCTS.find((p) => p.code.includes('Y-M-054')) || ALL_PRODUCTS[0]
   );
   
   // Styling state
@@ -149,7 +149,7 @@ export const PosterExporter: React.FC = () => {
       setHeadline('岁岁闻香，岁岁念你');
       setTagline(`敬 品牌创始人 Alice-刘元红 —— 一套从 ${FOUNDING_YEAR} 年真实芳疗记录、全球原料与长期配方中生长出来的精品香气体系。`);
       setQuote('“元取自创始人中间名，UNIO 意为融合自然。把个人记忆沉淀为完整、专业且可追溯的品牌表达。”');
-      const prod = ALL_PRODUCTS.find((p) => p.code.includes('Y-B-001')) || ALL_PRODUCTS[0];
+      const prod = ALL_PRODUCTS.find((p) => p.code.includes('Y-M-054')) || ALL_PRODUCTS[0];
       setFeaturedProduct(prod);
       setPosterStyle('xuanpaper');
       setBgImageId('none');
@@ -160,7 +160,7 @@ export const PosterExporter: React.FC = () => {
       setCustomBenefits('');
     } else if (type === 'founder') {
       setHeadline('始于觉知，元于一息');
-      setTagline(`Alice 刘元红 创始人手记 —— 23 年临床手记与 226 款植物作品归真档案。`);
+      setTagline(`Alice 刘元红 创始人手记 —— 23 年临床手记与 225 款植物作品归真档案。`);
       setQuote('“真正的植物力量，不需要华丽的外壳掩盖。每一滴精油，都是自然风土与气候在特定时刻的呼吸。”');
       setPosterStyle('charcoal');
       setBgImageId('amber-glass');
@@ -231,7 +231,7 @@ export const PosterExporter: React.FC = () => {
 
     try {
       setExporting(true);
-      const code = featuredProduct?.code || 'Y-B-001';
+      const code = featuredProduct?.code || 'Y-M-054';
       await downloadElementAsPNG(node, `UNIO_${code}_宣纸海报.png`, 2);
     } catch (e) {
       console.error('PNG export failed:', e);
@@ -489,7 +489,7 @@ export const PosterExporter: React.FC = () => {
               <div className="space-y-1.5">
                 <label className="block text-[#1C2E20] font-serif font-bold text-[11px] flex items-center justify-between">
                   <span>选择展示主推作品 (Featured Product)</span>
-                  <span className="text-[9px] text-[#8C7E6A] font-mono">226 款馆藏</span>
+                  <span className="text-[9px] text-[#8C7E6A] font-mono">225 款馆藏</span>
                 </label>
 
                 {/* Search input */}

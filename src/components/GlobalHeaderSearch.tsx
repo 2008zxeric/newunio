@@ -414,7 +414,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                         className="p-3.5 rounded-2xl bg-[#1C2E20] border border-[#C5B49A]/20 hover:border-[#C5B49A]/50 transition-all text-left group"
                       >
                         <div className="flex items-center justify-between text-[#E8DAC8] mb-1">
-                          <span className="font-serif text-sm font-medium">全系226款作品</span>
+                          <span className="font-serif text-sm font-medium">全系225款作品</span>
                           <Grid className="w-4 h-4 text-[#C5B49A]" />
                         </div>
                         <p className="text-[11px] text-[#C5B49A]/70 leading-relaxed">元 / 合 / 生 / 香 四大绝版图谱</p>

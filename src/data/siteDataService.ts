@@ -322,7 +322,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
     memoryCache.set('products', lsCached);
     return lsCached;
   }
-  // 立即返回 catalogData 226 款（完整目录，含价格），页面秒开不卡 loading
+  // 立即返回 catalogData 225 款（完整目录，含价格），页面秒开不卡 loading
   // 防御：productsPromise 只接受真正的 Promise<数组>；HMR/异常可能残留函数引用
   if (productsPromise && typeof productsPromise.then === 'function' && Date.now() - productsPromiseTs < PROMISE_TTL) {
     const cached = await productsPromise;
@@ -357,7 +357,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         return ALL_PRODUCTS;
       }
 
-      // ── 合并策略：Supabase 真实数据 + catalogData 补全缺失款（226 款完整目录）──
+      // ── 合并策略：Supabase 真实数据 + catalogData 补全缺失款（225 款完整目录）──
       const dbProducts = data.map((p: any, idx: number) => ({
         id: p.id,
         no: p.sort_order || idx + 1,
@@ -406,9 +406,13 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         costPrice: p.cost_price || 120,
       }));
 
-      // catalogData 中数据库没有的款 → 追加
+      // catalogData 中数据库没有的款 → 追加；但数据库里已下架（is_active=false）的款不得回流展示
       const dbCodes = new Set(dbProducts.map((p: any) => p.code));
-      const extra = ALL_PRODUCTS.filter((c) => !dbCodes.has(c.code));
+      const inactiveRes = await supabase.from('products').select('code').eq('is_active', false);
+      const inactiveCodes = new Set<string>(
+        (((inactiveRes as any).data || []) as any[]).map((r) => r.code).filter(Boolean)
+      );
+      const extra = ALL_PRODUCTS.filter((c) => !dbCodes.has(c.code) && !inactiveCodes.has(c.code));
       const dbCount = dbProducts.length;
       const merged = [
         ...dbProducts,

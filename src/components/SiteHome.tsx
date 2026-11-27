@@ -146,7 +146,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               onClick={() => onNavigateTab('collection')}
               className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#1C2E20]/90 backdrop-blur-md text-[#E8DAC8] font-sans text-xs tracking-widest font-semibold hover:bg-[#1C2E20] transition-all flex items-center justify-center gap-2 shadow-xl hover:shadow-2xl hover:scale-105 group border border-[#C5B49A]/40"
             >
-              <span>探索 226 款全系作品 <span className="font-mono text-[10px] opacity-75 font-normal ml-0.5">/ Collection</span></span>
+              <span>探索 225 款全系作品 <span className="font-mono text-[10px] opacity-75 font-normal ml-0.5">/ Collection</span></span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform text-[#C5B49A]" />
             </button>
 
@@ -205,7 +205,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 元
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                125 款作品
+                124 款作品
               </span>
             </div>
 
@@ -435,7 +435,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
             <div className="flex flex-wrap gap-3 sm:gap-4 text-xs font-mono text-[#8C7E6A] pt-1">
               <span>✓ 高清精装品牌画册</span>
-              <span>✓ 226 款作品完整价格表</span>
+              <span>✓ 225 款作品完整价格表</span>
               <span>✓ 创始人纪念特辑</span>
               <span>✓ 商业空间定制规范</span>
             </div>
@@ -470,7 +470,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
             onClick={() => onNavigateTab('collection')}
             className="text-xs font-mono text-[#8C7E6A] hover:text-[#2D2D2A] transition-colors flex items-center gap-1 self-start sm:self-auto"
           >
-            <span>查看完整 226 款目录</span>
+            <span>查看完整 225 款目录</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -547,7 +547,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               “岁岁闻香，岁岁念你”
             </h2>
             <p className="text-xs sm:text-sm text-[#D5CBB9] leading-relaxed font-light">
-              UNIO 元香由创始人 Alice 刘元红女士创立于 {FOUNDING_YEAR} 年。从最早的单方精油手记，到今天跨越 105 处产地地标的 226 款芳疗档案。松针与绿意蔓延，清冽瓶身盛载岁月沉淀。闻香见人，念念不忘。
+              UNIO 元香由创始人 Alice 刘元红女士创立于 {FOUNDING_YEAR} 年。从最早的单方精油手记，到今天跨越 105 处产地地标的 225 款芳疗档案。松针与绿意蔓延，清冽瓶身盛载岁月沉淀。闻香见人，念念不忘。
             </p>
 
             <div className="grid grid-cols-3 gap-4 pt-2 font-mono text-center text-xs border-t border-[#C5B49A]/20">
