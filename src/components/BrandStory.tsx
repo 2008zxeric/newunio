@@ -57,8 +57,8 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
         categoryEn={`BRAND STORY & HERITAGE / ${YEAR_RANGE_TEXT}`}
         titleZh="UNIO 元香 · 品牌故事与全景手册"
         titleEn="Brand Heritage & Master Guide"
-        descZh={`从 ${FOUNDING_YEAR} 年首篇芳疗临床手记，到全球 50 余国与中国 31 省元境地标原产地直采。探索 UNIO ${YEARS_OF_JOURNEY} 年植物哲学与 品牌全景采购指南，或为门店定制专属宣传海报。`}
-        descEn="Explore 23 years of botanical wisdom, clinical archives, and complete purchasing guidance across 36 countries and 31 provinces/regions."
+        descZh={`从 ${FOUNDING_YEAR} 年首篇芳疗临床手记，到全球 105 处产地地标原产地直采。探索 UNIO ${YEARS_OF_JOURNEY} 年植物哲学与 品牌全景采购指南，或为门店定制专属宣传海报。`}
+        descEn="Explore 23 years of botanical wisdom, clinical archives, and complete purchasing guidance across 105 origin landmarks worldwide."
         extraRight={
           <div className="flex items-center gap-1.5 p-1 bg-[#EFEDE7] border border-[#2D2D2A]/15 rounded-full w-fit">
             <button
@@ -176,7 +176,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
                     onClick={onNavigateToCatalog}
                     className="px-6 py-3 rounded-full bg-[#d2c4ad] md:bg-white/10 md:border md:border-white/20 text-[#2c2a26] md:text-[#f6f2eb] text-xs font-mono font-semibold md:font-normal tracking-wider hover:bg-white/20 transition-all flex items-center gap-2 cursor-pointer shadow-md md:shadow-none"
                   >
-                    <span>浏览 219 款作品陈列</span>
+                    <span>浏览 226 款作品陈列</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -389,7 +389,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
                 <span className="font-mono text-xs text-[#8C7E6A] block">2011 - 2017</span>
                 <h3 className="font-serif text-lg text-[#2D2D2A]">产地直采与五行分系</h3>
                 <p className="text-xs text-[#2D2D2A]/70 leading-relaxed font-sans">
-                  确立全球 50 余国与中国 31 省元境地标原产地契约，推出以金木水火土为核心的“元系”与协同身心的“合系”复方。
+                  确立全球 105 处产地地标原产地契约，推出以金木水火土为核心的“元系”与协同身心的“合系”复方。
                 </p>
               </div>
 
@@ -411,7 +411,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
                 <span className="font-mono text-xs text-[#8C7E6A] block">2024 - {CURRENT_YEAR}</span>
                 <h3 className="font-serif text-lg text-[#2D2D2A]">AI一人一方与数字溯源</h3>
                 <p className="text-xs text-[#2D2D2A]/70 leading-relaxed font-sans">
-                  整合 {YEARS_OF_JOURNEY} 年临床档案上线 AI 智能调剂系统，全系 219 款作品实现 100% 实验室 COA 数字归档。
+                  整合 {YEARS_OF_JOURNEY} 年临床档案上线 AI 智能调剂系统，全系 226 款作品实现 100% 实验室 COA 数字归档。
                 </p>
               </div>
 

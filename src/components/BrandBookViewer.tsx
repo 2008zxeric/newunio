@@ -664,7 +664,7 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
         if (t.includes('元系 土')) return '五行属土的单方精油，安神定志、大地气息。';
         if (t.includes('生系')) return '有机植物纯露水相，补水湿敷、抗敏退红、控油修护。';
         if (t.includes('香系')) return '空间黑岩扩香器物，禅修安神、静心养气。';
-        return t.includes('总图谱') ? '219 款全系作品速览：四大系列完整价格表与档案编号索引。' : 'UNIO AROMA 品牌典藏画册 · 2003-2026';
+        return t.includes('总图谱') ? '226 款全系作品速览：四大系列完整价格表与档案编号索引。' : 'UNIO AROMA 品牌典藏画册 · 2003-2026';
       });
 
       const cssText = Array.from(document.styleSheets).map((sheet) => {
@@ -1188,13 +1188,13 @@ const handleExportPDFPrint = async () => {
                   “从极境撷取芳香，因世界元于一息。”
                 </p>
                 <p className="text-xs text-[#b4aca2] font-light leading-relaxed">
-                  CRAFT {YEARS_OF_JOURNEY} Years · COLLECTIONS 4 Series · ORIGINS Global Botanicals 50 余国与中国 31 省元境地标原产地直采。
+                  CRAFT {YEARS_OF_JOURNEY} Years · COLLECTIONS 4 Series · ORIGINS Global Botanicals 105 处全球产地地标原产地直采。
                 </p>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full pt-2 font-mono text-center text-xs">
                 <div className="p-3 rounded-xl bg-black/50 border border-white/15 backdrop-blur-sm">
-                  <span className="block text-[#d2c4ad] font-serif font-bold text-sm">元系 · 118款</span>
+                  <span className="block text-[#d2c4ad] font-serif font-bold text-sm">元系 · 125款</span>
                   <span className="text-[10px] text-[#b4aca2]">单方与基底油</span>
                 </div>
                 <div className="p-3 rounded-xl bg-black/50 border border-white/15 backdrop-blur-sm">
@@ -1235,7 +1235,7 @@ const handleExportPDFPrint = async () => {
                     <span className="text-[#d2c4ad]">融万物于一息。</span>
                   </h2>
                   <p className="text-xs md:text-sm leading-relaxed text-[#b4aca2]">
-                    UNIO 元香创立于 2003 年。“UNIO”取意“融合与统一”，代表自然与生命的和谐共生。立足全球 50 余国与中国 31 省元境地标原产地直采与 GC-MS 色谱严格检测，我们将对生命的温度沉淀为一套可追溯的纯素香气秩序。
+                    UNIO 元香创立于 2003 年。“UNIO”取意“融合与统一”，代表自然与生命的和谐共生。立足全球 105 处产地地标原产地直采与 GC-MS 色谱严格检测，我们将对生命的温度沉淀为一套可追溯的纯素香气秩序。
                   </p>
                 </div>
 
@@ -1254,7 +1254,7 @@ const handleExportPDFPrint = async () => {
                     <span className="block text-[9px] text-[#b4aca2]">全球原产地</span>
                   </div>
                   <div className="p-2 rounded-lg bg-white/5 backdrop-blur-md border border-white/10">
-                    <span className="font-serif text-lg text-[#d2c4ad] font-bold">219</span>
+                    <span className="font-serif text-lg text-[#d2c4ad] font-bold">226</span>
                     <span className="block text-[9px] text-[#b4aca2]">独家配方</span>
                   </div>
                   <div className="p-2 rounded-lg bg-white/5 backdrop-blur-md border border-white/10">
@@ -1322,7 +1322,7 @@ const handleExportPDFPrint = async () => {
 
             <div className="relative z-10 my-auto grid md:grid-cols-2 gap-6 py-4">
               <div className="space-y-3">
-                <h2 className="font-serif text-2xl text-[#f6f2eb]">八大章节，收录 219 款作品与商业合作全景。</h2>
+                <h2 className="font-serif text-2xl text-[#f6f2eb]">八大章节，收录 226 款作品与商业合作全景。</h2>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
                   按品牌起源、蒸馏检测、四大系列、检索图谱与商业落地方案逻辑编排，方便阅读与商务采购。
                 </p>
@@ -1335,11 +1335,11 @@ const handleExportPDFPrint = async () => {
               <div className="space-y-1.5 text-xs">
                 {[
                   { no: '01', title: '品牌原点与故事', page: 'P.01 - P.09' },
-                  { no: '02', title: '元系列 (118款) 单方与基础油', page: 'P.10 - P.19' },
+                  { no: '02', title: '元系列 (125款) 单方与基础油', page: 'P.10 - P.19' },
                   { no: '03', title: '合系列 (50款) 身心灵协同复方', page: 'P.20 - P.23' },
                   { no: '04', title: '生系列 (41款) 有机纯露水相', page: 'P.24 - P.27' },
                   { no: '05', title: '香系列 (10款) 空间扩香与器物', page: 'P.28 - P.30' },
-                  { no: '06', title: '219款 完整索引与矩阵', page: 'P.31 - P.34' },
+                  { no: '06', title: '226款 完整索引与矩阵', page: 'P.31 - P.34' },
                   { no: '07', title: '商业方案与空间定制', page: 'P.35 - P.44' },
                   { no: '08', title: '官方联系与展厅', page: 'P.45' },
                 ].map((item, idx) => (
@@ -1400,7 +1400,7 @@ const handleExportPDFPrint = async () => {
                   <BookOpen className="w-4 h-4" />
                   <span>元/合/生/香 四大系列</span>
                 </div>
-                <p className="text-xs text-[#b4aca2]">219 款产品构成完备体系，涵盖单方、基础油、复方、纯露与空间器物。</p>
+                <p className="text-xs text-[#b4aca2]">226 款产品构成完备体系，涵盖单方、基础油、复方、纯露与空间器物。</p>
               </div>
             </div>
 
@@ -1471,7 +1471,7 @@ const handleExportPDFPrint = async () => {
                 <span className="text-xs text-[#d2c4ad] font-mono font-bold block">02 / 首道头道蒸馏</span>
                 <p className="text-xs text-[#f6f2eb] font-serif">First-Fraction Hydrosol</p>
                 <p className="text-[11px] text-[#b4aca2] leading-relaxed">
-                  生系列 31 款纯露仅冷凝萃取第一阶段饱和水相，富含高浓度微量溶脂性精油分子。
+                  生系列 41 款纯露仅冷凝萃取第一阶段饱和水相，富含高浓度微量溶脂性精油分子。
                 </p>
               </div>
 
@@ -1565,22 +1565,22 @@ const handleExportPDFPrint = async () => {
           </>
         );
 
-      // P10: Yuan Series Overview (118 Single Oils & Base Oils)
+      // P10: Yuan Series Overview (125 Single Oils & Base Oils)
       case 9:
         return (
           <>
             <div className="relative z-10 space-y-2">
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold">
-                  YUAN SERIES OVERVIEW / 元系列 118款总览
+                  YUAN SERIES OVERVIEW / 元系列 125款总览
                 </span>
-                <span className="text-[10px] text-[#b4aca2] font-mono">118 ITEMS</span>
+                <span className="text-[10px] text-[#b4aca2] font-mono">125 ITEMS</span>
               </div>
               <h2 className="font-serif text-2xl md:text-3xl text-[#f6f2eb]">
                 元 · 植物单方精油与基础植物油
               </h2>
               <p className="text-xs text-[#b4aca2] leading-relaxed">
-                按五行“金 · 木 · 水 · 火 · 土”五种植物气能，结合 39 款冷压基础植物油，构成了包含 118 款天然植物萃取物的单方典藏库。
+                按五行“金 · 木 · 水 · 火 · 土”五种植物气能，结合 39 款冷压基础植物油，构成了包含 125 款天然植物萃取物的单方典藏库。
               </p>
             </div>
 
@@ -1590,7 +1590,7 @@ const handleExportPDFPrint = async () => {
                 <span className="text-[10px] text-[#b4aca2]">呼吸、理气与清澈 (尤加利、白千层)</span>
               </div>
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">木系 Wood (32款)</span>
+                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">木系 Wood (36款)</span>
                 <span className="text-[10px] text-[#b4aca2]">疏肝、舒展与森林气息 (冷杉、丝柏)</span>
               </div>
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
@@ -1598,11 +1598,11 @@ const handleExportPDFPrint = async () => {
                 <span className="text-[10px] text-[#b4aca2]">固本、沉静与深层下行 (岩兰草、檀香)</span>
               </div>
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">火系 Fire (9款)</span>
+                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">火系 Fire (10款)</span>
                 <span className="text-[10px] text-[#b4aca2]">温煦、欢愉与心轮开启 (依兰、甜橙)</span>
               </div>
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">土系 Earth (9款)</span>
+                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">土系 Earth (11款)</span>
                 <span className="text-[10px] text-[#b4aca2]">中正、归元与消化理气 (小豆蔻、茴香)</span>
               </div>
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
@@ -1626,21 +1626,21 @@ const handleExportPDFPrint = async () => {
       case 11:
         return renderYuanSpread('mu', '木系 Wood Part 1 (16款) · 疏肝与舒展', '包含松针、丝柏、樟树等，散发郁郁森林气息，提升机体活力。', 12);
 
-      // P13: Yuan Wood Element Part 2 (16 Single Oils)
+      // P13: Yuan Wood Element Part 2 (20 Single Oils)
       case 12:
-        return renderYuanSpread('mu2', '木系 Wood Part 2 (16款) · 树脂与森林沉降', '包含沉香、冷杉、杜松子等珍稀木质萃取，带来安稳与静心支持。', 13);
+        return renderYuanSpread('mu2', '木系 Wood Part 2 (20款) · 树脂与森林沉降', '包含沉香、冷杉、杜松子等珍稀木质萃取，带来安稳与静心支持。', 13);
 
       // P14: Yuan Water Element (11 Single Oils)
       case 13:
         return renderYuanSpread('shui', '水系 Water (11款) · 固本与沉静', '岩兰草、老山檀香、广藿香等根部与深层油脂，凝神固本。', 14);
 
-      // P15: Yuan Fire Element (9 Single Oils)
+      // P15: Yuan Fire Element (10 Single Oils)
       case 14:
-        return renderYuanSpread('huo', '火系 Fire (9款) · 温煦与欢愉', '依兰依兰、甜橙、黑胡椒等，唤醒热情与温暖能量。', 15);
+        return renderYuanSpread('huo', '火系 Fire (10款) · 温煦与欢愉', '依兰依兰、甜橙、黑胡椒等，唤醒热情与温暖能量。', 15);
 
-      // P16: Yuan Earth Element (9 Single Oils)
+      // P16: Yuan Earth Element (11 Single Oils)
       case 15:
-        return renderYuanSpread('tu', '土系 Earth (9款) · 中正与归元', '小豆蔻、藏茴香、莳萝等，温和理气，帮助运化与接地感。', 16);
+        return renderYuanSpread('tu', '土系 Earth (11款) · 中正与归元', '小豆蔻、藏茴香、莳萝等，温和理气，帮助运化与接地感。', 16);
 
       // P17: Base Oils Part 1 (20 Vegetable Oils)
       case 16:
@@ -1707,13 +1707,13 @@ const handleExportPDFPrint = async () => {
 
             <div className="relative z-10 grid md:grid-cols-3 gap-3 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-bold block">身 Body · 身体平衡 (17款)</span>
-                <p className="text-[11px] text-[#b4aca2]">归元、清肌、舒敏、通络、焕能等 17 款身体护理复方。</p>
+                <span className="text-xs text-[#d2c4ad] font-bold block">身 Body · 身体平衡 (18款)</span>
+                <p className="text-[11px] text-[#b4aca2]">归元、清肌、舒敏、通络、焕能等 18 款身体护理复方。</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-bold block">心 Mind · 情绪安定 (17款)</span>
-                <p className="text-[11px] text-[#b4aca2]">安神、定心、解忧、舒压、清解等 17 款心灵释压复方。</p>
+                <span className="text-xs text-[#d2c4ad] font-bold block">心 Mind · 情绪安定 (16款)</span>
+                <p className="text-[11px] text-[#b4aca2]">安神、定心、解忧、舒压、清解等 16 款心灵释压复方。</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
@@ -1729,13 +1729,13 @@ const handleExportPDFPrint = async () => {
           </>
         );
 
-      // P21: Body Care Blends (17 Blends)
+      // P21: Body Care Blends (18 Blends)
       case 20:
-        return renderHeSubgroupSpread('body', '身 Body · 17款身体平衡复方', '关注肌肉张力、血液循环与生理节律照护。', 21);
+        return renderHeSubgroupSpread('body', '身 Body · 18款身体平衡复方', '关注肌肉张力、血液循环与生理节律照护。', 21);
 
-      // P22: Mind Care Blends (17 Blends)
+      // P22: Mind Care Blends (16 Blends)
       case 21:
-        return renderHeSubgroupSpread('mind', '心 Mind · 17款情绪减压复方', '安抚焦虑、改善睡眠质量与平复思绪。', 22);
+        return renderHeSubgroupSpread('mind', '心 Mind · 16款情绪减压复方', '安抚焦虑、改善睡眠质量与平复思绪。', 22);
 
       // P23: Soul Care Blends (16 Blends)
       case 22:
@@ -1842,7 +1842,7 @@ const handleExportPDFPrint = async () => {
       case 29:
         return renderJingSubgroupSpread('zen', '禅思 Zen (5款) · 沉香线香与手作器物', '静心品香与手工质感器物。', 30);
 
-      // P31: Master Catalog Index Part 1 (Yuan Series 118 Codes)
+      // P31: Master Catalog Index Part 1 (Yuan Series 125 Codes)
       case 30:
         return (
           <>
@@ -1850,19 +1850,18 @@ const handleExportPDFPrint = async () => {
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold flex items-center gap-2">
                   <Sparkles className="w-3.5 h-3.5 text-[#d2c4ad]" />
-                  <span>MASTER INDEX PART 1 / 219款图谱 (元系列 118款单方与基底)</span>
+                  <span>MASTER INDEX PART 1 / 226款图谱 (元系列 125款单方与基底)</span>
                 </span>
-                <span className="text-[10px] text-[#b4aca2] font-mono bg-white/10 px-2 py-0.5 rounded">118 ITEMS · FULL SPECTRUM</span>
+                <span className="text-[10px] text-[#b4aca2] font-mono bg-white/10 px-2 py-0.5 rounded">125 ITEMS · FULL SPECTRUM</span>
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h3 className="font-serif text-lg text-[#f6f2eb]">元系列 (Yuan Series) 118 款单方精油与植物基底油总案</h3>
+                <h3 className="font-serif text-lg text-[#f6f2eb]">元系列 (Yuan Series) 125 款单方精油与植物基底油总案</h3>
                 <span className="text-[10px] text-[#d2c4ad] font-mono">GC-MS 色谱档案备查 · 全球产地直供</span>
               </div>
               {/* Category Summary Bar */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono border-y border-white/10 py-1.5 text-[#b4aca2]">
-                <div><span className="text-[#d2c4ad] font-bold">56款</span> 经典花草木果单方</div>
-                <div><span className="text-[#d2c4ad] font-bold">32款</span> 元境珍稀高阶萃取</div>
-                <div><span className="text-[#d2c4ad] font-bold">30款</span> 冷压有机植物基底油</div>
+                <div><span className="text-[#d2c4ad] font-bold">86款</span> 五行单方精油</div>
+                <div><span className="text-[#d2c4ad] font-bold">39款</span> 冷压有机植物基底油</div>
                 <div><span className="text-[#d2c4ad] font-bold">100%</span> 纯自然无化学添加</div>
               </div>
             </div>
@@ -1991,7 +1990,7 @@ const handleExportPDFPrint = async () => {
                 </span>
                 <span className="text-[10px] text-[#b4aca2] font-mono bg-white/10 px-2 py-0.5 rounded">10 ITEMS + TIER ANALYSIS</span>
               </div>
-              <h3 className="font-serif text-lg text-[#f6f2eb]">香系列 (Jing Ambient Objects) 与 219 款全图谱价格金字塔</h3>
+              <h3 className="font-serif text-lg text-[#f6f2eb]">香系列 (Jing Ambient Objects) 与 226 款全图谱价格金字塔</h3>
             </div>
 
             <div className="relative z-10 my-auto space-y-4 text-xs max-h-[460px] overflow-y-auto no-scrollbar">
@@ -2016,28 +2015,28 @@ const handleExportPDFPrint = async () => {
               {/* Extended Rich Price Gradient Box */}
               <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 space-y-3">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <span className="text-[#d2c4ad] font-serif font-bold text-xs">UNIO 219 款作品四阶价格金字塔</span>
+                  <span className="text-[#d2c4ad] font-serif font-bold text-xs">UNIO 226 款作品四阶价格金字塔</span>
                   <span className="text-[10px] font-mono text-[#b4aca2]">零售与 VIP 尊享价全覆盖</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-[10px]">
                   <div className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
                     <span className="text-[#d2c4ad] font-bold block text-xs">¥128 - ¥268</span>
-                    <span className="text-[#f6f2eb] font-semibold block">入门感知阶 · 41款</span>
+                    <span className="text-[#f6f2eb] font-semibold block">入门感知阶</span>
                     <p className="text-[#b4aca2] text-[9px] leading-relaxed">有机蒸馏纯露、经典单方入门款（甜橙、薄荷、尤加利）及试香卡包。</p>
                   </div>
                   <div className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
                     <span className="text-[#d2c4ad] font-bold block text-xs">¥280 - ¥480</span>
-                    <span className="text-[#f6f2eb] font-semibold block">日常疗愈阶 · 112款</span>
+                    <span className="text-[#f6f2eb] font-semibold block">日常疗愈阶</span>
                     <p className="text-[#b4aca2] text-[9px] leading-relaxed">合系列 50 款复方精油、高品质单方（大西洋雪松、高地薰衣草、茶树）。</p>
                   </div>
                   <div className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
                     <span className="text-[#d2c4ad] font-bold block text-xs">¥580 - ¥980</span>
-                    <span className="text-[#f6f2eb] font-semibold block">进阶结界阶 · 48款</span>
+                    <span className="text-[#f6f2eb] font-semibold block">进阶结界阶</span>
                     <p className="text-[#b4aca2] text-[9px] leading-relaxed">珍稀花朵萃取（罗马洋甘菊、橙花）、香系列扩香器物与商业定制香氛。</p>
                   </div>
                   <div className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
                     <span className="text-[#d2c4ad] font-bold block text-xs">¥1280 - ¥3200</span>
-                    <span className="text-[#f6f2eb] font-semibold block">元境珍藏阶 · 18款</span>
+                    <span className="text-[#f6f2eb] font-semibold block">元境珍藏阶</span>
                     <p className="text-[#b4aca2] text-[9px] leading-relaxed">印度老山檀香、大马士革玫瑰纯精油、野生沉香纯油与高定尊享木盒。</p>
                   </div>
                 </div>
@@ -2062,7 +2061,7 @@ const handleExportPDFPrint = async () => {
                 </span>
                 <span className="text-[10px] text-[#b4aca2] font-mono">ONLINE TOOL</span>
               </div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">随时开启 219 款作品多维度搜索。</h2>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">随时开启 226 款作品多维度搜索。</h2>
               <p className="text-xs text-[#b4aca2]">
                 可按中文名、英文名、植物学名、拉丁学名、产地、提取部位、价格与五行归属秒级筛选。
               </p>
@@ -2076,7 +2075,7 @@ const handleExportPDFPrint = async () => {
                 onClick={onNavigateToCatalog}
                 className="px-6 py-2.5 rounded-full bg-[#d2c4ad] text-[#2c2a26] text-xs font-bold hover:brightness-110 transition-all shadow-lg"
               >
-                启动 219 款全功能搜索 Filter
+                启动 226 款全功能搜索 Filter
               </button>
             </div>
 
@@ -2231,10 +2230,10 @@ const handleExportPDFPrint = async () => {
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <span className="text-xs font-serif text-[#d2c4ad] font-bold block">高定配方打样 Formula R&D</span>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  依托 23 年临床经验与 219 款成熟作品库，最快 7 天内完成专属香气配方打样与色谱检测。
+                  依托 23 年临床经验与 226 款成熟作品库，最快 7 天内完成专属香气配方打样与色谱检测。
                 </p>
                 <div className="pt-2 text-[10px] text-[#d2c4ad] font-serif border-t border-white/10">
-                  配方储备：219+ 现成配方 / 单批次 GC-MS 检测保障
+                  配方储备：226+ 现成配方 / 单批次 GC-MS 检测保障
                 </div>
               </div>
 

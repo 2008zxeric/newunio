@@ -41,7 +41,7 @@ const BRAND_STORY_ENTRIES: SearchStoryItem[] = [
     id: 'story-1',
     title: 'Alice 创始人寻香手记与 23 年历程',
     category: 'story',
-    desc: '始于 2003 年首篇芳疗临床病例手记，记录跨越全球 36 国与中国 31 省的植物生命哲学与调配法则。',
+    desc: '始于 2003 年首篇芳疗临床病例手记，记录跨越全球 105 处产地地标的植物生命哲学与调配法则。',
     tab: 'story',
     badge: '品牌故事'
   },
@@ -414,7 +414,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                         className="p-3.5 rounded-2xl bg-[#1C2E20] border border-[#C5B49A]/20 hover:border-[#C5B49A]/50 transition-all text-left group"
                       >
                         <div className="flex items-center justify-between text-[#E8DAC8] mb-1">
-                          <span className="font-serif text-sm font-medium">全系219款作品</span>
+                          <span className="font-serif text-sm font-medium">全系226款作品</span>
                           <Grid className="w-4 h-4 text-[#C5B49A]" />
                         </div>
                         <p className="text-[11px] text-[#C5B49A]/70 leading-relaxed">元 / 合 / 生 / 香 四大绝版图谱</p>
@@ -439,7 +439,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                           <span className="font-serif text-sm font-medium">寻香世界地图</span>
                           <Globe className="w-4 h-4 text-[#C5B49A]" />
                         </div>
-                        <p className="text-[11px] text-[#C5B49A]/70 leading-relaxed">全球50余国及中国29省市元境地标</p>
+                        <p className="text-[11px] text-[#C5B49A]/70 leading-relaxed">全球 105 处产地地标</p>
                       </button>
                     </div>
                   </div>

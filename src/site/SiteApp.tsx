@@ -173,7 +173,7 @@ const SiteApp: React.FC = () => {
                 </div>
               </div>
               <p className="text-[11px] leading-relaxed font-light text-[#2D2D2A]/75 max-w-sm">
-                始于 2003 年。一套从真实芳疗记录、全球 50 国原料与长期配方中生长出来的精品香气体系。
+                始于 2003 年。一套从真实芳疗记录、全球 105 处产地地标原料与长期配方中生长出来的精品香气体系。
               </p>
               <div className="pt-1">
                 <button 
@@ -216,7 +216,7 @@ const SiteApp: React.FC = () => {
               </div>
               <ul className="space-y-1.5 text-[11px] text-[#2D2D2A]/75">
                 <li><button onClick={() => handleSetTab('story')} className="hover:text-[#8C7E6A] transition-colors text-left">品牌故事与品牌画册</button></li>
-                <li><button onClick={() => handleSetTab('atlas')} className="hover:text-[#8C7E6A] transition-colors text-left">寻香地图 (50余国92地标)</button></li>
+                <li><button onClick={() => handleSetTab('atlas')} className="hover:text-[#8C7E6A] transition-colors text-left">寻香地图 (105处产地地标)</button></li>
                 <li><button onClick={() => handleSetTab('ai-consult')} className="hover:text-[#8C7E6A] transition-colors text-left">AI 一人一方智能调配</button></li>
                 <li><button onClick={() => handleSetTab('profile')} className="hover:text-[#8C7E6A] transition-colors text-left">我的健康与香气档案</button></li>
               </ul>

@@ -520,7 +520,7 @@ const EXPERT_DOSSIERS_MAP: Record<string, Partial<ProductItem>> = {
   }
 };
 
-// 动态针对全站 219 款产品生成高度精准、个性化且不重复的专业功效亮点标签 (Benefits Generator)
+// 动态针对全站 226 款产品生成高度精准、个性化且不重复的专业功效亮点标签 (Benefits Generator)
 function generateCustomBenefits(cn: string, series: string, origin: string, subgroup: string): string[] {
   // 1. 纯露 Hydrosols
   if (series === 'sheng') {
@@ -677,7 +677,7 @@ function generateCustomBenefits(cn: string, series: string, origin: string, subg
   ];
 }
 
-// 动态针对全站 219 款产品的丰富属性自动补充生成器 (Alice 创始人专业与人文视角的个性化生成)
+// 动态针对全站 226 款产品的丰富属性自动补充生成器 (Alice 创始人专业与人文视角的个性化生成)
 // 产品目录权威日记（Eric 旅记 / Alice 手记）——来自 UNIO 元香产品文案全集
 function getBlendFormulaForItem(cn: string, subgroup: string): { ingredient: string; role: string; origin?: string; note?: string }[] {
   if (cn.includes('呼吸') || cn.includes('清咽')) {
@@ -849,7 +849,7 @@ function getArtifactSpecsForItem(cn: string, subgroup: string): { material: stri
   };
 }
 
-// 动态针对全站 219 款产品的丰富属性自动补充生成器 (Alice 创始人专业与人文视角的个性化生成)
+// 动态针对全站 226 款产品的丰富属性自动补充生成器 (Alice 创始人专业与人文视角的个性化生成)
 
 export const PRODUCT_DIARY_MAP: Record<string, { ericNotes: string; aromatherapistNotes: string }> = {
   'H-B-201': { ericNotes: `摩洛哥阿特拉斯山脚下，老匠人用石磨碾碎仙人掌籽，榨出的油脂金黄透亮。他告诉我，这油能修复沙漠里最干裂的皮肤。云感霜正是这份修复力的现代化身：以植物角鲨烷为基底，亲和皮脂膜，复配乳香、大马士革玫瑰、胡萝卜籽与意大利永久花四种元境精油。乳香的树脂修护力与玫瑰的细胞再生力协同，永久花卓越的微血管修护与化瘀能力加持，质地如云絮轻抚。我把霜点在脸上推开，那股柔滑的触感，仿佛把阿特拉斯山的温柔，都揉进了皮肤里。`, aromatherapistNotes: `云感霜，是“熟龄肌弹润淡纹的全能面霜”。中医讲“面为心之华，润则泽”，角鲨烷分子结构亲和皮脂膜，渗透迅速不留油腻；乳香修护、玫瑰再生、永久花化瘀、胡萝卜籽滋养——多效协同，适合干性、敏感及初老肌肤，也适合换季时屏障的滋养修护。我常建议熟龄案主：夜间以云感霜作为护肤末步，配合按摩手法，让肌肤在云絮般的滋养里慢慢恢复弹性。愿这瓶阿特拉斯的云絮，替你托住岁月的轮廓。` },

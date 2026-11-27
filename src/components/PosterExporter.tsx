@@ -160,7 +160,7 @@ export const PosterExporter: React.FC = () => {
       setCustomBenefits('');
     } else if (type === 'founder') {
       setHeadline('始于觉知，元于一息');
-      setTagline(`Alice 刘元红 创始人手记 —— 23 年临床手记与 219 款植物作品归真档案。`);
+      setTagline(`Alice 刘元红 创始人手记 —— 23 年临床手记与 226 款植物作品归真档案。`);
       setQuote('“真正的植物力量，不需要华丽的外壳掩盖。每一滴精油，都是自然风土与气候在特定时刻的呼吸。”');
       setPosterStyle('charcoal');
       setBgImageId('amber-glass');
@@ -489,7 +489,7 @@ export const PosterExporter: React.FC = () => {
               <div className="space-y-1.5">
                 <label className="block text-[#1C2E20] font-serif font-bold text-[11px] flex items-center justify-between">
                   <span>选择展示主推作品 (Featured Product)</span>
-                  <span className="text-[9px] text-[#8C7E6A] font-mono">219 款馆藏</span>
+                  <span className="text-[9px] text-[#8C7E6A] font-mono">226 款馆藏</span>
                 </label>
 
                 {/* Search input */}

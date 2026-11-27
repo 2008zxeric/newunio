@@ -82,12 +82,12 @@ export const DICTIONARY = {
     title: { zh: "UNIO 元香", en: "Aroma Sanctuary" },
     subtitle: { zh: "世界芳疗", en: "Global Botanical Therapy" },
     quote: { zh: "“从极境撷取芳香，因世界元于一息。”", en: '"Harvesting essence from extreme realms; unified in a single breath."' },
-    exploreBtn: { zh: "探索 219 款全系作品", en: "Explore Collection" },
+    exploreBtn: { zh: "探索 226 款全系作品", en: "Explore Collection" },
     consultBtn: { zh: "AI 一人一方", en: "AI Prescription" },
     atlasBtn: { zh: "寻香图谱", en: "Scent Atlas" },
   },
   catalog: {
-    badge: { zh: "全系 219 款调配档案", en: "Complete Archive 219" },
+    badge: { zh: "全系 226 款调配档案", en: "Complete Archive 226" },
     title: { zh: "UNIO 元香 调配档案索引", en: "Aroma Formulation Directory" },
     desc: { zh: "实时检索单方精油、协同复方、植物纯露与空间器物，全部配备 COA & MSDS 实验室批次检验码。", en: "Interactive catalog for single essential oils, synergistic blends, hydrosols and diffuser apparatus with batch COA certificates." },
     searchPlaceholder: { zh: "搜索产品名称、英文名、编号 (如 Y-J-01)、产地、COA检验码...", en: "Search by botanical name, code, origin, COA..." },
@@ -98,6 +98,6 @@ export const DICTIONARY = {
   story: {
     badge: { zh: "品牌故事与全景手册", en: "Heritage & Master Guide" },
     title: { zh: "UNIO 元香 · 23年植物哲学", en: "23-Year Botanical Philosophy" },
-    desc: { zh: "从 2003 年首篇芳疗临床手记，到全球 50 余国原产地直采。探索 UNIO 沉淀的核心理念与全景档案。", en: "From the first clinical notes in 2003 to direct sourcing across 50 countries." }
+    desc: { zh: "从 2003 年首篇芳疗临床手记，到全球 105 处产地地标原产地直采。探索 UNIO 沉淀的核心理念与全景档案。", en: "From the first clinical notes in 2003 to direct sourcing across 105 origin landmarks." }
   }
 };
