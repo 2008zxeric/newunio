@@ -55,19 +55,20 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
         '欧洲': globalCountriesList.filter((c) => c.region === '欧洲' || c.sub_region === '欧洲').length,
         '亚洲': globalCountriesList.filter((c) => c.region === '亚洲' || c.sub_region === '亚洲').length,
         '非洲': globalCountriesList.filter((c) => c.region === '非洲' || c.sub_region === '非洲').length,
-        '美洲': globalCountriesList.filter((c) => c.region === '美洲' || c.sub_region === '美洲').length,
+        '美洲': globalCountriesList.filter((c) => ['美洲', '北美洲', '南美洲'].includes(c.region) || ['美洲', '北美洲', '南美洲'].includes(c.sub_region)).length,
         '大洋洲': globalCountriesList.filter((c) => c.region === '大洋洲' || c.sub_region === '大洋洲').length,
       };
       return counts;
     } else {
       const counts: Record<string, number> = {
         all: chinaCountriesList.length,
-        '西南': chinaCountriesList.filter((c) => ['云南', '四川', '贵州', '重庆', '西藏'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
-        '华南': chinaCountriesList.filter((c) => ['广东', '广西', '海南', '香港', '澳门'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
-        '华中': chinaCountriesList.filter((c) => ['湖北', '湖南', '江西'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
-        '西北': chinaCountriesList.filter((c) => ['新疆', '陕西', '甘肃', '青海', '宁夏'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
-        '华东': chinaCountriesList.filter((c) => ['浙江', '江苏', '上海', '安徽', '福建', '山东', '台湾'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
-        '华北': chinaCountriesList.filter((c) => ['北京', '天津', '河北', '山西', '内蒙古'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
+        '西南': chinaCountriesList.filter((c) => c.sub_region === '西南' || ['云南', '四川', '贵州', '重庆', '西藏'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
+        '华南': chinaCountriesList.filter((c) => c.sub_region === '华南' || ['广东', '广西', '海南', '香港', '澳门'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
+        '华中': chinaCountriesList.filter((c) => c.sub_region === '华中' || ['湖北', '湖南'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
+        '西北': chinaCountriesList.filter((c) => c.sub_region === '西北' || ['新疆', '陕西', '甘肃', '青海', '宁夏'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
+        '华东': chinaCountriesList.filter((c) => c.sub_region === '华东' || ['浙江', '江苏', '上海', '安徽', '福建', '山东', '台湾'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
+        '华北': chinaCountriesList.filter((c) => c.sub_region === '华北' || ['北京', '天津', '河北', '山西', '内蒙古'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
+        '东北': chinaCountriesList.filter((c) => c.sub_region === '东北' || ['辽宁', '吉林', '黑龙江'].some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)))).length,
       };
       return counts;
     }
@@ -85,20 +86,25 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
           const regionMap: Record<string, string[]> = {
             '西南': ['云南', '四川', '贵州', '重庆', '西藏'],
             '华南': ['广东', '广西', '海南', '香港', '澳门'],
-            '华中': ['湖北', '湖南', '江西'],
+            '华中': ['湖北', '湖南'],
             '西北': ['新疆', '陕西', '甘肃', '青海', '宁夏'],
             '华东': ['浙江', '江苏', '上海', '安徽', '福建', '山东', '台湾'],
             '华北': ['北京', '天津', '河北', '山西', '内蒙古'],
+            '东北': ['辽宁', '吉林', '黑龙江'],
           };
           const matches = regionMap[selectedRegion];
           if (matches) {
-            const isMatch = matches.some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)));
+            const isMatch = c.sub_region === selectedRegion || matches.some(p => c.name_cn.includes(p) || (c.sub_region && c.sub_region.includes(p)));
             if (!isMatch) return false;
           } else if (c.region !== selectedRegion && c.sub_region !== selectedRegion) {
             return false;
           }
         } else {
-          if (c.region !== selectedRegion && c.sub_region !== selectedRegion) return false;
+          if (selectedRegion === '美洲') {
+            if (!['美洲', '北美洲', '南美洲'].includes(c.region) && !['美洲', '北美洲', '南美洲'].includes(c.sub_region)) return false;
+          } else if (c.region !== selectedRegion && c.sub_region !== selectedRegion) {
+            return false;
+          }
         }
       }
 
@@ -142,7 +148,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
 
   const REGIONS = activeTab === 'global' 
     ? ['all', '欧洲', '亚洲', '非洲', '美洲', '大洋洲'] 
-    : ['all', '华东', '西南', '华南', '华中', '西北', '华北'];
+    : ['all', '华东', '西南', '华南', '华中', '西北', '华北', '东北'];
 
   return (
     <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-8">
