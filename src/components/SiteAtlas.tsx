@@ -47,6 +47,11 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
     return countries.filter((c) => Boolean(c.is_china_province || c.region === '中国' || c.region === '神州' || c.is_china));
   }, [countries]);
 
+  // 南极洲在库中的 region 被误标为“美洲”（sub_region 为“南极”）；
+  // Supabase 数据不动（红线），前端按名称识别并单独归类，避免它混入美洲筛选。
+  const isAntarctica = (c: { name_cn?: string; name_en?: string; sub_region?: string }): boolean =>
+    c.name_cn === '南极洲' || (c.name_en ? c.name_en.toLowerCase() === 'antarctica' : false) || c.sub_region === '南极';
+
   // Compute counts for regions dynamically
   const regionCounts = useMemo(() => {
     if (activeTab === 'global') {
@@ -55,8 +60,9 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
         '欧洲': globalCountriesList.filter((c) => c.region === '欧洲' || c.sub_region === '欧洲').length,
         '亚洲': globalCountriesList.filter((c) => c.region === '亚洲' || c.sub_region === '亚洲').length,
         '非洲': globalCountriesList.filter((c) => c.region === '非洲' || c.sub_region === '非洲').length,
-        '美洲': globalCountriesList.filter((c) => ['美洲', '北美洲', '南美洲'].includes(c.region) || ['美洲', '北美洲', '南美洲'].includes(c.sub_region)).length,
+        '美洲': globalCountriesList.filter((c) => !isAntarctica(c) && (['美洲', '北美洲', '南美洲'].includes(c.region) || ['美洲', '北美洲', '南美洲'].includes(c.sub_region))).length,
         '大洋洲': globalCountriesList.filter((c) => c.region === '大洋洲' || c.sub_region === '大洋洲').length,
+        '南极洲': globalCountriesList.filter((c) => isAntarctica(c)).length,
       };
       return counts;
     } else {
@@ -101,7 +107,9 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
           }
         } else {
           if (selectedRegion === '美洲') {
-            if (!['美洲', '北美洲', '南美洲'].includes(c.region) && !['美洲', '北美洲', '南美洲'].includes(c.sub_region)) return false;
+            if (isAntarctica(c) || (!['美洲', '北美洲', '南美洲'].includes(c.region) && !['美洲', '北美洲', '南美洲'].includes(c.sub_region))) return false;
+          } else if (selectedRegion === '南极洲') {
+            if (!isAntarctica(c)) return false;
           } else if (c.region !== selectedRegion && c.sub_region !== selectedRegion) {
             return false;
           }
@@ -147,7 +155,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
   }, [products, selectedCountry]);
 
   const REGIONS = activeTab === 'global' 
-    ? ['all', '欧洲', '亚洲', '非洲', '美洲', '大洋洲'] 
+    ? ['all', '欧洲', '亚洲', '非洲', '美洲', '大洋洲', '南极洲'] 
     : ['all', '华东', '西南', '华南', '华中', '西北', '华北', '东北'];
 
   return (

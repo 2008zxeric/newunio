@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
 import { SiteHome } from './components/SiteHome';
@@ -87,8 +87,18 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<string>(getTabFromHash);
   const [collectionSeries, setCollectionSeries] = useState<string | null>(getSeriesFromHash);
   const navigate = useNavigate();
+  const location = useLocation();
 
-  // 页脚/入口按系列跳馆藏：设置系列筛选并同步 hash（可分享/刷新保持）
+  // 路由（react-router location）→ 同步 tab：前进/后退/手动改地址栏都以此为准
+  useEffect(() => {
+    const t = getTabFromHash();
+    setActiveTab((prev) => (prev === t ? prev : t));
+    setCollectionSeries(getSeriesFromHash());
+    // 路由切换 → 页面回到最上方（手机端点击栏目入口后默认显示顶部；双保险兼容 iOS）
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [location]);
   const goCollectionSeries = (series: string) => {
     setCollectionSeries(series);
     setActiveTab('collection');
@@ -108,20 +118,20 @@ export default function App() {
     }
   }, [activeTab, navigate]);
 
-  // 浏览器前进/后退/手动改 hash → 同步 tab
+  // 手动改地址栏只触发 hashchange、不触发 popstate，HashRouter 感知不到，
+  // 路由状态滞后会在后续同步中把地址改回旧页；桥接到 router 使两处状态一致。
+  // （前进/后退同时触发 popstate 与 hashchange，两路收敛，无重复跳转。）
   useEffect(() => {
     const onHashChange = () => {
-      const t = getTabFromHash();
-      setActiveTab((prev) => (prev === t ? prev : t));
-      setCollectionSeries(getSeriesFromHash());
-      // 路由切换 → 页面回到最上方（手机端点击栏目入口后默认显示顶部；双保险兼容 iOS）
-      window.scrollTo(0, 0);
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
+      const raw = window.location.hash.replace(/^#/, '') || '/';
+      const current = `${location.pathname}${location.search}`;
+      if (raw !== current) {
+        navigate(raw, { replace: true });
+      }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [location, navigate]);
 
   // 栏目切换 → 页面始终回到最上方（手机端点击任何入口默认显示页面顶部）
   useEffect(() => {
