@@ -19,14 +19,27 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
     build: {
-      // 分包优化：大依赖独立 chunk，浏览器并行加载（首屏更快）
+      // 分包优化：大依赖与大模块独立 chunk，浏览器并行加载（首屏更快）
+      // 注意：前台主链路禁用 React.lazy（曾两次导致白屏），此处只做静态分包，
+      // 各 chunk 仍由入口静态引用、随首屏并行加载，不改变加载语义，只改善并行与缓存粒度。
       rollupOptions: {
         output: {
-          manualChunks: {
-            'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-            'vendor-motion': ['motion'],
-            'vendor-d3': ['d3'],
-            'vendor-lucide': ['lucide-react'],
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('node_modules/react-router-dom') || id.includes('node_modules/react-dom') || id.includes('node_modules/react/'))
+                return 'vendor-react';
+              if (id.includes('node_modules/motion/')) return 'vendor-motion';
+              if (id.includes('node_modules/d3')) return 'vendor-d3';
+              if (id.includes('node_modules/lucide-react')) return 'vendor-lucide';
+              if (id.includes('node_modules/@supabase/supabase-js')) return 'vendor-supabase';
+              return undefined;
+            }
+            if (id.includes('/src/data/')) return 'data-catalog';
+            if (id.includes('/src/lib/pinyinMap')) return 'data-pinyin';
+            if (id.includes('/src/components/BrandBookViewer')) return 'chunk-brandbook';
+            if (id.includes('/src/components/PosterExporter')) return 'chunk-poster';
+            if (id.includes('/src/components/SolarTermsBanner')) return 'chunk-solarterms';
+            return undefined;
           },
         },
       },
