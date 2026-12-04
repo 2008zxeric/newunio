@@ -34,14 +34,17 @@ interface BrandStoryProps {
   onSelectProduct: (product: ProductItem) => void;
   onNavigateToCatalog: () => void;
   isMobile?: boolean;
+  // 直达入口（#/book / #/poster）用的初始子页；站内点进来默认仍为品牌哲学
+  initialSubTab?: 'narrative' | 'handbook' | 'poster';
 }
 
 export const BrandStory: React.FC<BrandStoryProps> = ({ 
   onSelectProduct, 
   onNavigateToCatalog,
-  isMobile = false 
+  isMobile = false,
+  initialSubTab = 'narrative',
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'narrative' | 'handbook' | 'poster'>('narrative');
+  const [activeSubTab, setActiveSubTab] = useState<'narrative' | 'handbook' | 'poster'>(initialSubTab);
   const [startFullscreen, setStartFullscreen] = useState<boolean>(false);
 
   const handleOpenHandbookFullscreen = () => {

@@ -158,6 +158,11 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
     ? ['all', '欧洲', '亚洲', '非洲', '美洲', '大洋洲', '南极洲'] 
     : ['all', '华东', '西南', '华南', '华中', '西北', '华北', '东北'];
 
+  // 加载完成前计数显示省略号，避免 Supabase 数据到达前“0”闪现误导访客
+  const globalCountLabel = loading ? '…' : globalCountriesList.length;
+  const chinaCountLabel = loading ? '…' : chinaCountriesList.length;
+  const showingLabel = loading ? '…' : filteredCountries.length;
+
   return (
     <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-8">
       {/* Top Banner Header */}
@@ -171,13 +176,13 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d2c4ad]/20 border border-[#d2c4ad]/30 text-[#d2c4ad] text-xs font-serif">
               <Compass className="w-3.5 h-3.5" />
-              <span>ORIGINS · 涵盖 {globalCountriesList.length} 个全球元境国家与 {chinaCountriesList.length} 个中国原生产地地标</span>
+              <span>ORIGINS · 涵盖 {globalCountLabel} 个全球元境国家与 {chinaCountLabel} 个中国原生产地地标</span>
             </div>
             <h1 className="font-serif text-3xl md:text-5xl text-white font-normal leading-tight">
               寻香世界 Global Botanicals Atlas
             </h1>
             <p className="text-xs md:text-sm text-[#b4aca2] leading-relaxed">
-              从极境撷取芳香，因世界元于一息。涵盖保加利亚、法国、埃及、马达加斯加、西班牙、海地、墨西哥、肯尼亚、阿根廷、巴西、柬埔寨、古巴、伊朗、哈萨克斯坦、卢森堡、马来西亚、毛里求斯、摩纳哥、波兰、葡萄牙、新加坡、南非、津巴布韦、冰岛、印度、印度尼西亚、约旦、荷兰、菲律宾、泰国、土耳其、阿联酋、越南、澳大利亚、新西兰等 {globalCountriesList.length} 个全球元境国家与 {chinaCountriesList.length} 个中国原生产地元境地标。每一款精油均精确标记原产地纬度、海拔与气候基因。
+              从极境撷取芳香，因世界元于一息。涵盖保加利亚、法国、埃及、马达加斯加、西班牙、海地、墨西哥、肯尼亚、阿根廷、巴西、柬埔寨、古巴、伊朗、哈萨克斯坦、卢森堡、马来西亚、毛里求斯、摩纳哥、波兰、葡萄牙、新加坡、南非、津巴布韦、冰岛、印度、印度尼西亚、约旦、荷兰、菲律宾、泰国、土耳其、阿联酋、越南、澳大利亚、新西兰等 {globalCountLabel} 个全球元境国家与 {chinaCountLabel} 个中国原生产地元境地标。每一款精油均精确标记原产地纬度、海拔与气候基因。
             </p>
           </div>
 
@@ -193,7 +198,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
             >
               <Globe className="w-3.5 h-3.5" />
               <span>全球寻香地图</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20 font-mono">({globalCountriesList.length})</span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20 font-mono">({globalCountLabel})</span>
             </button>
             <button
               onClick={() => { setActiveTab('china'); setSelectedRegion('all'); }}
@@ -205,7 +210,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
             >
               <Navigation className="w-3.5 h-3.5" />
               <span>中国寻香地图</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20 font-mono">({chinaCountriesList.length})</span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20 font-mono">({chinaCountLabel})</span>
             </button>
           </div>
         </div>
@@ -241,7 +246,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
             className="flex flex-wrap gap-2 pt-2 border-t border-[#2D2D2A]/10 overflow-hidden"
           >
           {REGIONS.map((r) => {
-            const count = regionCounts[r] || 0;
+            const count = loading ? '…' : (regionCounts[r] || 0);
             return (
               <button
                 key={r}
@@ -269,7 +274,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
         {/* Left List of Destinations */}
         <div className="lg:col-span-5 space-y-4 max-h-[780px] overflow-y-auto pr-1">
           <div className="text-xs text-[#8C7E6A] font-mono flex items-center justify-between">
-            <span>SHOWING {filteredCountries.length} ORIGIN DESTINATIONS</span>
+            <span>SHOWING {showingLabel} ORIGIN DESTINATIONS</span>
             <span>CLICK TO VIEW DETAILS</span>
           </div>
 

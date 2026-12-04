@@ -118,20 +118,23 @@ export default function App() {
     }
   }, [activeTab, navigate]);
 
-  // 手动改地址栏只触发 hashchange、不触发 popstate，HashRouter 感知不到，
-  // 路由状态滞后会在后续同步中把地址改回旧页；桥接到 router 使两处状态一致。
-  // （前进/后退同时触发 popstate 与 hashchange，两路收敛，无重复跳转。）
+  // 手动改地址栏只触发 hashchange、不触发 popstate，HashRouter 感知不到。
+  // 桥接只按 hash 直接同步 tab 状态，不在原生事件里调 router navigate：
+  // navigate 会触发 location 变化，进而与“tab→hash 同步”effect 竞态，
+  // 曾导致手动改地址栏后页面白屏、地址被改回旧页（2026-12-01 三次复现）。
+  // （前进/后退同时触发 popstate 与 hashchange：popstate 走 location effect，
+  //  hashchange 再按同一 hash 同步一次 tab，两路收敛，无重复跳转。
+  //  手动改址后 router location 会短暂滞后，但站内全部导航均用绝对路径，
+  //  不依赖 router location；下一次前进/后退或站内导航即恢复一致。）
   useEffect(() => {
     const onHashChange = () => {
-      const raw = window.location.hash.replace(/^#/, '') || '/';
-      const current = `${location.pathname}${location.search}`;
-      if (raw !== current) {
-        navigate(raw, { replace: true });
-      }
+      const t = getTabFromHash();
+      setActiveTab((prev) => (prev === t ? prev : t));
+      setCollectionSeries(getSeriesFromHash());
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [location, navigate]);
+  }, []);
 
   // 栏目切换 → 页面始终回到最上方（手机端点击任何入口默认显示页面顶部）
   useEffect(() => {
@@ -235,6 +238,26 @@ export default function App() {
                 onSelectProduct={(p) => setSelectedProduct(p)}
                 onNavigateToCatalog={() => setActiveTab('collection')}
                 isMobile={isMobile}
+              />
+            )}
+
+            {/* #/book / #/poster 直达：此前主视图无对应分支，冷启动直达会空白；
+                复用故事页并以画册/海报子页打开（画册直达为内嵌浏览，不自动全屏） */}
+            {activeTab === 'book' && (
+              <BrandStory
+                onSelectProduct={(p) => setSelectedProduct(p)}
+                onNavigateToCatalog={() => setActiveTab('collection')}
+                isMobile={isMobile}
+                initialSubTab="handbook"
+              />
+            )}
+
+            {activeTab === 'poster' && (
+              <BrandStory
+                onSelectProduct={(p) => setSelectedProduct(p)}
+                onNavigateToCatalog={() => setActiveTab('collection')}
+                isMobile={isMobile}
+                initialSubTab="poster"
               />
             )}
 
