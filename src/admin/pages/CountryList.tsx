@@ -252,7 +252,7 @@ export default function AdminCountries() {
         if (user) await writeAuditLog(user.id, 'update', 'country', editingId, { note: '国家名: ' + form.name_cn });
       } else {
         const created = await countryService.create(record);
-        const id = created.id || created;
+        const id = created.id;
         if (user) await writeAuditLog(user.id, 'create', 'country', id, { note: '国家名: ' + form.name_cn });
         setEditingId(id);
         setViewMode('edit');

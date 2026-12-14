@@ -255,7 +255,7 @@ ${formula.safetyNote}`;
         {/* Anchor Indicator */}
         {baseProduct && (
           <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#1C2E20] border border-[#C5B49A]/30 shrink-0">
-            <img src={baseProduct.image} alt={baseProduct.cn} className="w-9 h-9 rounded-xl object-cover border border-[#C5B49A]/40" />
+            <img loading="lazy" decoding="async" src={baseProduct.image} alt={baseProduct.cn} className="w-9 h-9 rounded-xl object-cover border border-[#C5B49A]/40" />
             <div className="text-xs">
               <span className="text-[10px] text-[#C5B49A] font-mono block">当前分析基底锚定</span>
               <span className="font-serif font-bold text-[#E8DAC8]">{baseProduct.cn} ({baseProduct.code})</span>
@@ -375,7 +375,7 @@ ${formula.safetyNote}`;
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={ing.product.image}
                             alt={ing.product.cn}
                             className="w-8 h-8 rounded-lg object-cover border border-white/15 shrink-0"

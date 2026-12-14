@@ -17,6 +17,7 @@ export interface SolarTermInfo {
   endMonth: number;
   endDay: number;
   element: string; // 木, 火, 土, 金, 水
+  climate?: string; // 节气气候特征描述
   summary: string;
   phenology: string[]; // 三候
   culture: string;

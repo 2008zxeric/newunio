@@ -216,14 +216,14 @@ export default function ProfitReportView({ products, series, onBack }: Props) {
 
       {/* 汇总卡片 — 6个指标 */}
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-        {[
+        {([
           ['统计产品数', `${summary.totalProducts}`, '款', '#1A2E1A'],
           ['总销售额', `¥${summary.totalRevenue.toFixed(2)}`, '', '#4ade80'],
           ['总成本', `¥${summary.totalCost.toFixed(2)}`, '', '#f87171'],
           ['净利润', `¥${summary.totalProfit.toFixed(2)}`, '', summary.totalProfit >= 0 ? '#34d399' : '#f87171', true],
           ['平均利润率', `${summary.avgMargin.toFixed(1)}%`, '', '#60a5fa'],
           ['总库存', `${summary.totalStockMl.toFixed(0)}`, 'ml', '#fbbf24'],
-        ].map(([label, val, unit, color, highlight]) => (
+        ] as Array<[string, string, string, string, boolean?]>).map(([label, val, unit, color, highlight]) => (
           <div key={label}
             style={{
               background: 'white',

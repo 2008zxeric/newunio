@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { createClient } from '@supabase/supabase-js';
 import type { 
-  Product, Country, Series, Banner, SiteText, HomeRecommend,
+  Product, Country, Series, SeriesCode, Banner, SiteText, HomeRecommend,
   PurchaseRecord, SalesRecord, ProductInventory, DictItem, AdminUser, FinanceRecord
 } from './database.types';
 
@@ -44,13 +44,13 @@ async function getById<T>(table: string, id: string): Promise<T | null> {
 }
 
 async function create<T>(table: string, record: Partial<T>): Promise<T> {
-  const { data, error } = await supabase.from(table).insert(record).select().single();
+  const { data, error } = await supabase.from(table).insert(record as any).select().single();
   if (error) throw error;
   return data as T;
 }
 
 async function update<T>(table: string, id: string, record: Partial<T>): Promise<T> {
-  const { data, error } = await supabase.from(table).update(record).eq('id', id).select().single();
+  const { data, error } = await supabase.from(table).update(record as any).eq('id', id).select().single();
   if (error) throw error;
   return data as T;
 }
@@ -66,6 +66,8 @@ async function remove(table: string, id: string): Promise<void> {
 
 export const seriesService = {
   getAll: () => getAll<Series>('series', { filters: { is_active: true }, orderBy: { column: 'sort_order' } }),
+  // 与 countryService / productService 同名别名：只返回激活的系列（getAll 本身已按 is_active 过滤）
+  getAllActive: () => getAll<Series>('series', { filters: { is_active: true }, orderBy: { column: 'sort_order' } }),
   getAllWithInactive: () => getAll<Series>('series', { orderBy: { column: 'sort_order' } }),
   getById: (id: string) => getById<Series>('series', id),
   create: (record: Partial<Series>) => create<Series>('series', record),
@@ -188,14 +190,18 @@ export const productService = {
   getAll: async (): Promise<Product[]> => {
     const { data, error } = await supabase
       .from('products')
-      .select('id, code, name_cn, name_en, image_url, is_active, series_id, sort_order, series(code, name_cn), price_10ml, price_30ml, price_50ml, price_100ml, price_piece, price_5ml, price_15ml, category, supplier_code, element, short_desc')
+      .select('id, code, name_cn, name_en, image_url, is_active, series_id, sort_order, series(code, name_cn), price_10ml, price_30ml, price_50ml, price_100ml, price_piece, price_5ml, price_15ml, category, supplier_code, element, short_desc, created_at')
       .order('sort_order');
     if (error) throw error;
-    return (data || []).map(row => ({
-      ...row,
-      series_code: row.series?.code || undefined,
-      series: row.series || undefined,
-    }));
+    return (data || []).map(row => {
+      // Supabase 多对一内嵌返回对象（类型推断为数组）：按对象取 code，行为与现行一致
+      const series = row.series as unknown as { code?: SeriesCode; name_cn?: string } | undefined;
+      return {
+        ...row,
+        series_code: series?.code || undefined,
+        series: (series as unknown as Series) || undefined,
+      };
+    });
   },
 
   // 全量版（含 description/narrative 等大文本）— 仅产品编辑/详情页使用

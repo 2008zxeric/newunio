@@ -488,7 +488,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                               onClick={() => handleSelectProduct(product)}
                               className="p-3 rounded-2xl bg-[#1C2E20] border border-[#C5B49A]/20 hover:border-[#C5B49A]/60 transition-all cursor-pointer flex items-center gap-3 group hover:bg-[#233827]"
                             >
-                              <img
+                              <img loading="lazy" decoding="async"
                                 src={product.image}
                                 alt={product.cn}
                                 className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10 group-hover:scale-105 transition-transform"
@@ -595,7 +595,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                               onClick={handleSelectOrigin}
                               className="p-3 rounded-2xl bg-[#1C2E20] border border-[#C5B49A]/20 hover:border-[#C5B49A]/60 transition-all cursor-pointer flex items-center gap-3 group hover:bg-[#233827]"
                             >
-                              <img
+                              <img loading="lazy" decoding="async"
                                 src={country.image_url || country.scenery_url}
                                 alt={country.name_cn}
                                 className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10 group-hover:scale-105 transition-transform"

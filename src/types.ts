@@ -64,7 +64,18 @@ export interface ProductItem {
     role: string;       // 在配方中的作用 e.g. "清通下呼吸道与黏膜", "理气活血主调"
     origin?: string;    // 原料产地 e.g. "澳大利亚", "保加利亚"
     note?: string;      // 香阶 e.g. "前调", "中调", "后调"
+    ratio?: string;     // 配比 e.g. "40%"
+    synergyEffect?: string; // 该成分的协同效应描述
   }[];
+  synergyAnalysis?: {
+    primarySynergyGoal?: string; // 首要协同目标
+    synergyScore?: number;       // 协同评分（0-100）
+    synergyMechanism?: string;   // 协同机理解释
+    dimensions?: { label: string; score: number; desc: string }[]; // 各维度评分
+  };
+  scentProfile?: {
+    description?: string; // 香气轮廓描述
+  };
   // 空间器物/香/境系列专属规格 (用于境系列 Incense & Artifacts)
   artifactSpecs?: {
     material: string;   // 器物材质 e.g. "紫铜 / 红木", "火山熔岩石"
@@ -116,6 +127,7 @@ export interface Country {
   is_active: boolean;
   sort_order: number;
   is_china_province?: boolean;
+  is_china?: boolean; // Supabase countries 列：图谱中/外分类的后备判断（siteDataService.ts:474 亦读取）
   is_unlocked?: boolean; // true: 已解锁 (到访直采), false: 待解锁 (元境寻香探索)
   product_ids?: string[];
   coordinates?: [number, number];
@@ -156,6 +168,8 @@ export interface Review {
   created_at: string;
   is_featured?: boolean;
   is_active: boolean;
+  status?: string; // 评价审核状态：pending / approved / rejected（提交时默认 pending）
+  is_approved?: boolean; // 是否通过审核
 }
 
 export interface InventoryItem {
@@ -185,7 +199,7 @@ export interface ScentConsultationResult {
     series: string;
     code: string;
     name: string;
-    origin: string;
+    origin?: string;
     reason: string;
   }[];
   usageRitual: string[];

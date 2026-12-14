@@ -344,14 +344,14 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                   </div>
 
                   {/* 寻香人 ERIC 寻香旅记（每个国家卡片下方） */}
-                  {(c.eric_diary || c.ericDiary) && (
+                  {c.eric_diary && (
                     <div className={`pt-3 border-t ${isSelected ? 'border-[#d2c4ad]/20' : 'border-[#2D2D2A]/10'}`}>
                       <div className={`flex items-center gap-1.5 text-[10px] font-serif font-semibold tracking-wide ${isSelected ? 'text-[#d2c4ad]' : 'text-[#B08968]'}`}>
                         <Compass className="w-3 h-3" />
                         <span>寻香人 ERIC 寻香旅记</span>
                       </div>
                       <p className={`mt-1.5 text-[11px] leading-relaxed font-serif italic ${isSelected ? 'text-[#b4aca2]' : 'text-[#8C7E6A]'}`}>
-                        “{c.eric_diary || c.ericDiary}”
+                        “{c.eric_diary}”
                       </p>
                     </div>
                   )}

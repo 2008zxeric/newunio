@@ -254,6 +254,12 @@ export const PosterExporter: React.FC = () => {
     p.origin.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // 下拉只渲染前 50 条，当前主推若不在其中，浏览器会误显第一项；
+  // 始终把当前主推并入选项，保证下拉显示与预览一致。
+  const selectorProducts = filteredProducts.slice(0, 50).some((p) => p.no === featuredProduct.no)
+    ? filteredProducts.slice(0, 50)
+    : [featuredProduct, ...filteredProducts.slice(0, 50)];
+
   const currentBgPreset = BG_IMAGE_PRESETS.find((bg) => bg.id === bgImageId);
 
   return (
@@ -514,7 +520,7 @@ export const PosterExporter: React.FC = () => {
                   }}
                   className="w-full bg-white border border-[#8C7E6A]/30 rounded-xl p-2.5 text-[#1C2E20] text-xs font-serif font-bold focus:outline-none focus:border-[#1C2E20]"
                 >
-                  {filteredProducts.slice(0, 50).map((p) => (
+                  {selectorProducts.map((p) => (
                     <option key={p.no} value={p.no}>
                       [{p.code}] {p.cn} - {p.prices[0]} ({p.origin})
                     </option>

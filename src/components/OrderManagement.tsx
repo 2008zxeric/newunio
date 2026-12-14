@@ -43,7 +43,7 @@ export function OrderManagement() {
 
   // 导出 CSV（当前筛选结果，BOM 防 Excel 乱码）
   const exportCSV = () => {
-    const rows = filteredOrders.map((o) => ({
+    const rows = filtered.map((o) => ({
       订单号: o.id,
       下单时间: new Date(o.createdAt).toLocaleString('zh-CN'),
       微信ID: o.wechatId,

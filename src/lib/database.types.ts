@@ -179,7 +179,9 @@ export interface SalesRecord {
 export interface FinanceRecord {
   id: string;
   record_date: string;
-  record_type: 'other_income' | 'other_expense';
+  // 收支类型：库表定义为 other_income/other_expense，但后台表单与 CSV 导入写入 income/expense；
+  // 两套值并存，读取处须同时兼容（见 InventoryManage）。
+  record_type: 'income' | 'expense' | 'other_income' | 'other_expense';
   category: string;           // 字典表 dict_type 值
   amount: number;             // 金额
   notes?: string;
@@ -289,6 +291,7 @@ export interface Review {
   content: string;              // 评价正文
   verified?: boolean;           // 已购买认证
   helpful?: number;             // 有帮助次数
+  status?: string;              // 审核状态：pending / approved / rejected（提交时默认 pending）
   is_approved?: boolean;        // 审核状态（前台只展示已审核的）
   created_at?: string;          // 创建时间
 }

@@ -1438,7 +1438,7 @@ const handleExportPDFPrint = async () => {
                 ))}
               </div>
               <div className="md:col-span-1 h-full min-h-[160px]">
-                <ImagePlaceholderBox label="全球产地原植物插画 / 矢量地图预留" className="h-full min-h-[160px]" />
+                <ImagePlaceholderBox label="全球产地原植物插画 / 矢量地图预留" />
               </div>
             </div>
 
@@ -2410,7 +2410,7 @@ const handleExportPDFPrint = async () => {
                   </p>
                 </div>
                 <div className="mt-3">
-                  <ImagePlaceholderBox label="空间实景照片预留 / 酒店大堂或客房" className="h-28" />
+                  <ImagePlaceholderBox label="空间实景照片预留 / 酒店大堂或客房" />
                 </div>
               </div>
 
@@ -2423,7 +2423,7 @@ const handleExportPDFPrint = async () => {
                   </p>
                 </div>
                 <div className="mt-3">
-                  <ImagePlaceholderBox label="空间实景照片预留 / 瑜伽舍与伴手礼" className="h-28" />
+                  <ImagePlaceholderBox label="空间实景照片预留 / 瑜伽舍与伴手礼" />
                 </div>
               </div>
             </div>
@@ -2652,7 +2652,7 @@ const handleExportPDFPrint = async () => {
               onClick={() => onSelectProduct(p)}
               className="p-3 rounded-xl bg-black/40 backdrop-blur-md border border-white/15 hover:border-[#d2c4ad] hover:bg-black/60 transition-all cursor-pointer flex items-center gap-3 group"
             >
-              <img src={p.image} alt={p.cn} className="w-12 h-12 rounded-lg object-cover bg-black/40 flex-shrink-0 border border-white/10 group-hover:scale-105 transition-transform" />
+              <img loading="lazy" decoding="async" src={p.image} alt={p.cn} className="w-12 h-12 rounded-lg object-cover bg-black/40 flex-shrink-0 border border-white/10 group-hover:scale-105 transition-transform" />
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between items-center mb-0.5">
                   <span className="text-[10px] text-[#d2c4ad] font-mono font-bold">{p.code}</span>
@@ -2751,7 +2751,7 @@ const handleExportPDFPrint = async () => {
               onClick={() => onSelectProduct(p)}
               className="p-3 rounded-xl bg-black/40 backdrop-blur-md border border-white/15 hover:border-[#d2c4ad] hover:bg-black/60 transition-all cursor-pointer flex items-center gap-3 group"
             >
-              <img src={p.image} alt={p.cn} className="w-12 h-12 rounded-lg object-cover bg-black/40 flex-shrink-0 border border-white/10 group-hover:scale-105 transition-transform" />
+              <img loading="lazy" decoding="async" src={p.image} alt={p.cn} className="w-12 h-12 rounded-lg object-cover bg-black/40 flex-shrink-0 border border-white/10 group-hover:scale-105 transition-transform" />
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between items-center mb-0.5">
                   <span className="text-[10px] text-[#d2c4ad] font-mono font-bold">{p.code}</span>

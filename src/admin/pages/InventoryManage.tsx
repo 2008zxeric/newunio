@@ -221,7 +221,7 @@ export default function AdminInventory() {
   const [editingSale, setEditingSale] = useState<SalesRecord | null>(null);
 
   // 字典数据：经手人
-  const [handlerOptions, setHandlerOptions] = useState<DictItem[]>([]);
+  const [handlerOptions, setHandlerOptions] = useState<{ id: string; value: string; label: string }[]>([]);
   // 字典数据：供货商
   const [supplierOptions, setSupplierOptions] = useState<DictItem[]>([]);
   // 字典数据：仓库
@@ -268,7 +268,7 @@ export default function AdminInventory() {
   const [expenseOptions, setExpenseOptions] = useState<DictItem[]>([]);
   const [financeForm, setFinanceForm] = useState({
     record_date: new Date().toISOString().split('T')[0],
-    record_type: 'expense' as 'income' | 'expense',
+    record_type: 'expense' as 'income' | 'expense' | 'other_income' | 'other_expense',
     category: '', amount: '', notes: '', handler: '',
     reimbursed: false, reimbursed_date: new Date().toISOString().split('T')[0],
     reimburse_notes: '',
@@ -286,12 +286,12 @@ export default function AdminInventory() {
 
   const totalOtherIncome = useMemo(() => {
     if (financeDashboardStats) return financeDashboardStats.totalIncome;
-    return financeRecords.filter(r => r.record_type === 'income').reduce((s, r) => s + Number(r.amount || 0), 0);
+    return financeRecords.filter(r => r.record_type === 'income' || r.record_type === 'other_income').reduce((s, r) => s + Number(r.amount || 0), 0);
   }, [financeRecords, financeDashboardStats]);
 
   const totalOtherExpense = useMemo(() => {
     if (financeDashboardStats) return financeDashboardStats.totalExpense;
-    return financeRecords.filter(r => r.record_type !== 'income').reduce((s, r) => s + Number(r.amount || 0), 0);
+    return financeRecords.filter(r => r.record_type === 'expense' || r.record_type === 'other_expense').reduce((s, r) => s + Number(r.amount || 0), 0);
   }, [financeRecords, financeDashboardStats]);
 
   // 其他收支筛选后的数据
@@ -448,7 +448,7 @@ export default function AdminInventory() {
         promises.push(dictService.getByType('warehouse').catch(() => []).then(d => setWarehouseOptions(d)));
         promises.push(
           userService.getAll().catch(() => [] as AdminUser[]).then(users =>
-            setHandlerOptions(users.map(u => ({ id: u.id, value: u.display_name || u.username, label: u.display_name || u.username, type: 'handler' })))
+            setHandlerOptions(users.map(u => ({ id: u.id, value: u.display_name || u.username, label: u.display_name || u.username })))
           )
         );
       }
@@ -458,7 +458,7 @@ export default function AdminInventory() {
         promises.push(dictService.getByType('warehouse').catch(() => []).then(d => setWarehouseOptions(d)));
         promises.push(
           userService.getAll().catch(() => [] as AdminUser[]).then(users =>
-            setHandlerOptions(users.map(u => ({ id: u.id, value: u.display_name || u.username, label: u.display_name || u.username, type: 'handler' })))
+            setHandlerOptions(users.map(u => ({ id: u.id, value: u.display_name || u.username, label: u.display_name || u.username })))
           )
         );
       }
@@ -470,7 +470,7 @@ export default function AdminInventory() {
         promises.push(dictService.getByType('other_expense').catch(() => []).then(d => setExpenseOptions(d)));
         promises.push(
           userService.getAll().catch(() => [] as AdminUser[]).then(users =>
-            setHandlerOptions(users.map(u => ({ id: u.id, value: u.display_name || u.username, label: u.display_name || u.username, type: 'handler' })))
+            setHandlerOptions(users.map(u => ({ id: u.id, value: u.display_name || u.username, label: u.display_name || u.username })))
           )
         );
       }
@@ -482,7 +482,7 @@ export default function AdminInventory() {
         promises.push(dictService.getByType('other_expense').catch(() => []).then(d => setExpenseOptions(d)));
         promises.push(
           userService.getAll().catch(() => [] as AdminUser[]).then(users =>
-            setHandlerOptions(users.map(u => ({ id: u.id, value: u.display_name || u.username, label: u.display_name || u.username, type: 'handler' })))
+            setHandlerOptions(users.map(u => ({ id: u.id, value: u.display_name || u.username, label: u.display_name || u.username })))
           )
         );
       }
@@ -857,6 +857,7 @@ export default function AdminInventory() {
       volume_ml: String(s.volume_ml),
       total_amount: String(s.total_amount),
       handler: s.handler || '',
+      warehouse: s.warehouse || '',
     });
     setShowSaleForm(true);
   };
@@ -1202,7 +1203,7 @@ export default function AdminInventory() {
     const BOM = '\uFEFF';
     const header = '类型, 分类, 金额, 经手人, 备注, 日期\n';
     const rows = filteredFinanceRecords.map(r => {
-      const typeLabel = r.record_type === 'income' ? '收入' : '支出';
+      const typeLabel = (r.record_type === 'income' || r.record_type === 'other_income') ? '收入' : '支出';
       // 不包含逗号的字段不用加引号，有逗号或特殊字符时加
       const esc = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
       return [typeLabel, esc(r.category), r.amount.toFixed(2), esc(r.handler || ''), esc(r.notes || ''), r.record_date].join(', ');
@@ -2246,7 +2247,7 @@ export default function AdminInventory() {
                   <div><label className="block text-xs text-[#6B856B] mb-1.5">分类 *</label>
                     <select value={financeForm.category} onChange={e => setFinanceForm(f => ({ ...f, category: e.target.value }))} className={selectCls}>
                       <option value="">请选择</option>
-                      {(financeForm.record_type === 'other_income' ? incomeOptions : expenseOptions).map(o => (
+                      {(financeForm.record_type === 'other_income' || financeForm.record_type === 'income' ? incomeOptions : expenseOptions).map(o => (
                         <option key={o.id} value={o.value}>{o.label}</option>
                       ))}
                     </select>
@@ -2303,13 +2304,13 @@ export default function AdminInventory() {
               <tbody>
                 {filteredFinanceRecords.map(fr => {
                   const hLabel = handlerOptions.find(ho => ho.value === fr.handler)?.label || fr.handler || '-';
-                  const catLabel = (fr.record_type === 'income' ? incomeOptions : expenseOptions).find(o => o.value === fr.category)?.label || fr.category;
+                  const catLabel = (fr.record_type === 'income' || fr.record_type === 'other_income' ? incomeOptions : expenseOptions).find(o => o.value === fr.category)?.label || fr.category;
                   return (
                     <tr key={fr.id} className="border-b border-[#D5E2D5]/[0.03] hover:bg-[#EEF4EF]">
                       <td className="px-4 py-2 text-[#5C725C]">{fr.record_date}</td>
-                      <td className="px-4 py-2 text-xs"><span className={`px-2 py-0.5 rounded-full ${fr.record_type === 'income' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-500'}`}>{fr.record_type === 'income' ? '收入' : '支出'}</span></td>
+                      <td className="px-4 py-2 text-xs"><span className={`px-2 py-0.5 rounded-full ${(fr.record_type === 'income' || fr.record_type === 'other_income') ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-500'}`}>{(fr.record_type === 'income' || fr.record_type === 'other_income') ? '收入' : '支出'}</span></td>
                       <td className="px-4 py-2 text-[#2D442D] font-medium">{catLabel}</td>
-                      <td className={`px-4 py-2 text-right font-semibold ${fr.record_type === 'income' ? 'text-green-500' : 'text-red-400'}`}>{fr.record_type === 'income' ? '+' : '-'}¥{Number(fr.amount).toFixed(2)}</td>
+                      <td className={`px-4 py-2 text-right font-semibold ${(fr.record_type === 'income' || fr.record_type === 'other_income') ? 'text-green-500' : 'text-red-400'}`}>{(fr.record_type === 'income' || fr.record_type === 'other_income') ? '+' : '-'}¥{Number(fr.amount).toFixed(2)}</td>
                       <td className="px-4 py-2 text-[#6B856B]">{hLabel}</td>
                       <td className="px-4 py-2 text-xs text-[#8AA08A] max-w-[200px] truncate">{fr.notes || '-'}</td>
                       <td className="px-4 py-2 text-center">{fr.reimbursed ? <span className="text-xs text-green-600">✓ {fr.reimbursed_date || ''}</span> : <span className="text-xs text-[#C0CCC0]">—</span>}</td>

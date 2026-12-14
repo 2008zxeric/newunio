@@ -271,7 +271,7 @@ export default function AdminProducts() {
     const headers = ['编码', '中文名', '英文名', '系列', '五行', '分组', '规格', '价格', '产地', '库存', '状态', '科学名'];
     const lines = rows.map((p) => [
       p.code, p.name_cn, p.name_en, p.series_code, p.element || '', p.group_name || '',
-      p.specification || '', p.price ?? '', p.origin_country || p.origin || '', p.stock_quantity ?? 0,
+      p.specification || '', (p.price_10ml ?? p.price_30ml ?? p.price_5ml ?? ''), p.origin || '', p.stock_quantity ?? 0,
       p.is_active ? '上架' : '下架', p.scientific_name || ''
     ].join(','));
     const csv = '\uFEFF' + [headers.join(','), ...lines].join('\n');
@@ -918,11 +918,11 @@ export default function AdminProducts() {
                                   </div>
                                   {/* 操作 */}
                                   <div className="flex flex-col gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
-                                    <button onClick={(e) => { e.stopPropagation(); onToggleActive(); }}
+                                    <button onClick={(e) => { e.stopPropagation(); handleToggleActive(product); }}
                                       className="p-1.5 hover:bg-[#EEF4EF] rounded-lg transition-colors">
                                       {product.is_active ? <ToggleRight size={18} className="text-green-400" /> : <ToggleLeft size={18} className="text-[#9AAA9A]" />}
                                     </button>
-                                    <button onClick={(e) => { e.stopPropagation(); onEdit(); }}
+                                    <button onClick={(e) => { e.stopPropagation(); startEdit(product); }}
                                       className="p-1.5 hover:bg-[#EEF4EF] rounded-lg transition-colors">
                                       <Edit2 size={13} className="text-[#5C725C]" />
                                     </button>
@@ -1198,6 +1198,7 @@ function ProductEditFormV4({
   editingId: string | null;
   productBoundCountries: Record<string, string[]>;
 }) {
+  const { warning } = useToast();
   const [advancedOpen, setAdvancedOpen] = useState(false);
   
   const [activeSection, setActiveSection] = useState('sec-basic');
@@ -1550,7 +1551,6 @@ function ProductEditFormV4({
               onPageChange={setInboundPage}
               onSave={saveSingleInbound}
               isJing={isJing}
-              unit={unit}
             />
             <button type="button"
               onClick={() => {
@@ -1589,7 +1589,6 @@ function ProductEditFormV4({
               onPageChange={setSalesPage}
               onSave={saveSingleSales}
               isJing={isJing}
-              unit={unit}
             />
             <button type="button"
               onClick={() => {
@@ -1712,7 +1711,7 @@ function InboundRecordEditorV2({ records, paginated, onChange, onPageChange, onS
   paginated: { records: InboundEntry[]; totalPages: number; page: number };
   onChange: (r: InboundEntry[]) => void;
   onPageChange: (p: number) => void;
-  onSave: (record: InboundEntry, all: InboundEntry[]) => void;
+  onSave: (record: InboundEntry, all: InboundEntry[]) => void | Promise<void>;
   isJing: boolean;
 }) {
   const sizes = isJing ? INBOUND_SIZES_PIECE : INBOUND_SIZES_ML;
@@ -1823,7 +1822,7 @@ function SalesRecordEditorV2({ records, paginated, prices, onChange, onPageChang
   prices: { price_5ml: number; price_10ml: number; price_15ml: number; price_30ml: number; price_50ml: number; price_100ml: number; price_piece: number; };
   onChange: (r: SalesEntry[]) => void;
   onPageChange: (p: number) => void;
-  onSave: (record: SalesEntry, all: SalesEntry[]) => void;
+  onSave: (record: SalesEntry, all: SalesEntry[]) => void | Promise<void>;
   isJing: boolean;
 }) {
   const sizes = isJing ? SALES_SIZES_PIECE : SALES_SIZES_ML;

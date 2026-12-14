@@ -67,14 +67,14 @@ const rawCatalogList = [
   { code: 'Y-J-002', series: 'yuan', subgroup: '金', cn: '元境尤加利', en: 'Radiata Eucalyptus', latinName: 'Eucalyptus radiata', origin: '澳大利亚', prices: ['¥138/10ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
   { code: 'Y-J-003', series: 'yuan', subgroup: '金', cn: '元境茶树', en: 'Tea Tree Essential Oil', latinName: 'Melaleuca alternifolia', origin: '澳大利亚', prices: ['¥138/10ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600', isFeatured: true },
   { code: 'Y-J-004', series: 'yuan', subgroup: '金', cn: '元境薄荷', en: 'Peppermint Essential Oil', latinName: 'Mentha piperita', origin: '阿尔巴尼亚', prices: ['¥118/10ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
-  { code: 'Y-J-005', series: 'yuan', subgroup: '金', cn: '元境香茅', en: 'Java Citronella', latinName: 'Cymbopogon winterianus', origin: '法国/印度洋', prices: ['¥178/10ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
+  { code: 'Y-J-005', series: 'yuan', subgroup: '金', cn: '元境香茅', en: 'Java Citronella', latinName: 'Cymbopogon winterianus', origin: '法国 / 印度洋', prices: ['¥178/10ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
   { code: 'Y-J-007', series: 'yuan', subgroup: '金', cn: '依兰依兰油-III段', en: 'Ylang Ylang III', latinName: 'Cananga odorata', origin: '马达加斯加', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
   { code: 'Y-J-008', series: 'yuan', subgroup: '金', cn: '罗马洋甘菊油', en: 'Roman Chamomile', latinName: 'Anthemis nobilis', origin: '英国', prices: ['¥558/5ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'Y-J-009', series: 'yuan', subgroup: '金', cn: '橙花油', en: 'Neroli Blossom', latinName: 'Citrus aurantium var. Amara', origin: '印度', prices: ['¥258/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600', isFeatured: true },
   { code: 'Y-J-011', series: 'yuan', subgroup: '金', cn: '玫瑰天竺葵油', en: 'Rose Geranium', latinName: 'Pelargonium roseum', origin: '法国', prices: ['¥258/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
   { code: 'Y-J-012', series: 'yuan', subgroup: '金', cn: '德国洋甘菊油(有机)', en: 'German Chamomile Org', latinName: 'Matricaria chamomilla L.', origin: '保加利亚', prices: ['¥688/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'Y-J-013', series: 'yuan', subgroup: '金', cn: '大花茉莉净油(原精)', en: 'Jasmine Grandiflorum Abs', latinName: 'Jasminum grandiflorum', origin: '印度', prices: ['¥858/5ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600', isFeatured: true },
-  { code: 'Y-J-014', series: 'yuan', subgroup: '金', cn: '意大利永久花油/蜡菊油(有机)', en: 'Helichrysum Corsica Org', latinName: 'Helichrysum Italicum', origin: '法国科西嘉', prices: ['¥958/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
+  { code: 'Y-J-014', series: 'yuan', subgroup: '金', cn: '意大利永久花油/蜡菊油(有机)', en: 'Helichrysum Corsica Org', latinName: 'Helichrysum Italicum', origin: '法国·科西嘉', prices: ['¥958/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
   { code: 'Y-J-015', series: 'yuan', subgroup: '金', cn: '依兰依兰油-I段', en: 'Ylang Ylang I', latinName: 'Cananga odorata', origin: '马达加斯加', prices: ['¥358/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-J-016', series: 'yuan', subgroup: '金', cn: '意大利永久花油/蜡菊油', en: 'Helichrysum Italicum', latinName: 'Helichrysum Italicum', origin: '克罗地亚', prices: ['¥958/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
   { code: 'Y-J-017', series: 'yuan', subgroup: '金', cn: '橙花油', en: 'Neroli Italy', latinName: 'Citrus aurantium var. Amara', origin: '意大利', prices: ['¥258/5ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
@@ -84,25 +84,25 @@ const rawCatalogList = [
   { code: 'Y-J-023', series: 'yuan', subgroup: '金', cn: '特级依兰依兰油(有机)', en: 'Ylang Ylang Extra Org', latinName: 'Cananga odorata', origin: '马达加斯加', prices: ['¥258/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
 
   // 木 (Wood)
-  { code: 'Y-M-024', series: 'yuan', subgroup: '木', cn: '老山檀香', en: 'Mysore Sandalwood', latinName: 'Santalum album', origin: '印度迈索尔', prices: ['¥688/10ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600', isFeatured: true },
+  { code: 'Y-M-024', series: 'yuan', subgroup: '木', cn: '老山檀香', en: 'Mysore Sandalwood', latinName: 'Santalum album', origin: '印度·迈索尔', prices: ['¥688/10ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600', isFeatured: true },
   { code: 'Y-M-025', series: 'yuan', subgroup: '木', cn: '元境丝柏', en: 'Cypress Oil', latinName: 'Cupressus sempervirens', origin: '法国', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
   { code: 'Y-M-026', series: 'yuan', subgroup: '木', cn: '元境雪松', en: 'Himalayan Cedarwood', latinName: 'Cedrus deodara', origin: '尼泊尔', prices: ['¥138/10ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
-  { code: 'Y-M-026-A', series: 'yuan', subgroup: '木', cn: '阿拉斯加雪松皮精油', en: 'Alaska Cedar Bark Oil', latinName: 'Cedrus brevifolia', origin: '阿拉斯加 / 塞浦路斯', prices: ['¥268/10ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600', isFeatured: true },
-  { code: 'Y-M-022', series: 'yuan', subgroup: '木', cn: '蕲艾叶精油', en: 'Mugwort Essential Oil', latinName: 'Artemisiae argyi', origin: '中国湖北蕲春', prices: ['¥198/10ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600', isFeatured: true },
-  { code: 'Y-E-068', series: 'yuan', subgroup: '土', cn: '苏门答腊安息香净油', en: 'Sumatra Benzoin Absolute', latinName: 'Styrax benzoin', origin: '印尼苏门答腊', prices: ['¥288/10ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600', isFeatured: true },
+  { code: 'Y-M-026-A', series: 'yuan', subgroup: '木', cn: '阿拉斯加雪松皮精油', en: 'Alaska Cedar Bark Oil', latinName: 'Cedrus brevifolia', origin: '美国·阿拉斯加 / 塞浦路斯', prices: ['¥268/10ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600', isFeatured: true },
+  { code: 'Y-M-022', series: 'yuan', subgroup: '木', cn: '蕲艾叶精油', en: 'Mugwort Essential Oil', latinName: 'Artemisiae argyi', origin: '中国·湖北·蕲春', prices: ['¥198/10ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600', isFeatured: true },
+  { code: 'Y-E-068', series: 'yuan', subgroup: '土', cn: '苏门答腊安息香净油', en: 'Sumatra Benzoin Absolute', latinName: 'Styrax benzoin', origin: '印度尼西亚·苏门答腊', prices: ['¥288/10ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600', isFeatured: true },
   { code: 'Y-M-056', series: 'yuan', subgroup: '木', cn: '白千层精油', en: 'Cajeput Essential Oil', latinName: 'Melaleuca leucadendron', origin: '印度尼西亚', prices: ['¥168/10ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
-  { code: 'Y-T-082', series: 'yuan', subgroup: '土', cn: '道地白芷精油', en: 'Angelica Dahurica Root Oil', latinName: 'Angelica dahurica', origin: '中国四川/河南', prices: ['¥228/10ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
+  { code: 'Y-T-082', series: 'yuan', subgroup: '土', cn: '道地白芷精油', en: 'Angelica Dahurica Root Oil', latinName: 'Angelica dahurica', origin: '中国·四川 / 中国·河南', prices: ['¥228/10ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-H-098', series: 'yuan', subgroup: '火', cn: '苦橙果皮精油', en: 'Bitter Orange Peel Oil', latinName: 'Citrus aurantium', origin: '意大利', prices: ['¥148/10ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-H-099', series: 'yuan', subgroup: '木', cn: '苦橙叶精油', en: 'Petitgrain Essential Oil', latinName: 'Citrus aurantium', origin: '巴拉圭', prices: ['¥158/10ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
-  { code: 'Y-M-027', series: 'yuan', subgroup: '木', cn: '元境松针', en: 'Scots Pine Needle', latinName: 'Pinus sylvestris', origin: '俄罗斯西伯利亚', prices: ['¥158/100ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
+  { code: 'Y-M-027', series: 'yuan', subgroup: '木', cn: '元境松针', en: 'Scots Pine Needle', latinName: 'Pinus sylvestris', origin: '俄罗斯·西伯利亚', prices: ['¥158/100ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'Y-M-028', series: 'yuan', subgroup: '木', cn: '神圣花梨木', en: 'Rosewood Essential Oil', latinName: 'Aniba rosaeodora', origin: '巴西', prices: ['¥188/100ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
-  { code: 'Y-M-029', series: 'yuan', subgroup: '木', cn: '澳洲茶树油', en: 'Australian Tea Tree', latinName: 'Melaleuca alternifolia', origin: '澳洲', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
+  { code: 'Y-M-029', series: 'yuan', subgroup: '木', cn: '澳洲茶树油', en: 'Australian Tea Tree', latinName: 'Melaleuca alternifolia', origin: '澳大利亚', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
   { code: 'Y-M-030', series: 'yuan', subgroup: '木', cn: '丁香花苞油', en: 'Clove Bud Oil', latinName: 'Syzygium aromaticum', origin: '马达加斯加', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-M-031', series: 'yuan', subgroup: '木', cn: '欧薄荷油(有机)', en: 'Peppermint India Org', latinName: 'Mentha piperita L.', origin: '印度', prices: ['¥228/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
-  { code: 'Y-M-032', series: 'yuan', subgroup: '木', cn: '蓝胶尤加利油', en: 'Globulus Eucalyptus', latinName: 'Eucalyptus globulus', origin: '澳洲', prices: ['¥88/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
+  { code: 'Y-M-032', series: 'yuan', subgroup: '木', cn: '蓝胶尤加利油', en: 'Globulus Eucalyptus', latinName: 'Eucalyptus globulus', origin: '澳大利亚', prices: ['¥88/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'Y-M-033', series: 'yuan', subgroup: '木', cn: '桂皮油', en: 'Cassia Cinnamon Bark', latinName: 'Cinnamomum cassia', origin: '马达加斯加', prices: ['¥258/5ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
-  { code: 'Y-M-034', series: 'yuan', subgroup: '木', cn: '波旁天竺葵油', en: 'Bourbon Geranium', latinName: 'Pelargonium asperum', origin: '法国留尼旺', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
-  { code: 'Y-M-035', series: 'yuan', subgroup: '木', cn: '马鞭草酮迷迭香', en: 'Verbenone Rosemary', latinName: 'Rosmarinus officinalis ct. verbenone', origin: '法国科西嘉', prices: ['¥168/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
+  { code: 'Y-M-034', series: 'yuan', subgroup: '木', cn: '波旁天竺葵油', en: 'Bourbon Geranium', latinName: 'Pelargonium asperum', origin: '法国·留尼旺', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
+  { code: 'Y-M-035', series: 'yuan', subgroup: '木', cn: '马鞭草酮迷迭香', en: 'Verbenone Rosemary', latinName: 'Rosmarinus officinalis ct. verbenone', origin: '法国·科西嘉', prices: ['¥168/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
   { code: 'Y-M-036', series: 'yuan', subgroup: '木', cn: '欧薄荷油/胡椒薄荷油', en: 'Peppermint USA', latinName: 'Mentha piperita L.', origin: '美国', prices: ['¥228/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-M-037', series: 'yuan', subgroup: '木', cn: '清凉薄荷油', en: 'Cornmint Oil', latinName: 'Mentha arvensis', origin: '尼泊尔', prices: ['¥128/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
   { code: 'Y-M-038', series: 'yuan', subgroup: '木', cn: '绿薄荷油/留兰香油', en: 'Spearmint Oil', latinName: 'Mentha spicata L.', origin: '美国', prices: ['¥118/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
@@ -114,20 +114,20 @@ const rawCatalogList = [
   { code: 'Y-M-044', series: 'yuan', subgroup: '木', cn: '天竺葵油/香叶油', en: 'Egyptian Geranium', latinName: 'Pelargonium graveolens', origin: '埃及', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'Y-M-045', series: 'yuan', subgroup: '木', cn: '快乐鼠尾草油(有机)', en: 'Clary Sage Org', latinName: 'Salvia sclarea', origin: '南非', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'Y-M-046', series: 'yuan', subgroup: '木', cn: '天竺葵油(有机)', en: 'Geranium Egypt Org', latinName: 'Pelargonium graveolens', origin: '埃及', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
-  { code: 'Y-M-047', series: 'yuan', subgroup: '木', cn: '真薰衣草油(有机)', en: 'True Lavender Provence Org', latinName: 'Lavandula angustifolia', origin: '法国普罗旺斯', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600', isFeatured: true },
-  { code: 'Y-M-048', series: 'yuan', subgroup: '木', cn: '罗勒', en: 'Sweet Basil', latinName: 'Ocimum basilicum', origin: '印度/埃及', prices: ['¥138/100ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
+  { code: 'Y-M-047', series: 'yuan', subgroup: '木', cn: '真薰衣草油(有机)', en: 'True Lavender Provence Org', latinName: 'Lavandula angustifolia', origin: '法国·普罗旺斯', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600', isFeatured: true },
+  { code: 'Y-M-048', series: 'yuan', subgroup: '木', cn: '罗勒', en: 'Sweet Basil', latinName: 'Ocimum basilicum', origin: '印度 / 埃及', prices: ['¥138/100ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-M-049', series: 'yuan', subgroup: '木', cn: '黑胡椒油', en: 'Black Pepper Oil', latinName: 'Piper nigrum L.', origin: '印度', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
-  { code: 'Y-M-050', series: 'yuan', subgroup: '木', cn: '芳枸叶油/芬芳茶树油', en: 'Fragonia Essential Oil', latinName: 'Agonis fragrans', origin: '澳洲', prices: ['¥358/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
+  { code: 'Y-M-050', series: 'yuan', subgroup: '木', cn: '芳枸叶油/芬芳茶树油', en: 'Fragonia Essential Oil', latinName: 'Agonis fragrans', origin: '澳大利亚', prices: ['¥358/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'Y-M-051', series: 'yuan', subgroup: '木', cn: '香蜂草油(有机)', en: 'Lemon Balm Org', latinName: 'Melissa Officinalis', origin: '法国', prices: ['¥1258/5ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'Y-M-052', series: 'yuan', subgroup: '木', cn: '西洋蓍草', en: 'Blue Yarrow', latinName: 'Achillea millefolium', origin: '保加利亚', prices: ['¥288/5ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
-  { code: 'Y-M-053', series: 'yuan', subgroup: '木', cn: '澳洲茶树油(有机)', en: 'Australian Tea Tree Org', latinName: 'Melaleuca alternifolia', origin: '澳洲', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
+  { code: 'Y-M-053', series: 'yuan', subgroup: '木', cn: '澳洲茶树油(有机)', en: 'Australian Tea Tree Org', latinName: 'Melaleuca alternifolia', origin: '澳大利亚', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
   { code: 'Y-M-054', series: 'yuan', subgroup: '木', cn: '真薰衣草油(高地)', en: 'Highland Lavender', latinName: 'Lavandula angustifolia', origin: '法国', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-M-055', series: 'yuan', subgroup: '木', cn: '椒样薄荷油', en: 'China Peppermint', latinName: 'Mentha piperita L.', origin: '中国', prices: ['¥98/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
 
   // 水 (Water)
-  { code: 'Y-S-057', series: 'yuan', subgroup: '水', cn: '深根岩兰草', en: 'Deep Vetiver Root', latinName: 'Vetiveria zizanoides', origin: '印度/海地', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600', isFeatured: true },
+  { code: 'Y-S-057', series: 'yuan', subgroup: '水', cn: '深根岩兰草', en: 'Deep Vetiver Root', latinName: 'Vetiveria zizanoides', origin: '印度 / 海地', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600', isFeatured: true },
   { code: 'Y-S-058', series: 'yuan', subgroup: '水', cn: '暗夜广藿香', en: 'Dark Patchouli', latinName: 'Pogostemon cablin', origin: '印度尼西亚', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
-  { code: 'Y-S-059', series: 'yuan', subgroup: '水', cn: '元境杜松', en: 'Juniper Berry', latinName: 'Juniperus communis', origin: '苏格兰', prices: ['¥138/100ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
+  { code: 'Y-S-059', series: 'yuan', subgroup: '水', cn: '元境杜松', en: 'Juniper Berry', latinName: 'Juniperus communis', origin: '英国·苏格兰', prices: ['¥138/100ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'Y-S-061', series: 'yuan', subgroup: '水', cn: '柠檬油', en: 'Italian Lemon', latinName: 'Citrus limonum', origin: '意大利', prices: ['¥98/5ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'Y-S-062', series: 'yuan', subgroup: '水', cn: '柠檬草油', en: 'Lemongrass Oil', latinName: 'Cymbopogon flexuosus', origin: '尼泊尔', prices: ['¥118/5ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
   { code: 'Y-S-063', series: 'yuan', subgroup: '水', cn: '苦橙叶油', en: 'Petitgrain Paraguay', latinName: 'Citrus aurantium', origin: '巴拉圭', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
@@ -144,44 +144,44 @@ const rawCatalogList = [
   { code: 'Y-H-072', series: 'yuan', subgroup: '火', cn: '日光橙花', en: 'Sunlit Neroli', latinName: 'Citrus aurantium var. amara', origin: '突尼斯', prices: ['¥258/5ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'Y-H-073', series: 'yuan', subgroup: '火', cn: '元境天竺葵', en: 'Chinese Geranium', latinName: 'Pelargonium graveolens', origin: '中国', prices: ['¥158/10ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
   { code: 'Y-H-074', series: 'yuan', subgroup: '火', cn: '胡萝卜籽', en: 'Carrot Seed Oil', latinName: 'Daucus carota', origin: '法国', prices: ['¥238/100ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
-  { code: 'Y-H-075', series: 'yuan', subgroup: '火', cn: '香根油/岩兰草油', en: 'Indonesian Vetiver', latinName: 'Vetiveria zizanoides', origin: '印尼', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
+  { code: 'Y-H-075', series: 'yuan', subgroup: '火', cn: '香根油/岩兰草油', en: 'Indonesian Vetiver', latinName: 'Vetiveria zizanoides', origin: '印度尼西亚', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-H-076', series: 'yuan', subgroup: '火', cn: '姜黄油', en: 'Turmeric Essential Oil', latinName: 'Curcuma longa L.', origin: '马达加斯加', prices: ['¥188/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
   { code: 'Y-H-077', series: 'yuan', subgroup: '火', cn: '生姜油', en: 'Ginger Essential Oil', latinName: 'Zingiber officinale', origin: '马达加斯加', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
 
   // 土 (Earth)
-  { code: 'Y-T-078', series: 'yuan', subgroup: '土', cn: '横断生姜', en: 'Hengduan Ginger Root', latinName: 'Zingiber officinale', origin: '中国横断山', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600', isFeatured: true },
+  { code: 'Y-T-078', series: 'yuan', subgroup: '土', cn: '横断生姜', en: 'Hengduan Ginger Root', latinName: 'Zingiber officinale', origin: '中国·横断山', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600', isFeatured: true },
   { code: 'Y-T-081', series: 'yuan', subgroup: '土', cn: '元境橡木苔', en: 'Oakmoss Abs', latinName: 'Evernia prunastri', origin: '欧洲', prices: ['¥158/100ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
-  { code: 'Y-T-083', series: 'yuan', subgroup: '土', cn: '广藿香油', en: 'Indonesian Patchouli', latinName: 'Pogostemon cablin', origin: '印尼', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
+  { code: 'Y-T-083', series: 'yuan', subgroup: '土', cn: '广藿香油', en: 'Indonesian Patchouli', latinName: 'Pogostemon cablin', origin: '印度尼西亚', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'Y-T-085', series: 'yuan', subgroup: '土', cn: '东印度檀香油(ISO级)', en: 'ISO Grade Sandalwood', latinName: 'Santalum album', origin: '印度', prices: ['¥1580/5ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'Y-T-086', series: 'yuan', subgroup: '土', cn: '大西洋雪松油', en: 'Atlas Cedarwood', latinName: 'Cedrus atlantica', origin: '摩洛哥', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
   { code: 'Y-T-099', series: 'yuan', subgroup: '土', cn: '东印度檀香油', en: 'East Indian Sandalwood', latinName: 'Santalum album', origin: '印度', prices: ['¥1580/5ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
-  { code: 'Y-T-103', series: 'yuan', subgroup: '土', cn: '澳洲檀香', en: 'Australian Sandalwood', latinName: 'Sandalwood', origin: '澳洲', prices: ['¥1280/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
-  { code: 'Y-T-108', series: 'yuan', subgroup: '土', cn: '印尼檀香', en: 'Indonesian Sandalwood', latinName: 'Sandalwood', origin: '印尼', prices: ['¥558/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
+  { code: 'Y-T-103', series: 'yuan', subgroup: '土', cn: '澳洲檀香', en: 'Australian Sandalwood', latinName: 'Sandalwood', origin: '澳大利亚', prices: ['¥1280/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
+  { code: 'Y-T-108', series: 'yuan', subgroup: '土', cn: '印尼檀香', en: 'Indonesian Sandalwood', latinName: 'Sandalwood', origin: '印度尼西亚', prices: ['¥558/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
   { code: 'Y-T-109', series: 'yuan', subgroup: '土', cn: '丝柏油', en: 'Spanish Cypress', latinName: 'Cupressus sempervirens', origin: '西班牙', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
 
   // 基础油 (Base Oils)
   { code: 'Y-B-002', series: 'yuan', subgroup: '基础', cn: '元境没药', en: 'Somalia Myrrh', latinName: 'Commiphora myrrha', origin: '索马里', prices: ['¥358/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
-  { code: 'Y-B-003', series: 'yuan', subgroup: '基础', cn: '元境安息香', en: 'Benzoin Resinoid', latinName: 'Styrax benzoin', origin: '印尼', prices: ['¥168/100ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
+  { code: 'Y-B-003', series: 'yuan', subgroup: '基础', cn: '元境安息香', en: 'Benzoin Resinoid', latinName: 'Styrax benzoin', origin: '印度尼西亚', prices: ['¥168/100ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'Y-B-004', series: 'yuan', subgroup: '基础', cn: '元境红橘', en: 'Red Tangerine', latinName: 'Citrus reticulata', origin: '中国', prices: ['¥138/10ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'Y-B-005', series: 'yuan', subgroup: '基础', cn: '元境葡萄柚', en: 'Florida Grapefruit', latinName: 'Citrus paradisi', origin: '美国', prices: ['¥108/100ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
   { code: 'Y-B-006', series: 'yuan', subgroup: '基础', cn: '山茶籽油', en: 'Camellia Seed Oil', latinName: 'Camellia japonica', origin: '中国', prices: ['¥68/30ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
-  { code: 'Y-B-007', series: 'yuan', subgroup: '基础', cn: '核桃油', en: 'Walnut Carrier Oil', latinName: 'Juglans regia', origin: '澳洲', prices: ['¥88/30ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
+  { code: 'Y-B-007', series: 'yuan', subgroup: '基础', cn: '核桃油', en: 'Walnut Carrier Oil', latinName: 'Juglans regia', origin: '澳大利亚', prices: ['¥88/30ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-B-008', series: 'yuan', subgroup: '基础', cn: '乳香油', en: 'Frankincense Oil', latinName: 'Boswellia carterii', origin: '索马里', prices: ['¥358/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
   { code: 'Y-B-009', series: 'yuan', subgroup: '基础', cn: '亚麻籽油', en: 'Flaxseed Oil', latinName: 'Linum usitatissimum', origin: '尼泊尔', prices: ['¥78/30ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'Y-B-010', series: 'yuan', subgroup: '基础', cn: '白池花籽油', en: 'Meadowfoam Seed Oil', latinName: 'Limnanthes alba', origin: '美国', prices: ['¥228/30ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
-  { code: 'Y-B-011', series: 'yuan', subgroup: '基础', cn: '椰子油', en: 'Virgin Coconut Oil', latinName: 'Cocos nucifera', origin: '印尼', prices: ['¥68/30ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
+  { code: 'Y-B-011', series: 'yuan', subgroup: '基础', cn: '椰子油', en: 'Virgin Coconut Oil', latinName: 'Cocos nucifera', origin: '印度尼西亚', prices: ['¥68/30ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
   { code: 'Y-B-012', series: 'yuan', subgroup: '基础', cn: '琼崖海棠油', en: 'Tamanu Carrier Oil', latinName: 'Calophyllum inophyllum', origin: '美国', prices: ['¥458/30ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
   { code: 'Y-B-013', series: 'yuan', subgroup: '基础', cn: '芝麻油', en: 'Sesame Seed Oil', latinName: 'Sesamum indicum', origin: '印度', prices: ['¥58/30ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-B-014', series: 'yuan', subgroup: '基础', cn: '没药油', en: 'Myrrh Essential Oil', latinName: 'Commiphora myrrha', origin: '索马里', prices: ['¥358/5ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
   { code: 'Y-B-015', series: 'yuan', subgroup: '基础', cn: '山金车油', en: 'Arnica Infused Oil', latinName: 'Arnica Montana', origin: '英国', prices: ['¥328/30ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
-  { code: 'Y-B-016', series: 'yuan', subgroup: '基础', cn: '安息香净油', en: 'Benzoin Abs', latinName: 'Styrax benzoin', origin: '印尼', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
+  { code: 'Y-B-016', series: 'yuan', subgroup: '基础', cn: '安息香净油', en: 'Benzoin Abs', latinName: 'Styrax benzoin', origin: '印度尼西亚', prices: ['¥158/5ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'Y-B-017', series: 'yuan', subgroup: '基础', cn: '小麦胚芽油', en: 'Wheat Germ Oil', latinName: 'Triticum vulgare', origin: '英国', prices: ['¥88/30ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
-  { code: 'Y-B-018', series: 'yuan', subgroup: '基础', cn: '芦荟油', en: 'Aloe Vera Macerated', latinName: 'Aloe barbadensis', origin: '台湾', prices: ['¥88/30ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
+  { code: 'Y-B-018', series: 'yuan', subgroup: '基础', cn: '芦荟油', en: 'Aloe Vera Macerated', latinName: 'Aloe barbadensis', origin: '中国台湾', prices: ['¥88/30ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
   { code: 'Y-B-019', series: 'yuan', subgroup: '基础', cn: '乳香油(全成分)', en: 'Frankincense CO2 Extract', latinName: 'Boswellia carterii', origin: '埃塞俄比亚', prices: ['¥358/5ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-B-020', series: 'yuan', subgroup: '基础', cn: '透明荷荷巴油', en: 'Clear Jojoba Oil', latinName: 'Simmondsia chinensis', origin: '西班牙', prices: ['¥158/30ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
   { code: 'Y-B-021', series: 'yuan', subgroup: '基础', cn: '石榴籽油', en: 'Pomegranate Seed Oil', latinName: 'Punica granatum L.', origin: '尼泊尔', prices: ['¥258/30ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'Y-B-022', series: 'yuan', subgroup: '基础', cn: '葵花籽油', en: 'Sunflower Seed Oil', latinName: 'Helianthus annuus', origin: '英国', prices: ['¥58/30ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
-  { code: 'Y-B-023', series: 'yuan', subgroup: '基础', cn: '杏桃仁油', en: 'Apricot Kernel Oil', latinName: 'Prunus armeniaca', origin: '澳洲', prices: ['¥78/30ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
+  { code: 'Y-B-023', series: 'yuan', subgroup: '基础', cn: '杏桃仁油', en: 'Apricot Kernel Oil', latinName: 'Prunus armeniaca', origin: '澳大利亚', prices: ['¥78/30ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
   { code: 'Y-B-024', series: 'yuan', subgroup: '基础', cn: '金色荷荷巴油', en: 'Golden Jojoba Oil', latinName: 'Simmondsia chinensis', origin: '西班牙', prices: ['¥158/30ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
   { code: 'Y-B-025', series: 'yuan', subgroup: '基础', cn: '甜杏仁油', en: 'Sweet Almond Oil', latinName: 'Prunus amygdalus', origin: '英国', prices: ['¥58/30ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-B-026', series: 'yuan', subgroup: '基础', cn: '酪梨油', en: 'Avocado Carrier Oil', latinName: 'Persea americana', origin: '英国', prices: ['¥128/30ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
@@ -195,32 +195,32 @@ const rawCatalogList = [
   { code: 'Y-B-034', series: 'yuan', subgroup: '基础', cn: '乳木果油', en: 'Shea Butter Pure', latinName: 'Butyrospermum parkii', origin: '非洲', prices: ['¥88/30ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'Y-B-035', series: 'yuan', subgroup: '基础', cn: '琉璃苣油', en: 'Borage Seed Oil', latinName: 'Borago officinalis', origin: '英国', prices: ['¥258/30ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
   { code: 'Y-B-036', series: 'yuan', subgroup: '基础', cn: '金盏花油', en: 'Calendula Macerated', latinName: 'Calendula officinalis', origin: '印度', prices: ['¥228/30ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
-  { code: 'Y-B-037', series: 'yuan', subgroup: '基础', cn: '坚果油', en: 'Macadamia Nut Oil', latinName: 'Macadamia ternifolia', origin: '澳洲', prices: ['¥98/30ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
+  { code: 'Y-B-037', series: 'yuan', subgroup: '基础', cn: '坚果油', en: 'Macadamia Nut Oil', latinName: 'Macadamia ternifolia', origin: '澳大利亚', prices: ['¥98/30ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'Y-B-038', series: 'yuan', subgroup: '基础', cn: '纯橄榄油', en: 'Pure Olive Carrier', latinName: 'Olea europaea', origin: '英国', prices: ['¥78/30ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
-  { code: 'Y-B-039', series: 'yuan', subgroup: '基础', cn: '圣约翰草油', en: 'St John Wort Infused', latinName: 'Hypericum perforatum', origin: '澳洲', prices: ['¥198/30ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
+  { code: 'Y-B-039', series: 'yuan', subgroup: '基础', cn: '圣约翰草油', en: 'St John Wort Infused', latinName: 'Hypericum perforatum', origin: '澳大利亚', prices: ['¥198/30ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
 
   // --- 合系列 (Harmony Blends) ---
   // 合系列 (He Series 复方) - 50 款功能复方（含科学配方原料构成）
   { code: 'H-B-001', series: 'he', subgroup: '身体', cn: '呼吸清咽复方', en: 'Clear Respiratory Blend', latinName: 'Eucalyptus & Myrtle Synergy', origin: '澳大利亚 / 法国', prices: ['¥280/10ml'], image: '/he-placeholder.webp', isFeatured: true },
-  { code: 'H-B-002', series: 'he', subgroup: '身体', cn: '畅意循环复方', en: 'Circulation Flow Blend', latinName: 'Cypress & Rosemary Synergy', origin: '法国 / 留尼旺', prices: ['¥320/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-B-003', series: 'he', subgroup: '身体', cn: '暖宫温经复方', en: 'Warm Uterine Flow', latinName: 'Rose & Mugwort Synergy', origin: '保加利亚 / 中国蕲春', prices: ['¥350/10ml'], image: '/he-placeholder.webp', isFeatured: true },
+  { code: 'H-B-002', series: 'he', subgroup: '身体', cn: '畅意循环复方', en: 'Circulation Flow Blend', latinName: 'Cypress & Rosemary Synergy', origin: '法国 / 法国·留尼旺', prices: ['¥320/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-B-003', series: 'he', subgroup: '身体', cn: '暖宫温经复方', en: 'Warm Uterine Flow', latinName: 'Rose & Mugwort Synergy', origin: '保加利亚 / 中国·蕲春', prices: ['¥350/10ml'], image: '/he-placeholder.webp', isFeatured: true },
   { code: 'H-B-004', series: 'he', subgroup: '身体', cn: '舒缓肩颈复方', en: 'Shoulder & Neck Relief', latinName: 'Peppermint & Marjoram Synergy', origin: '澳大利亚 / 欧洲', prices: ['¥290/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-B-005', series: 'he', subgroup: '身体', cn: '腹调和中复方', en: 'Harmonious Digestive Blend', latinName: 'Ginger & Fennel Synergy', origin: '马达加斯加 / 埃及', prices: ['¥280/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-B-006', series: 'he', subgroup: '身体', cn: '净空淋巴复方', en: 'Lymphatic Drainage Flow', latinName: 'Grapefruit & Laurel Synergy', origin: '印尼 / 牙买加', prices: ['¥360/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-B-007', series: 'he', subgroup: '身体', cn: '筋骨通络复方', en: 'Meridian Muscle Ease', latinName: 'Mugwort & Clove Synergy', origin: '中国湖北 / 马达加斯加', prices: ['¥310/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-B-008', series: 'he', subgroup: '身体', cn: '元境排毒复方', en: 'Detox Contour Blend', latinName: 'Juniper & Lemon Synergy', origin: '苏格兰 / 意大利', prices: ['¥380/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-B-009', series: 'he', subgroup: '身体', cn: '深眠体感复方', en: 'Deep Sleep Body Ease', latinName: 'Lavender & Vetiver Synergy', origin: '普罗旺斯 / 海地', prices: ['¥298/10ml'], image: '/he-placeholder.webp', isFeatured: true },
-  { code: 'H-B-010', series: 'he', subgroup: '身体', cn: '肌肤屏障修护复方', en: 'Skin Barrier Defense', latinName: 'Helichrysum & Chamomile Synergy', origin: '科西嘉 / 保加利亚', prices: ['¥320/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-B-006', series: 'he', subgroup: '身体', cn: '净空淋巴复方', en: 'Lymphatic Drainage Flow', latinName: 'Grapefruit & Laurel Synergy', origin: '印度尼西亚 / 牙买加', prices: ['¥360/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-B-007', series: 'he', subgroup: '身体', cn: '筋骨通络复方', en: 'Meridian Muscle Ease', latinName: 'Mugwort & Clove Synergy', origin: '中国·湖北 / 马达加斯加', prices: ['¥310/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-B-008', series: 'he', subgroup: '身体', cn: '元境排毒复方', en: 'Detox Contour Blend', latinName: 'Juniper & Lemon Synergy', origin: '英国·苏格兰 / 意大利', prices: ['¥380/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-B-009', series: 'he', subgroup: '身体', cn: '深眠体感复方', en: 'Deep Sleep Body Ease', latinName: 'Lavender & Vetiver Synergy', origin: '法国·普罗旺斯 / 海地', prices: ['¥298/10ml'], image: '/he-placeholder.webp', isFeatured: true },
+  { code: 'H-B-010', series: 'he', subgroup: '身体', cn: '肌肤屏障修护复方', en: 'Skin Barrier Defense', latinName: 'Helichrysum & Chamomile Synergy', origin: '法国·科西嘉 / 保加利亚', prices: ['¥320/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-B-011', series: 'he', subgroup: '身体', cn: '丰盈胸致复方', en: 'Firming Bust Care', latinName: 'Ylang Ylang & Neroli Synergy', origin: '马达加斯加 / 摩洛哥', prices: ['¥390/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-B-012', series: 'he', subgroup: '身体', cn: '活力焕发复方', en: 'Vitality Pulse Blend', latinName: 'Orange & Black Pepper Synergy', origin: '意大利 / 印度', prices: ['¥280/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-B-013', series: 'he', subgroup: '身体', cn: '节气清润复方', en: 'Seasonal Moisture Blend', latinName: 'Osmanthus & White Tea Synergy', origin: '中国云南 / 浙江', prices: ['¥260/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-B-013', series: 'he', subgroup: '身体', cn: '节气清润复方', en: 'Seasonal Moisture Blend', latinName: 'Osmanthus & White Tea Synergy', origin: '中国·云南 / 中国·浙江', prices: ['¥260/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-B-014', series: 'he', subgroup: '身体', cn: '足部舒压复方', en: 'Foot Relaxation Flow', latinName: 'Tea Tree & Peppermint Synergy', origin: '澳大利亚 / 尼泊尔', prices: ['¥220/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-B-015', series: 'he', subgroup: '身体', cn: '晨起唤醒复方', en: 'Morning Body Awakening', latinName: 'Spearmint & Bergamot Synergy', origin: '美国 / 意大利', prices: ['¥250/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-B-016', series: 'he', subgroup: '身体', cn: '敏弱防御复方', en: 'Sensitized Skin Defense', latinName: 'German Chamomile & Calendula', origin: '保加利亚 / 德国', prices: ['¥310/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-B-017', series: 'he', subgroup: '身体', cn: '紧致提拉复方', en: 'Contour Firming Oil Blend', latinName: 'Geranium & Patchouli Synergy', origin: '留尼旺 / 印尼', prices: ['¥380/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-B-017', series: 'he', subgroup: '身体', cn: '紧致提拉复方', en: 'Contour Firming Oil Blend', latinName: 'Geranium & Patchouli Synergy', origin: '法国·留尼旺 / 印度尼西亚', prices: ['¥380/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-B-018', series: 'he', subgroup: '身体', cn: '关节温熨复方', en: 'Joint Warming Relief', latinName: 'Turmeric & Wintergreen Synergy', origin: '马达加斯加 / 尼泊尔', prices: ['¥340/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-M-001', series: 'he', subgroup: '心智', cn: '深度专注复方', en: 'Focus & Clarity Blend', latinName: 'Rosemary & Lemon Synergy', origin: '法国 / 意大利', prices: ['¥298/10ml'], image: '/he-placeholder.webp', isFeatured: true },
-  { code: 'H-M-002', series: 'he', subgroup: '心智', cn: '减压平息复方', en: 'Stress Relief Harmony', latinName: 'Bergamot & Lavender Synergy', origin: '意大利 / 普罗旺斯', prices: ['¥320/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-M-002', series: 'he', subgroup: '心智', cn: '减压平息复方', en: 'Stress Relief Harmony', latinName: 'Bergamot & Lavender Synergy', origin: '意大利 / 法国·普罗旺斯', prices: ['¥320/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-M-003', series: 'he', subgroup: '心智', cn: '安睡深眠复方', en: 'Deep Sleep Mind Ease', latinName: 'Clary Sage & Marjoram Synergy', origin: '南非 / 法国', prices: ['¥360/10ml'], image: '/he-placeholder.webp', isFeatured: true },
   { code: 'H-M-004', series: 'he', subgroup: '心智', cn: '情绪提振复方', en: 'Mood Elevation Blend', latinName: 'Grapefruit & Orange Blossom', origin: '南非 / 摩洛哥', prices: ['¥280/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-M-005', series: 'he', subgroup: '心智', cn: '清空焦虑复方', en: 'Anxiety Release Flow', latinName: 'Roman Chamomile & Melissa', origin: '英国 / 法国', prices: ['¥310/10ml'], image: '/he-placeholder.webp' },
@@ -228,26 +228,26 @@ const rawCatalogList = [
   { code: 'H-M-007', series: 'he', subgroup: '心智', cn: '沉静思绪复方', en: 'Mindful Calm Blend', latinName: 'Cedarwood & Frankincense', origin: '尼泊尔 / 阿曼', prices: ['¥290/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-M-008', series: 'he', subgroup: '心智', cn: '破局觉察复方', en: 'Breakthrough Awareness', latinName: 'Basil & Peppermint Synergy', origin: '埃及 / 美国', prices: ['¥380/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-M-009', series: 'he', subgroup: '心智', cn: '喜悦绽放复方', en: 'Joyful Bloom Blend', latinName: 'Jasmine & Red Tangerine', origin: '印度 / 中国', prices: ['¥320/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-M-010', series: 'he', subgroup: '心智', cn: '元境定轴复方', en: 'Centered Stability Blend', latinName: 'Vetiver & Sandalwood Synergy', origin: '海地 / 印度迈索尔', prices: ['¥350/10ml'], image: '/he-placeholder.webp', isFeatured: true },
+  { code: 'H-M-010', series: 'he', subgroup: '心智', cn: '元境定轴复方', en: 'Centered Stability Blend', latinName: 'Vetiver & Sandalwood Synergy', origin: '海地 / 印度·迈索尔', prices: ['¥350/10ml'], image: '/he-placeholder.webp', isFeatured: true },
   { code: 'H-M-011', series: 'he', subgroup: '心智', cn: '宁静港湾复方', en: 'Quiet Haven Blend', latinName: 'Sweet Marjoram & Cypress', origin: '埃及 / 法国', prices: ['¥280/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-M-012', series: 'he', subgroup: '心智', cn: '脑力复苏复方', en: 'Brain Fatigue Release', latinName: 'Cardamom & Lemon Synergy', origin: '危地马拉 / 意大利', prices: ['¥270/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-M-013', series: 'he', subgroup: '心智', cn: '勇毅前行复方', en: 'Courage & Vision Blend', latinName: 'Bay Laurel & Pepper Synergy', origin: '牙买加 / 印度', prices: ['¥310/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-M-014', series: 'he', subgroup: '心智', cn: '柔情相拥复方', en: 'Gentle Tenderness Blend', latinName: 'Geranium & Vanilla Synergy', origin: '埃及 / 马达加斯加', prices: ['¥330/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-M-015', series: 'he', subgroup: '心智', cn: '破晓晨光复方', en: 'Dawn Awakening Blend', latinName: 'Lime & Citronella Synergy', origin: '墨西哥 / 法国', prices: ['¥260/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-M-016', series: 'he', subgroup: '心智', cn: '澄澈冥想复方', en: 'Clarity Meditation Blend', latinName: 'Frankincense & Palo Santo', origin: '阿曼 / 秘鲁', prices: ['¥340/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-S-001', series: 'he', subgroup: '灵魂', cn: '元境归真复方', en: 'Ultimate Return Blend', latinName: 'Sandalwood & Frankincense', origin: '印度迈索尔 / 阿曼', prices: ['¥480/10ml'], image: '/he-placeholder.webp', isFeatured: true },
+  { code: 'H-S-001', series: 'he', subgroup: '灵魂', cn: '元境归真复方', en: 'Ultimate Return Blend', latinName: 'Sandalwood & Frankincense', origin: '印度·迈索尔 / 阿曼', prices: ['¥480/10ml'], image: '/he-placeholder.webp', isFeatured: true },
   { code: 'H-S-002', series: 'he', subgroup: '灵魂', cn: '觉知开悟复方', en: 'Enlightenment Path Blend', latinName: 'Agarwood & Rose Synergy', origin: '越南 / 保加利亚', prices: ['¥520/10ml'], image: '/he-placeholder.webp', isFeatured: true },
   { code: 'H-S-003', series: 'he', subgroup: '灵魂', cn: '心轮绽放复方', en: 'Heart Chakra Bloom', latinName: 'Damask Rose & Neroli', origin: '保加利亚 / 突尼斯', prices: ['¥450/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-S-004', series: 'he', subgroup: '灵魂', cn: '顶轮通达复方', en: 'Crown Chakra Elevation', latinName: 'Lotus & Frankincense Synergy', origin: '印度 / 阿曼', prices: ['¥580/10ml'], image: '/he-placeholder.webp', isFeatured: true },
-  { code: 'H-S-005', series: 'he', subgroup: '灵魂', cn: '海底轮扎根复方', en: 'Root Chakra Grounding', latinName: 'Patchouli & Vetiver Synergy', origin: '印尼 / 海地', prices: ['¥420/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-S-006', series: 'he', subgroup: '灵魂', cn: '喉轮表达复方', en: 'Throat Chakra Voice', latinName: 'Blue Chamomile & Eucalyptus', origin: '保加利亚 / 澳洲', prices: ['¥390/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-S-007', series: 'he', subgroup: '灵魂', cn: '眉心轮直觉复方', en: 'Third Eye Intuition', latinName: 'Helichrysum & Clary Sage', origin: '科西嘉 / 南非', prices: ['¥490/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-S-005', series: 'he', subgroup: '灵魂', cn: '海底轮扎根复方', en: 'Root Chakra Grounding', latinName: 'Patchouli & Vetiver Synergy', origin: '印度尼西亚 / 海地', prices: ['¥420/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-S-006', series: 'he', subgroup: '灵魂', cn: '喉轮表达复方', en: 'Throat Chakra Voice', latinName: 'Blue Chamomile & Eucalyptus', origin: '保加利亚 / 澳大利亚', prices: ['¥390/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-S-007', series: 'he', subgroup: '灵魂', cn: '眉心轮直觉复方', en: 'Third Eye Intuition', latinName: 'Helichrysum & Clary Sage', origin: '法国·科西嘉 / 南非', prices: ['¥490/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-S-008', series: 'he', subgroup: '灵魂', cn: '脐轮创造复方', en: 'Sacral Chakra Flow', latinName: 'Ylang Ylang & Jasmine Abs', origin: '马达加斯加 / 印度', prices: ['¥410/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-S-009', series: 'he', subgroup: '灵魂', cn: '太阳轮自信复方', en: 'Solar Plexus Power', latinName: 'Lemon & Cinnamon Bark', origin: '意大利 / 马达加斯加', prices: ['¥430/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-S-010', series: 'he', subgroup: '灵魂', cn: '气场防护复方', en: 'Aura Defense Shield', latinName: 'Myrrh & Benzoin Resin', origin: '索马里 / 印尼', prices: ['¥380/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-S-011', series: 'he', subgroup: '灵魂', cn: '慈悲宽恕复方', en: 'Compassion & Grace', latinName: 'Melissa & Rose Geranium', origin: '法国 / 留尼旺', prices: ['¥460/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-S-012', series: 'he', subgroup: '灵魂', cn: '灵魂共鸣复方', en: 'Soulmate Resonance', latinName: 'Neroli & Sandalwood', origin: '摩洛哥 / 印度迈索尔', prices: ['¥480/10ml'], image: '/he-placeholder.webp' },
-  { code: 'H-S-013', series: 'he', subgroup: '灵魂', cn: '禅修定慧复方', en: 'Zen Wisdom Blend', latinName: 'Mugwort & Sandalwood', origin: '中国蕲春 / 印度', prices: ['¥510/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-S-010', series: 'he', subgroup: '灵魂', cn: '气场防护复方', en: 'Aura Defense Shield', latinName: 'Myrrh & Benzoin Resin', origin: '索马里 / 印度尼西亚', prices: ['¥380/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-S-011', series: 'he', subgroup: '灵魂', cn: '慈悲宽恕复方', en: 'Compassion & Grace', latinName: 'Melissa & Rose Geranium', origin: '法国 / 法国·留尼旺', prices: ['¥460/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-S-012', series: 'he', subgroup: '灵魂', cn: '灵魂共鸣复方', en: 'Soulmate Resonance', latinName: 'Neroli & Sandalwood', origin: '摩洛哥 / 印度·迈索尔', prices: ['¥480/10ml'], image: '/he-placeholder.webp' },
+  { code: 'H-S-013', series: 'he', subgroup: '灵魂', cn: '禅修定慧复方', en: 'Zen Wisdom Blend', latinName: 'Mugwort & Sandalwood', origin: '中国·蕲春 / 印度', prices: ['¥510/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-S-014', series: 'he', subgroup: '灵魂', cn: '宇宙共振复方', en: 'Cosmic Harmony Flow', latinName: 'Sacred Frankincense & Rose', origin: '阿曼 / 保加利亚', prices: ['¥560/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-S-015', series: 'he', subgroup: '灵魂', cn: '无界清净复方', en: 'Boundless Purity Blend', latinName: 'Linden & White Pine', origin: '欧洲 / 加拿大', prices: ['¥490/10ml'], image: '/he-placeholder.webp' },
   { code: 'H-S-016', series: 'he', subgroup: '灵魂', cn: '元境复苏复方', en: 'Sacred Awakening Blend', latinName: 'Myrrh & Frankincense & Agarwood', origin: '索马里 / 阿曼 / 越南', prices: ['¥530/10ml'], image: '/he-placeholder.webp' },
@@ -287,7 +287,7 @@ const rawCatalogList = [
 
   // 舒缓 (Soothe) - 13 items
   { code: 'S-S-406', series: 'sheng', subgroup: '舒缓', cn: '菩提花纯露', en: 'Linden Blossom Hydrosol', latinName: 'Tilia cordata', origin: '欧洲', prices: ['¥158/100ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
-  { code: 'S-S-411', series: 'sheng', subgroup: '舒缓', cn: '蜡菊纯露', en: 'Helichrysum Hydrosol', latinName: 'Helichrysum italicum', origin: '科西嘉', prices: ['¥158/100ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
+  { code: 'S-S-411', series: 'sheng', subgroup: '舒缓', cn: '蜡菊纯露', en: 'Helichrysum Hydrosol', latinName: 'Helichrysum italicum', origin: '法国·科西嘉', prices: ['¥158/100ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'S-S-413', series: 'sheng', subgroup: '舒缓', cn: '矢车菊纯露', en: 'Cornflower Hydrosol', latinName: 'Centaurea cyanus', origin: '欧洲', prices: ['¥158/100ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'S-S-416', series: 'sheng', subgroup: '舒缓', cn: '有机意大利永久花纯露', en: 'Italian Immortelle Water', latinName: 'Helichrysum Italicum', origin: '保加利亚', prices: ['¥208/100ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
   { code: 'S-S-423', series: 'sheng', subgroup: '舒缓', cn: '有机德国洋甘菊纯露', en: 'German Chamomile Org', latinName: 'Matricaria chamomilla', origin: '保加利亚', prices: ['¥208/100ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
@@ -296,8 +296,8 @@ const rawCatalogList = [
   { code: 'S-S-438', series: 'sheng', subgroup: '舒缓', cn: '快乐鼠尾草安抚纯露', en: 'Clary Sage Soothing Hydrosol', latinName: 'Salvia sclarea', origin: '法国', prices: ['¥148/100ml'], image: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600' },
   { code: 'S-S-439', series: 'sheng', subgroup: '舒缓', cn: '原生香蜂草平息纯露', en: 'Wild Melissa Calm Hydrosol', latinName: 'Melissa officinalis', origin: '保加利亚', prices: ['¥188/100ml'], image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?q=80&w=600' },
   { code: 'S-S-440', series: 'sheng', subgroup: '舒缓', cn: '岩玫瑰退红修复纯露', en: 'Cistus Rockrose Soothing Water', latinName: 'Cistus ladaniferus', origin: '西班牙', prices: ['¥178/100ml'], image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?q=80&w=600' },
-  { code: 'S-S-441', series: 'sheng', subgroup: '舒缓', cn: '高地真薰衣草深眠纯露', en: 'Highland True Lavender Water', latinName: 'Lavandula angustifolia', origin: '法国普罗旺斯', prices: ['¥138/100ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
-  { code: 'S-S-442', series: 'sheng', subgroup: '舒缓', cn: '积雪草修护纯露', en: 'Centella Asiatica Soothing Hydrosol', latinName: 'Centella asiatica', origin: '中国云南', prices: ['¥128/100ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
+  { code: 'S-S-441', series: 'sheng', subgroup: '舒缓', cn: '高地真薰衣草深眠纯露', en: 'Highland True Lavender Water', latinName: 'Lavandula angustifolia', origin: '法国·普罗旺斯', prices: ['¥138/100ml'], image: 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=600' },
+  { code: 'S-S-442', series: 'sheng', subgroup: '舒缓', cn: '积雪草修护纯露', en: 'Centella Asiatica Soothing Hydrosol', latinName: 'Centella asiatica', origin: '中国·云南', prices: ['¥128/100ml'], image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=600' },
   { code: 'S-S-443', series: 'sheng', subgroup: '舒缓', cn: '西洋蓍草抗敏退红纯露', en: 'Blue Yarrow Soothing Water', latinName: 'Achillea millefolium', origin: '保加利亚', prices: ['¥198/100ml'], image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?q=80&w=600' },
 
   // --- 香系列 (Scent Space & Zen Objects) ---
@@ -684,7 +684,7 @@ function getBlendFormulaForItem(cn: string, subgroup: string): { ingredient: str
       { ingredient: '蓝桉尤加利', role: '清通下呼吸道与黏膜阻滞', origin: '澳大利亚', note: '前调' },
       { ingredient: '绿花白千层', role: '广谱天然防卫与净化', origin: '马达加斯加', note: '中调' },
       { ingredient: '欧薄荷', role: '利咽清凉与舒缓咽喉紧绷', origin: '法国', note: '前调' },
-      { ingredient: '绿香桃木', role: '温和化痰与定轴呼吸', origin: '科西嘉', note: '后调' }
+      { ingredient: '绿香桃木', role: '温和化痰与定轴呼吸', origin: '法国·科西嘉', note: '后调' }
     ];
   }
   if (cn.includes('循环') || cn.includes('水肿')) {
@@ -697,10 +697,10 @@ function getBlendFormulaForItem(cn: string, subgroup: string): { ingredient: str
   }
   if (cn.includes('暖宫') || cn.includes('温经')) {
     return [
-      { ingredient: '蕲春艾草', role: '温经散寒与祛湿止痛', origin: '中国湖北', note: '中调' },
+      { ingredient: '蕲春艾草', role: '温经散寒与祛湿止痛', origin: '中国·湖北', note: '中调' },
       { ingredient: '大马士革玫瑰', role: '理气活血与舒缓下腹痉挛', origin: '保加利亚', note: '中调' },
       { ingredient: '生姜', role: '发汗解表与温暖胞宫', origin: '马达加斯加', note: '后调' },
-      { ingredient: '真正薰衣草', role: '平息情绪焦虑与肌肉松弛', origin: '普罗旺斯', note: '中调' }
+      { ingredient: '真正薰衣草', role: '平息情绪焦虑与肌肉松弛', origin: '法国·普罗旺斯', note: '中调' }
     ];
   }
   if (cn.includes('肩颈') || cn.includes('通络') || cn.includes('筋骨') || cn.includes('关节')) {
@@ -713,7 +713,7 @@ function getBlendFormulaForItem(cn: string, subgroup: string): { ingredient: str
   }
   if (cn.includes('睡眠') || cn.includes('深眠') || cn.includes('安睡')) {
     return [
-      { ingredient: '高地真实薰衣草', role: '乙酸芳樟酯诱导深睡波长', origin: '普罗旺斯', note: '中调' },
+      { ingredient: '高地真实薰衣草', role: '乙酸芳樟酯诱导深睡波长', origin: '法国·普罗旺斯', note: '中调' },
       { ingredient: '海地岩兰草', role: '接地气的倍半萜醇定轴安神', origin: '海地', note: '后调' },
       { ingredient: '罗马洋甘菊', role: '平息中枢交感神经亢奋', origin: '英国', note: '中调' },
       { ingredient: '神圣乳香', role: '慢化呼吸频率与深度静心', origin: '阿曼', note: '后调' }
@@ -729,7 +729,7 @@ function getBlendFormulaForItem(cn: string, subgroup: string): { ingredient: str
   }
   if (cn.includes('归真') || cn.includes('开悟') || cn.includes('顶轮') || cn.includes('禅修') || cn.includes('宇宙') || cn.includes('无界')) {
     return [
-      { ingredient: '迈索尔老山檀香', role: '檀香醇深层归真与定心', origin: '印度迈索尔', note: '后调' },
+      { ingredient: '迈索尔老山檀香', role: '檀香醇深层归真与定心', origin: '印度·迈索尔', note: '后调' },
       { ingredient: '阿曼神圣乳香', role: '乳香酸提升心灵维度', origin: '阿曼', note: '后调' },
       { ingredient: '索马里没药', role: '凝练气场与沉淀纷扰', origin: '索马里', note: '后调' },
       { ingredient: '大马士革玫瑰', role: '打开心轮与温润共鸣', origin: '保加利亚', note: '中调' }
@@ -746,7 +746,7 @@ function getBlendFormulaForItem(cn: string, subgroup: string): { ingredient: str
   if (subgroup === '心智') {
     return [
       { ingredient: '佛手柑', role: '驱散焦虑与舒缓中枢神经', origin: '意大利', note: '前调' },
-      { ingredient: '真实薰衣草', role: '安抚情绪张力与平复波动', origin: '普罗旺斯', note: '中调' },
+      { ingredient: '真实薰衣草', role: '安抚情绪张力与平复波动', origin: '法国·普罗旺斯', note: '中调' },
       { ingredient: '苦橙叶', role: '理顺交感神经与清空杂念', origin: '巴拉圭', note: '前调' },
       { ingredient: '檀香', role: '沉静定心与稳定气场', origin: '印度', note: '后调' }
     ];
@@ -755,7 +755,7 @@ function getBlendFormulaForItem(cn: string, subgroup: string): { ingredient: str
     { ingredient: '阿曼神圣乳香', role: '慢化呼吸与唤醒内在觉知', origin: '阿曼', note: '后调' },
     { ingredient: '印度老山檀香', role: '定轴静心与提升冥想维度', origin: '印度', note: '后调' },
     { ingredient: '橙花', role: '平息创伤与注入纯净喜悦', origin: '突尼斯', note: '中调' },
-    { ingredient: '广藿香', role: '接地气与凝聚核心能量', origin: '印尼', note: '后调' }
+    { ingredient: '广藿香', role: '接地气与凝聚核心能量', origin: '印度尼西亚', note: '后调' }
   ];
 }
 

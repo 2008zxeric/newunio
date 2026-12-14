@@ -85,6 +85,7 @@ function TaxonomyView() {
   const [subForm, setSubForm] = useState({ label: '', value: '', sort_order: '0' });
   const [currentSeriesId, setCurrentSeriesId] = useState('');
   const [initing, setIniting] = useState(false);
+  const { error, warning } = useToast();
 
   const loadData = async () => {
     setLoading(true);
@@ -497,6 +498,7 @@ function GeneralDictView() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ label: '', value: '', sort_order: '0' });
+  const { error, warning } = useToast();
 
   // 加载当前类型的字典数据
   const loadItems = async () => {

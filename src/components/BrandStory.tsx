@@ -218,7 +218,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
                 
                 {/* Photo & Memorial Label */}
                 <div className="lg:col-span-5 relative aspect-[4/5] rounded-xl overflow-hidden border border-[#2D2D2A]/20 shadow-xl group">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src="/founder-memorial.jpg"
                     alt="Alice Memorial Green Meadow"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
@@ -281,7 +281,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
 
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-full overflow-hidden border border-[#2D2D2A]/20 shadow-md shrink-0">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=300"
                         alt="Eric"
                         className="w-full h-full object-cover"
@@ -319,7 +319,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
 
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-full overflow-hidden border border-[#2D2D2A]/20 shadow-md shrink-0">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=300"
                         alt="Amanda"
                         className="w-full h-full object-cover"

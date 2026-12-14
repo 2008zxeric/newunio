@@ -216,6 +216,7 @@ export function AdminRecommends() {
     sort_order: '0',
     is_active: true,
   });
+  const { error, warning } = useToast();
 
   const loadData = async () => {
     try {

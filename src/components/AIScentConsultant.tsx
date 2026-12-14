@@ -285,6 +285,7 @@ const [activeConsultSubTab, setActiveConsultSubTab] = useState<'consult' | 'sola
         setRecommendationResult({
           formulaTitle: '一人一方 · 沉静降逆安眠复方',
           poeticConcept: '乳香降逆虚火，玫瑰温润理气，以纯净植物能量平息深层焦躁。',
+          usageRitual: [],
           recommendedComponents: [
             { name: '阿曼神圣乳香', code: 'UNIO-EO-001', series: '元 · 单方精油', reason: '沉静思绪，安抚深层不安与气逆' },
             { name: '保加利亚大马士革玫瑰', code: 'UNIO-EO-002', series: '元 · 单方精油', reason: '柔和情绪中枢，滋养气血与平复波动' },
@@ -298,6 +299,7 @@ const [activeConsultSubTab, setActiveConsultSubTab] = useState<'consult' | 'sola
       setRecommendationResult({
         formulaTitle: '一人一方 · 沉静降逆安眠复方',
         poeticConcept: '乳香降逆虚火，玫瑰温润理气，以纯净植物能量平息深层焦躁。',
+        usageRitual: [],
         recommendedComponents: [
           { name: '阿曼神圣乳香', code: 'UNIO-EO-001', series: '元 · 单方精油', reason: '沉静思绪，安抚深层不安与气逆' },
           { name: '保加利亚大马士革玫瑰', code: 'UNIO-EO-002', series: '元 · 单方精油', reason: '柔和情绪中枢，滋养气血与平复波动' },
@@ -1415,7 +1417,7 @@ const ThreeQrPrescriptionModal: React.FC<ThreeQrPrescriptionModalProps> = ({ ite
             <div className="grid grid-cols-3 gap-3 text-center">
               {/* QR Code 1: 微信客服 */}
               <div className="p-2.5 rounded-2xl bg-white border border-[#8C7E6A]/30 space-y-1.5 flex flex-col items-center justify-center shadow-xs">
-                <img src="/wechat-miniapp.jpg" alt="微信小程序" className="w-20 h-20 object-contain rounded-xl border border-[#1C2E20]/40 bg-white" />
+                <img loading="lazy" decoding="async" src="/wechat-miniapp.jpg" alt="微信小程序" className="w-20 h-20 object-contain rounded-xl border border-[#1C2E20]/40 bg-white" />
                 <div>
                   <span className="font-serif text-[11px] font-bold text-[#1C2E20] block leading-tight">
                     ① 微信客服
@@ -1428,7 +1430,7 @@ const ThreeQrPrescriptionModal: React.FC<ThreeQrPrescriptionModalProps> = ({ ite
 
               {/* QR Code 2: 微信小程序 */}
               <div className="p-2.5 rounded-2xl bg-white border border-[#8C7E6A]/30 space-y-1.5 flex flex-col items-center justify-center shadow-xs">
-                <img src="/wechat-qr.png" alt="微信客服" className="w-20 h-20 object-contain rounded-xl border border-[#07C160]/40 bg-white" />
+                <img loading="lazy" decoding="async" src="/wechat-qr.png" alt="微信客服" className="w-20 h-20 object-contain rounded-xl border border-[#07C160]/40 bg-white" />
                 <div>
                   <span className="font-serif text-[11px] font-bold text-[#1C2E20] block leading-tight">
                     ② 微信小程序
@@ -1441,7 +1443,7 @@ const ThreeQrPrescriptionModal: React.FC<ThreeQrPrescriptionModalProps> = ({ ite
 
               {/* QR Code 3: 微信公众号 */}
               <div className="p-2.5 rounded-2xl bg-white border border-[#8C7E6A]/30 space-y-1.5 flex flex-col items-center justify-center shadow-xs">
-                <img src="/wechat-pub.webp" alt="公众号" className="w-20 h-20 object-contain rounded-xl border border-[#A82E2E]/40 bg-white" />
+                <img loading="lazy" decoding="async" src="/wechat-pub.webp" alt="公众号" className="w-20 h-20 object-contain rounded-xl border border-[#A82E2E]/40 bg-white" />
                 <div>
                   <span className="font-serif text-[11px] font-bold text-[#1C2E20] block leading-tight">
                     ③ 微信公众号

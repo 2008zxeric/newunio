@@ -256,7 +256,7 @@ export const FloatingSocialDock: React.FC<FloatingSocialDockProps> = ({ onNaviga
                   </p>
 
                   <div className="bg-white/[0.06] border border-[#07C160]/30 rounded-2xl p-3 inline-block">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src="/wechat-miniapp.jpg"
                       alt="UNIO 元香小程序二维码"
                       className="w-44 h-44 object-contain rounded-xl"
@@ -300,7 +300,7 @@ export const FloatingSocialDock: React.FC<FloatingSocialDockProps> = ({ onNaviga
                   </p>
 
                   <div className="bg-white/[0.06] border border-[#d2c4ad]/20 rounded-2xl p-3 inline-block">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src="/wechat-qr.png"
                       alt="微信客服二维码"
                       className="w-44 h-44 object-contain rounded-xl"
@@ -337,7 +337,7 @@ export const FloatingSocialDock: React.FC<FloatingSocialDockProps> = ({ onNaviga
                   </p>
 
                   <div className="bg-white/[0.06] border border-[#d2c4ad]/20 rounded-2xl p-3 inline-block">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src="/wechat-pub.webp"
                       alt="微信公众号二维码"
                       className="w-44 h-44 object-contain rounded-xl"

@@ -10,6 +10,7 @@ import {
 import { useWishlist } from '../hooks/useWishlist';
 import { ALL_PRODUCTS, PRODUCT_DIARY_MAP } from '../data/catalogData';
 import { FormulaSynergyPredictor } from './FormulaSynergyPredictor';
+import { ProductJsonLd } from './ProductJsonLd';
 import { AromatherapySafetyAlert } from './AromatherapySafetyAlert';
 import { SynergyRadarComparison } from './SynergyRadarComparison';
 import { SpaceDiffusionCalculator } from './SpaceDiffusionCalculator';
@@ -651,6 +652,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#1A241E]/70 backdrop-blur-md animate-fade-in font-sans"
       onClick={onClose}
     >
+      <ProductJsonLd product={product} />
       <div 
         className="relative w-full max-w-4xl bg-[#FAF8F5] border border-[#8C7E6A]/30 rounded-3xl overflow-hidden shadow-2xl text-[#2D2D2A] flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
@@ -1341,7 +1343,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={rec.product.image}
                             alt={rec.product.cn}
                             className="w-12 h-12 rounded-xl object-cover border border-[#8C7E6A]/30 shrink-0"
