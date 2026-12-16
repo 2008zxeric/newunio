@@ -49,6 +49,7 @@ export const Header: React.FC<HeaderProps> = ({
   const navItems = [
     { id: 'home', label: '品牌首页', icon: Home, badge: '始于2003', desc: '世界芳疗 · 东方一息' },
     { id: 'collection', label: '馆藏陈列', icon: Grid, badge: '225款作品', desc: '元/合/生/香 四大系列' },
+    { id: 'pavilion', label: '严选展馆', icon: ShoppingBag, badge: '现货直付', desc: '东方成品 · 海外直邮' },
     { id: 'atlas', label: '寻香地图', icon: Globe, badge: '元境地标', desc: '105 处全球产地地标' },
     { id: 'ai-consult', label: '一人一方', icon: Bot, badge: '智能调配', desc: '临床案例量身高定' },
     { id: 'story', label: '品牌故事', icon: BookOpen, badge: `${CHINESE_YEAR_JOURNEY}历程`, desc: 'Alice 创始人手记' },

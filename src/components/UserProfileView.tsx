@@ -522,6 +522,28 @@ const [profile, setProfile] = useState<UserHealthProfile>(() => {
                   </div>
                 </div>
 
+                {ord.status !== 'cancelled' && (
+                  <div className="flex items-center gap-1">
+                    {['pending', 'paid', 'prepared', 'shipped', 'delivered'].map((st, i, arr) => {
+                      const cur = arr.indexOf(ord.status);
+                      const done = i <= cur;
+                      return (
+                        <React.Fragment key={st}>
+                          <div className="flex flex-col items-center gap-1 shrink-0">
+                            <span className={`w-2.5 h-2.5 rounded-full ${done ? 'bg-[#D75437]' : 'bg-[#2D2D2A]/15'}`} />
+                            <span className={`text-[9px] ${done ? 'text-[#D75437] font-semibold' : 'text-[#8C7E6A]'}`}>
+                              {STATUS_LABEL[st]?.[0] || st}
+                            </span>
+                          </div>
+                          {i < arr.length - 1 && (
+                            <span className={`flex-1 h-px mb-4 ${i < cur ? 'bg-[#D75437]' : 'bg-[#2D2D2A]/15'}`} />
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <div className="space-y-2">
                   {ord.items.map((it, idx) => (
                     <div key={idx} className="flex justify-between items-center text-xs p-3 rounded-2xl bg-[#F9F7F2] border border-[#2D2D2A]/10">
@@ -540,8 +562,20 @@ const [profile, setProfile] = useState<UserHealthProfile>(() => {
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pt-2 text-xs border-t border-[#2D2D2A]/10">
                   <div className="text-[#8C7E6A] space-y-0.5">
                     <p className="flex items-center gap-1"><Package className="w-3.5 h-3.5" /> 微信 ID: {ord.wechatId}</p>
-                    {ord.trackingNumber && (
-                      <p className="flex items-center gap-1 font-mono text-[10px]"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> 物流单号: {ord.trackingNumber}</p>
+                    {ord.note && <p className="text-[10px]">{ord.note}</p>}
+                    {ord.trackingNumber ? (
+                      <p className="flex items-center gap-2 font-mono text-[11px]">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> 物流单号: {ord.trackingNumber}
+                        <a
+                          href={`https://t.17track.net/zh-cn#nums=${encodeURIComponent(ord.trackingNumber)}`}
+                          target="_blank" rel="noreferrer"
+                          className="text-[#D75437] font-semibold hover:underline"
+                        >
+                          查询物流 Track
+                        </a>
+                      </p>
+                    ) : (
+                      <p className="text-[10px]">物流单号：发货后在此显示，可在线跟踪</p>
                     )}
                   </div>
                   <div className="text-right font-serif">

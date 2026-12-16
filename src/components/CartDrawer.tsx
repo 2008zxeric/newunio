@@ -6,6 +6,7 @@ import { useSettings } from '../context/SettingsContext';
 import { useWishlist } from '../hooks/useWishlist';
 import { Order, CartItem } from '../types';
 import { PayPalCheckoutButton } from './PayPalCheckoutButton';
+import { getSaleMode } from '../data/commerce';
 
 interface CartDrawerProps {
   open: boolean;
@@ -63,14 +64,31 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
     const price = parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0;
     return sum + price * i.qty;
   }, 0);
+  // 两条交易线：现货直付（PayPal 直接付款）/ 馆藏陈列（提交询单，确认库存后通知付款）
+  const directItems = submitItems.filter((i) => getSaleMode(i.code) === 'direct');
+  const inquiryItems = submitItems.filter((i) => getSaleMode(i.code) !== 'direct');
+  const sumOf = (items: CartItem[]) =>
+    items.reduce((sum, i) => sum + (parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0) * i.qty, 0);
+  const directTotal = sumOf(directItems);
+  const inquiryTotal = sumOf(inquiryItems);
+  const removeLines = (items: CartItem[]) => {
+    if (!(checkoutItems && checkoutItems.length > 0)) {
+      items.forEach((i) => removeFromCart(i.code, i.price));
+    }
+  };
 
   const handleSubmit = async () => {
-    if (!wechatId.trim() || submitItems.length === 0 || isSubmitting) return;
+    if (!wechatId.trim() || inquiryItems.length === 0 || isSubmitting) return;
     setIsSubmitting(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 800)); // 模拟网络延迟，防止重复点击
-      const order = submitOrder(wechatId.trim(), checkoutItems && checkoutItems.length > 0 ? submitItems : undefined, note.trim() || undefined);
+      const order = submitOrder(
+        wechatId.trim(),
+        inquiryItems,
+        `询单：确认库存后联系付款${note.trim() ? ' · ' + note.trim() : ''}`
+      );
     if (order) {
+      removeLines(inquiryItems);
       setLastOrder(order);
       if (removeFromWishlist && onRemoveWishlist && wishlistCodes.length > 0) {
         const orderedCodes = order.items.map((i) => i.code);
@@ -90,10 +108,11 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
   const handlePayPalSuccess = (details: { orderId: string; payerEmail: string; amountUsd: number }) => {
     const order = submitOrder(
       details.payerEmail || 'paypal-buyer',
-      checkoutItems && checkoutItems.length > 0 ? submitItems : undefined,
+      directItems,
       `PayPal 已付款 $${details.amountUsd.toFixed(2)} USD · PayPal 订单号 ${details.orderId}${note.trim() ? ' · ' + note.trim() : ''}`
     );
     if (order) {
+      removeLines(directItems);
       setLastOrder(order);
       if (removeFromWishlist && onRemoveWishlist && wishlistCodes.length > 0) {
         const orderedCodes = order.items.map((i) => i.code);
@@ -158,7 +177,11 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                           <p className="text-[10px] font-mono text-[#8C7E6A]">{item.code}</p>
                           <p className="font-semibold text-[#2D2D2A] text-sm truncate">{item.cn}</p>
                           <p className="text-[11px] text-slate-400 truncate">{item.en}</p>
-                          <p className="text-[#D75437] font-bold text-sm mt-0.5">{item.price}</p>
+                          <p className="text-[#D75437] font-bold text-sm mt-0.5">{item.price}
+                            <span className={`ml-2 text-[9px] px-1.5 py-0.5 rounded-full font-semibold align-middle ${getSaleMode(item.code) === 'direct' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                              {getSaleMode(item.code) === 'direct' ? '现货直付' : '确认库存'}
+                            </span>
+                          </p>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button onClick={() => updateQty(item.code, item.qty - 1, item.price)} className="w-6 h-6 rounded-md bg-[#EFEDE7] flex items-center justify-center text-slate-500 hover:bg-[#d2c4ad]/30 transition-colors">
@@ -206,10 +229,23 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
             {step === 'checkout' && (
               <>
                 <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+                  {inquiryItems.length > 0 && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-800 leading-relaxed">
+                    <span className="font-semibold">馆藏陈列（{inquiryItems.length} 款 · ¥{inquiryTotal.toFixed(2)}）</span>
+                    ：提交询单后，我们先确认库存，再通过微信联系您确认并通知付款——确认前不会收款。
+                  </div>
+                  )}
+                  {directItems.length > 0 && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-800 leading-relaxed">
+                    <span className="font-semibold">现货直付（{directItems.length} 款 · ¥{directTotal.toFixed(2)}）</span>
+                    ：有真实库存，可在下方直接 PayPal 美元付款，付款后安排发货并提供物流单号。
+                  </div>
+                  )}
+                  {inquiryItems.length > 0 && (
                   <div className="rounded-xl border border-[#D75437]/25 bg-[#D75437]/5 p-3">
                     <p className="text-xs font-semibold text-[#D75437] mb-2 flex items-center gap-1.5">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
-                      请填写您的微信 ID 完成提交
+                      请填写微信 ID 提交询单（确认库存后联系付款）
                     </p>
                     <label className="text-xs font-medium text-slate-500 block mb-1.5">微信 ID（用于核销联系）</label>
                     <input
@@ -218,8 +254,9 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                       placeholder="请输入您的微信 ID，如 unio_aroma"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-[#d2c4ad]/40 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#D75437]/50"
                     />
-                    <p className="text-[11px] text-slate-400 mt-1.5">提交后我们将通过该微信与您核销确认，请确保填写正确。</p>
+                    <p className="text-[11px] text-slate-400 mt-1.5">我们确认库存后通过该微信与您确认并通知付款，请确保填写正确。</p>
                   </div>
+                  )}
                   <div>
                     <label className="text-xs font-medium text-slate-500 block mb-1.5">备注（可选）</label>
                     <input
@@ -252,14 +289,23 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   </div>
                 </div>
                 <div className="px-5 py-4 border-t border-[#d2c4ad]/25 bg-white/60 space-y-2">
+                  {inquiryItems.length > 0 && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">合计（{submitItems.length} 款）</span>
-                    <span className="font-bold text-lg text-[#D75437]">¥{submitTotal.toFixed(2)}</span>
+                    <span className="text-slate-500">询单合计（{inquiryItems.length} 款 · 确认库存后付款）</span>
+                    <span className="font-bold text-[#D75437]">¥{inquiryTotal.toFixed(2)}</span>
                   </div>
+                  )}
+                  {directItems.length > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">现货合计（{directItems.length} 款 · 直接付款）</span>
+                    <span className="font-bold text-emerald-700">¥{directTotal.toFixed(2)}</span>
+                  </div>
+                  )}
                   <div className="flex gap-2">
                     <button onClick={() => (checkoutItems && checkoutItems.length > 0 ? onClose() : setStep('cart'))} className="flex-1 py-2.5 rounded-xl border border-[#d2c4ad]/40 text-[#8C7E6A] text-sm hover:bg-[#EFEDE7] transition-colors">
                       {checkoutItems && checkoutItems.length > 0 ? '取消' : '返回'}
                     </button>
+                    {inquiryItems.length > 0 && (
                     <button
                       onClick={handleSubmit}
                       disabled={!wechatId.trim() || isSubmitting}
@@ -271,22 +317,27 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                           正在提交...
                         </>
                       ) : (
-                        '提交订单'
+                        '提交询单 · 确认库存'
                       )}
                     </button>
+                    )}
                   </div>
+                  {directItems.length > 0 && (
+                  <>
                   <div className="flex items-center gap-3 pt-1">
                     <span className="flex-1 h-px bg-[#d2c4ad]/30" />
-                    <span className="text-[11px] text-slate-400">海外用户 · PayPal 美元结账</span>
+                    <span className="text-[11px] text-slate-400">现货直付 · PayPal 美元结账</span>
                     <span className="flex-1 h-px bg-[#d2c4ad]/30" />
                   </div>
                   <PayPalCheckoutButton
-                    totalCny={submitTotal}
-                    description={`UNIO AROMA - ${submitItems.map((i) => i.en || i.cn).join(', ')}`.slice(0, 120)}
+                    totalCny={directTotal}
+                    description={`UNIO AROMA - ${directItems.map((i) => i.en || i.cn).join(', ')}`.slice(0, 120)}
                     onSuccess={handlePayPalSuccess}
                     onError={(msg) => setPaypalError(msg)}
                   />
                   {paypalError && <p className="text-center text-[11px] text-red-500">{paypalError}</p>}
+                  </>
+                  )}
                 </div>
               </>
             )}
@@ -305,7 +356,9 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <h4 className="font-serif text-xl font-bold text-[#2D2D2A]">订单提交成功</h4>
                   <p className="text-xs text-slate-400 mt-1">订单号 {lastOrder.id} · 状态：待处理</p>
                   <div className="mt-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-700 text-left leading-relaxed">
-                    订单已进入「待处理」状态——我们将通过您的微信 ID 与您核销确认，随后安排配货与发货，请留意微信消息。
+                    {lastOrder.note?.includes('PayPal 已付款')
+                      ? '付款已确认——我们将安排配货发货，物流单号会更新到「我的档案 → 我的订单」，可随时查看跟踪。'
+                      : '询单已提交——我们先确认库存，再通过您的微信联系确认并通知付款，确认前不会收款，请留意微信消息。'}
                   </div>
                   <div className="mt-4 bg-white rounded-xl border border-[#d2c4ad]/20 p-3 text-left space-y-1.5">
                     {lastOrder.items.map((i) => (

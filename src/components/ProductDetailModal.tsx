@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../context/CartContext';
+import { getSaleMode } from '../data/commerce';
 import { ALL_PRODUCTS, PRODUCT_DIARY_MAP } from '../data/catalogData';
 import { FormulaSynergyPredictor } from './FormulaSynergyPredictor';
 import { ProductJsonLd } from './ProductJsonLd';
@@ -1066,10 +1067,14 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       }}
                       className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-semibold hover:shadow-lg hover:shadow-[#D75437]/25 transition-all"
                     >
-                      立即购买 Buy Now
+                      {getSaleMode(product.code) === 'direct' ? '立即购买 Buy Now' : '提交询单 Inquiry'}
                     </button>
                   </div>
-                  <p className="text-[11px] text-[#8C7E6A]">海外订单满 $49 包邮，未满运费 $12 · PayPal 美元结账</p>
+                  <p className="text-[11px] text-[#8C7E6A]">
+                    {getSaleMode(product.code) === 'direct'
+                      ? '现货产品：可直接付款 · 海外满 $49 包邮，未满运费 $12 · PayPal 美元结账'
+                      : '馆藏陈列：提交询单后我们先确认库存，再联系您确认并通知付款，确认前不会收款'}
+                  </p>
 
   
 

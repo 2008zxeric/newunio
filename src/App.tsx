@@ -17,6 +17,7 @@ import { ReadingProgressBar } from './components/ReadingProgressBar';
 import { MonthlyScentJournal } from './components/MonthlyScentJournal';
 import { ProductItem } from './types';
 import { CartDrawer } from './components/CartDrawer';
+import { CuratedPavilion } from './components/CuratedPavilion';
 import { useCart } from './context/CartContext';
 import { useWishlist } from './hooks/useWishlist';
 import { ShieldCheck, ArrowUp } from 'lucide-react';
@@ -26,6 +27,7 @@ import { FOUNDING_YEAR, YEAR_RANGE_TEXT } from './utils/brandConstants';
 const TAB_HASH: Record<string, string> = {
   home: '/',
   collection: '/collection',
+  pavilion: '/pavilion',
   atlas: '/atlas',
   'ai-consult': '/ai',
   story: '/story',
@@ -45,6 +47,7 @@ const getSeriesFromHash = (): string | null => {
 const getTabFromHash = (): string => {
   const h = window.location.hash;
   if (h.includes('/admin')) return 'admin';
+  if (h.includes('/pavilion')) return 'pavilion';
   if (h.includes('/collection')) return 'collection';
   if (h.includes('/atlas')) return 'atlas';
   if (h.includes('/ai')) return 'ai-consult';
@@ -267,6 +270,8 @@ export default function App() {
                 initialSeries={collectionSeries}
               />
             )}
+
+            {activeTab === 'pavilion' && <CuratedPavilion />}
 
             {activeTab === 'atlas' && (
               <SiteAtlas
