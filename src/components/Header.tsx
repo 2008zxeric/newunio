@@ -56,13 +56,13 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   const navItems = [
-    { id: 'home', label: '品牌首页', en: 'Home', icon: Home, badge: '始于2003', badgeEn: 'Since 2003', desc: '世界芳疗 · 东方一息', descEn: 'World aromatherapy, one Oriental breath' },
-    { id: 'pavilion', label: '严选好物', en: 'Curated Picks', icon: ShoppingBag, badge: '本月主推', badgeEn: 'Monthly Picks', desc: '每月15号更新 · 10款精选', descEn: 'Updated around the 15th · 10 picks' },
-    { id: 'collection', label: '馆藏陈列', en: 'Collection', icon: Grid, badge: '225款作品', badgeEn: '225 Works', desc: '元/合/生/香 四大系列', descEn: 'Four series: Yuan · He · Sheng · Xiang' },
-    { id: 'atlas', label: '寻香地图', en: 'Scent Atlas', icon: Globe, badge: '元境地标', badgeEn: 'Origin Landmarks', desc: '105 处全球产地地标', descEn: '105 places of origin worldwide' },
-    { id: 'ai-consult', label: '一人一方', en: 'AI Consult', icon: Bot, badge: '智能调配', badgeEn: 'Smart Blending', desc: '临床案例量身高定', descEn: 'Personalized from clinical cases' },
-    { id: 'story', label: '品牌故事', en: 'Our Story', icon: BookOpen, badge: `${CHINESE_YEAR_JOURNEY}历程`, badgeEn: `${YEARS_OF_JOURNEY} Years`, desc: 'Alice 创始人手记', descEn: 'Notes from founder Alice' },
-    { id: 'profile', label: '我的档案', en: 'My Account', icon: User, badge: '个人档案', badgeEn: 'Profile', desc: '问诊记录与香藏', descEn: 'Consults & your scent collection' },
+    { id: 'home', label: '品牌首页', en: 'Home', short: '首页', shortEn: 'Home', icon: Home, badge: '始于2003', badgeEn: 'Since 2003', desc: '世界芳疗 · 东方一息', descEn: 'World aromatherapy, one Oriental breath' },
+    { id: 'pavilion', label: '严选好物', en: 'Curated Picks', short: '严选', shortEn: 'Picks', icon: ShoppingBag, badge: '本月主推', badgeEn: 'Monthly Picks', desc: '每月15号更新 · 10款精选', descEn: 'Updated around the 15th · 10 picks' },
+    { id: 'collection', label: '馆藏陈列', en: 'Collection', short: '馆藏', shortEn: 'Shop', icon: Grid, badge: '225款作品', badgeEn: '225 Works', desc: '元/合/生/香 四大系列', descEn: 'Four series: Yuan · He · Sheng · Xiang' },
+    { id: 'atlas', label: '寻香地图', en: 'Scent Atlas', short: '地图', shortEn: 'Atlas', icon: Globe, badge: '元境地标', badgeEn: 'Origin Landmarks', desc: '105 处全球产地地标', descEn: '105 places of origin worldwide' },
+    { id: 'ai-consult', label: '一人一方', en: 'AI Consult', short: '问诊', shortEn: 'AI', icon: Bot, badge: '智能调配', badgeEn: 'Smart Blending', desc: '临床案例量身高定', descEn: 'Personalized from clinical cases' },
+    { id: 'story', label: '品牌故事', en: 'Our Story', short: '故事', shortEn: 'Story', icon: BookOpen, badge: `${CHINESE_YEAR_JOURNEY}历程`, badgeEn: `${YEARS_OF_JOURNEY} Years`, desc: 'Alice 创始人手记', descEn: 'Notes from founder Alice' },
+    { id: 'profile', label: '我的档案', en: 'My Account', short: '档案', shortEn: 'Account', icon: User, badge: '个人档案', badgeEn: 'Profile', desc: '问诊记录与香藏', descEn: 'Consults & your scent collection' },
   ];
 
   const handleSelectTab = (tabId: string) => {
@@ -119,7 +119,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#C5B49A] animate-ping shrink-0" />
-            <span className="tracking-[0.18em] font-light">{t(lang, "“UNIO 撷取芳香，元于一息 2003-2026”", "“UNIO — scent gathered from the farthest places, the world breathing as one, 2003–2026”")}</span>
+            <span className="tracking-[0.08em] sm:tracking-[0.18em] font-light truncate max-w-[92vw] sm:max-w-none">{t(lang, "“UNIO 撷取芳香，元于一息 2003-2026”", "“UNIO — scent gathered from the farthest places, the world breathing as one, 2003–2026”")}</span>
           </div>
 
           <div className="hidden md:flex items-center gap-3 text-[10px] font-mono text-[#C5B49A]/80">
@@ -145,7 +145,7 @@ export const Header: React.FC<HeaderProps> = ({
           ? 'bg-[#17251B]/95 border-[#C5B49A]/30 text-[#FAF8F5] shadow-lg shadow-black/20' 
           : 'bg-[#F9F7F2]/95 border-[#2D2D2A]/10 text-[#2D2D2A] shadow-xs'
       } ${scrolled ? 'py-2' : 'py-3'}`}>
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-4">
           
           {/* Brand Logo & Title */}
           <button 
@@ -192,7 +192,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {/* Luxury Floating Navigation Navigation Pills (Desktop) */}
-          <nav className={`hidden lg:flex items-center gap-1 p-1 rounded-full border shadow-inner transition-all ${
+          <nav className={`hidden xl:flex items-center gap-1 p-1 rounded-full border shadow-inner transition-all ${
             isHome 
               ? 'bg-[#121E15]/90 border-[#C5B49A]/30' 
               : 'bg-[#EFEDE7] border-[#2D2D2A]/12'
@@ -256,22 +256,22 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Secondary Controls: Global Search & Mobile Menu */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {!isMobile && (
+          <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
+            <div className="shrink-0 [&>button]:min-h-[44px] [&>button]:min-w-[44px] [&>button]:justify-center [&>button>span]:hidden [&>button>kbd]:hidden md:[&>button>span]:inline md:[&>button>kbd]:inline-flex">
               <GlobalHeaderSearch
                 isHome={isHome}
                 onSelectProduct={onSelectProduct}
                 onNavigateTab={(tab) => handleSelectTab(tab)}
               />
-            )}
+            </div>
 
             {/* 语言切换：中英同现 / 纯中文 / 纯英文 */}
-            <div className="flex items-center rounded-full border border-[#8C7E6A]/40 overflow-hidden text-[11px] font-semibold shrink-0">
+            <div className="flex items-stretch rounded-full border border-[#8C7E6A]/40 overflow-hidden text-[11px] font-semibold shrink-0" role="group" aria-label={t(lang, '语言', 'Language')}>
               {([['bi', '中英'], ['zh', '中文'], ['en', 'EN']] as const).map(([v, label]) => (
                 <button
                   key={v}
                   onClick={() => onLangChange?.(v)}
-                  className={`px-2.5 py-1.5 transition-colors ${lang === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
+                  className={`min-h-[44px] px-2 sm:px-2.5 transition-colors ${lang === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
                 >
                   {label}
                 </button>
@@ -279,14 +279,14 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* 货币切换：USD 默认 / CNY */}
-            <div className="hidden sm:flex items-center rounded-full border border-[#8C7E6A]/40 overflow-hidden text-[11px] font-semibold shrink-0">
+            <div className="flex items-stretch rounded-full border border-[#8C7E6A]/40 overflow-hidden text-[11px] font-semibold shrink-0" role="group" aria-label={t(lang, '货币', 'Currency')}>
               {(['USD', 'CNY'] as const).map((v) => (
                 <button
                   key={v}
                   onClick={() => onCurrencyChange?.(v)}
-                  className={`px-2.5 py-1.5 transition-colors ${currency === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
+                  className={`min-h-[44px] px-2 sm:px-2.5 transition-colors ${currency === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
                 >
-                  {v === 'USD' ? '$ USD' : '¥ CNY'}
+                  {v === 'USD' ? <><span className="sm:hidden">$</span><span className="hidden sm:inline">$ USD</span></> : <><span className="sm:hidden">¥</span><span className="hidden sm:inline">¥ CNY</span></>}
                 </button>
               ))}
             </div>
@@ -294,7 +294,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* 购物车入口 */}
             <button
               onClick={onOpenCart}
-              className={`relative flex items-center px-2.5 py-2 rounded-full border transition-all active:scale-95 cursor-pointer ${
+              className={`relative flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 py-2 rounded-full border transition-all active:scale-95 cursor-pointer ${
                 isHome
                   ? 'bg-[#1C2E20] border-[#C5B49A]/50 text-[#E8DAC8]'
                   : 'bg-[#EFEDE7] border-[#2D2D2A]/15 text-[#2D2D2A]'
@@ -313,7 +313,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Mobile Navigation Drawer Trigger */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className={`lg:hidden p-2 rounded-full border transition-all active:scale-95 cursor-pointer ${
+              className={`xl:hidden flex items-center justify-center min-h-[44px] min-w-[44px] p-2 rounded-full border transition-all active:scale-95 cursor-pointer ${
                 isHome
                   ? 'bg-[#1C2E20] border-[#C5B49A]/50 text-[#E8DAC8]'
                   : 'bg-[#EFEDE7] border-[#2D2D2A]/15 text-[#2D2D2A]'
@@ -330,7 +330,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Mobile Drawer Menu Overlay */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="fixed inset-0 z-50 xl:hidden">
             {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -347,7 +347,7 @@ export const Header: React.FC<HeaderProps> = ({
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 240 }}
-              className="absolute top-0 right-0 bottom-0 w-[88%] max-w-sm bg-[#121E15] border-l border-[#C5B49A]/30 text-[#FAF8F5] shadow-2xl flex flex-col justify-between overflow-y-auto p-6"
+              className="absolute top-0 right-0 bottom-0 w-[88%] sm:w-[420px] max-w-md bg-[#121E15] border-l border-[#C5B49A]/30 text-[#FAF8F5] shadow-2xl flex flex-col justify-between overflow-y-auto p-6"
             >
               <div>
                 {/* Drawer Header */}
@@ -456,7 +456,7 @@ export const Header: React.FC<HeaderProps> = ({
       </AnimatePresence>
 
       {/* Floating App Bottom Bar for Quick Mobile Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-[#121E15]/95 backdrop-blur-md border-t border-[#C5B49A]/30 px-2 py-2 flex items-center justify-around shadow-2xl font-sans no-print">
+      <div className="fixed bottom-0 left-0 right-0 z-40 xl:hidden bg-[#121E15]/95 backdrop-blur-md border-t border-[#C5B49A]/30 px-1 sm:px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] flex items-stretch justify-around shadow-2xl font-sans no-print" role="navigation" aria-label={t(lang, '主导航', 'Main navigation')}>
         {navItems.filter((i) => ['home', 'collection', 'pavilion', 'atlas', 'ai-consult', 'profile'].includes(i.id)).map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -464,12 +464,12 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               key={item.id}
               onClick={() => handleSelectTab(item.id)}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all relative cursor-pointer ${
+              className={`flex-1 flex flex-col items-center justify-center min-h-[52px] min-w-[48px] py-1.5 px-1 rounded-xl transition-all relative cursor-pointer ${
                 isActive ? 'text-[#E8DAC8]' : 'text-[#C5B49A]/60 hover:text-[#E8DAC8]'
               }`}
             >
               <div className="relative">
-                <Icon className={`w-4 h-4 transition-transform ${isActive ? 'scale-110 text-[#E8DAC8]' : ''}`} />
+                <Icon className={`w-5 h-5 transition-transform ${isActive ? 'scale-110 text-[#E8DAC8]' : ''}`} />
                 {isActive && (
                   <motion.span
                     layoutId="mobileBottomDot"
@@ -477,8 +477,8 @@ export const Header: React.FC<HeaderProps> = ({
                   />
                 )}
               </div>
-              <span className={`text-[9px] tracking-tight mt-1 ${isActive ? 'font-bold text-[#FAF8F5]' : ''}`}>
-                {t(lang, item.label, item.en)}
+              <span className={`text-[10px] leading-tight tracking-tight mt-1 whitespace-nowrap ${isActive ? 'font-bold text-[#FAF8F5]' : ''}`}>
+                {lang === 'bi' ? item.shortEn : t(lang, item.short, item.shortEn)}
               </span>
             </button>
           );

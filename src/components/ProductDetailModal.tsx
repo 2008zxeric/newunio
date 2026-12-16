@@ -682,7 +682,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
     >
       <ProductJsonLd product={product} />
       <div 
-        className="relative w-full max-w-4xl bg-[#FAF8F5] border border-[#8C7E6A]/30 rounded-3xl overflow-hidden shadow-2xl text-[#2D2D2A] flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-4xl bg-[#FAF8F5] border border-[#8C7E6A]/30 rounded-3xl overflow-hidden shadow-2xl text-[#2D2D2A] flex flex-col max-h-[92dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         

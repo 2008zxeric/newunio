@@ -266,7 +266,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
       {/* 产品内页（详情弹窗） */}
       {detail && (
         <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6" onClick={() => setDetail(null)}>
-          <div className="bg-[#F9F7F2] w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-[#F9F7F2] w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
             <div className="relative h-60 sm:h-80">
               {["/home-hero-bg.webp","/product-placeholder.svg","/splash-clover.webp"].map((src,i)=>(<img key={src} src={src} alt={detail.en} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${gallery===i?"opacity-100 unio-kenburns":"opacity-0"}`} />))}
               <div className="absolute inset-0 bg-gradient-to-t from-[#2c2a26]/90 via-[#2c2a26]/30 to-transparent" />

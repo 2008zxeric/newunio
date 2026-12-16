@@ -352,7 +352,7 @@ export default function App() {
       </div>
 
       {/* High-End Minimalist Footer */}
-      <footer className="border-t border-[#2D2D2A]/15 bg-[#EFEDE7] pt-10 pb-12 px-4 sm:px-6 text-xs text-[#2D2D2A]/80 font-sans no-print">
+      <footer className="border-t border-[#2D2D2A]/15 bg-[#EFEDE7] pt-10 pb-24 lg:pb-12 px-4 sm:px-6 text-xs text-[#2D2D2A]/80 font-sans no-print">
         <div className="max-w-7xl mx-auto space-y-8">
           
           {/* Main Footer Grid: 2 Cols on Mobile, 4 Cols on Desktop */}
