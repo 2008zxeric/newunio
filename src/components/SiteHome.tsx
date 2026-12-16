@@ -256,6 +256,21 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               </div>
             </div>
           ))}
+          {/* 本月好物首发：线香礼盒（与严选好物频道呼应） */}
+          <div onClick={() => onNavigateTab('pavilion')} className="group bg-[#1A2E1A] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/40 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
+            <div className="space-y-2 sm:space-y-3">
+              <div className="relative aspect-square rounded-xl overflow-hidden">
+                <img loading="lazy" src="/home-hero-bg.webp" alt="Oriental Incense Gift Set" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#D75437] text-white font-bold">NEW 首发</span>
+              </div>
+              <p className="font-serif font-bold text-[#E8E2D5]">东方线香礼盒</p>
+              <p className="text-[11px] text-[#C5B49A]">檀香 · 沉香 · 桂花 / Sandalwood · Agarwood · Osmanthus</p>
+            </div>
+            <div className="pt-2 sm:pt-4 mt-2 border-t border-[#D4AF37]/30 flex items-center justify-between">
+              <span className="font-bold text-[#D4AF37]">$29.99</span>
+              <span className="text-[11px] text-[#E8E2D5]">Join Waitlist →</span>
+            </div>
+          </div>
         </div>
       </section>
 
