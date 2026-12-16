@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ShoppingBag, CheckCircle2, ShieldCheck, Truck, Globe2, Sparkles } from 'lucide-react';
+import { ShoppingBag, CheckCircle2, ShieldCheck, Truck, Globe2, Sparkles, X } from 'lucide-react';
+import { UnioLogo } from './UnioLogo';
 import { CURATED_PRODUCTS, SHIPPING_POLICY } from '../data/commerce';
 import { useCart } from '../context/CartContext';
 import { useLang, t } from '../lib/useLang';
@@ -13,6 +14,7 @@ export function CuratedPavilion() {
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
   const lang = useLang();
+  const [detailOpen, setDetailOpen] = useState(false);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
@@ -71,11 +73,17 @@ export function CuratedPavilion() {
                   </span>
                 )}
               </div>
-              <div className="aspect-[4/3] rounded-2xl bg-gradient-to-br from-[#2c2a26] to-[#16211b] flex flex-col items-center justify-center text-center px-6">
-                <Sparkles className="w-6 h-6 text-[#d2c4ad] mb-2" />
-                <p className="font-serif text-[#f6f2eb] text-lg font-bold">{p.cn}</p>
-                <p className="text-[11px] text-[#b4aca2] italic mt-1">{p.en}</p>
-              </div>
+              <button
+                onClick={() => setDetailOpen(true)}
+                className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-gradient-to-br from-[#2c2a26] to-[#16211b] flex flex-col items-center justify-center text-center px-6 cursor-pointer group"
+                title={t(lang, '查看详情', 'View details')}
+              >
+                <img src="/home-hero-bg.webp" alt="" className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-55 transition-opacity" />
+                <span className="relative"><UnioLogo size={44} /></span>
+                <p className="relative font-serif text-[#f6f2eb] text-lg font-bold mt-2">{lang === 'en' ? p.en : p.cn}</p>
+                <p className="relative text-[11px] text-[#d5cbb9] italic mt-1">{lang === 'en' ? p.cn : p.en}</p>
+                <span className="relative mt-3 text-[11px] px-3 py-1 rounded-full bg-white/15 text-[#f6f2eb] border border-white/25">{t(lang, '查看内页 →', 'View details →')}</span>
+              </button>
               <p className="text-xs text-[#2D2D2A]/75 leading-relaxed">{p.descCn}</p>
               <p className="text-[11px] text-[#2D2D2A]/55 italic leading-relaxed">{p.descEn}</p>
             </div>
@@ -196,6 +204,66 @@ export function CuratedPavilion() {
         严选产品由 UNIO 策展选品并品控，与馆藏作品分开陈列、分开结算。<br />
         馆藏作品默认每款现货 1 件；超出库存的部分登记到货提醒，补货后联系确认再付款。
       </p>
+      {/* 产品内页（详情弹窗） */}
+      {detailOpen && (
+        <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6" onClick={() => setDetailOpen(false)}>
+          <div className="bg-[#F9F7F2] w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+            <div className="relative h-56 sm:h-72">
+              <img src="/home-hero-bg.webp" alt="Oriental Incense Gift Set" className="absolute inset-0 w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#2c2a26]/90 via-[#2c2a26]/30 to-transparent" />
+              <button onClick={() => setDetailOpen(false)} className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center hover:bg-white" aria-label="Close">
+                <X className="w-4 h-4" />
+              </button>
+              <div className="absolute bottom-5 left-6 right-6 flex items-end gap-4">
+                <UnioLogo size={52} />
+                <div>
+                  <p className="text-[10px] tracking-[0.35em] text-[#C5B49A] font-mono uppercase">UNIO Curated · YX-INCENSE-001</p>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#f6f2eb]">{t(lang, '东方线香礼盒 · 三香', 'Oriental Incense Gift Set · Trio')}</h3>
+                  <p className="text-xs text-[#d5cbb9] italic">{lang === 'en' ? '东方线香礼盒 · 三香' : 'Oriental Incense Gift Set · Trio'} · {t(lang, '福建 · 永春', 'Yongchun, Fujian')}</p>
+                </div>
+              </div>
+            </div>
+            <div className="p-6 sm:p-8 space-y-5 text-sm leading-relaxed text-[#2D2D2A]/85">
+              <p>{t(lang, '源自福建永春——中国制香重镇。檀香沉静、沉香深邃、桂花清甜，一盒尝遍东方香气的三种性格。UNIO 策展选品、样品实测品控，配黄铜香插，附英文标签与试香卡。',
+                'From Yongchun, Fujian — China\'s incense heartland. Calm sandalwood, deep agarwood, sweet osmanthus: three Oriental moods in one box. Curated and quality-tested by UNIO, with a brass holder, English label and a UNIO scent card.')}</p>
+              <div className="grid grid-cols-3 gap-3 text-center">
+                {[
+                  { cn: '檀香', en: 'Sandalwood', d: t(lang, '冥想与阅读', 'Meditation & reading') },
+                  { cn: '沉香', en: 'Agarwood', d: t(lang, '夜晚放松', 'Evening unwind') },
+                  { cn: '桂花', en: 'Osmanthus', d: t(lang, '晨间唤醒', 'Slow mornings') },
+                ].map((x) => (
+                  <div key={x.en} className="rounded-2xl bg-white border border-[#8C7E6A]/20 p-3">
+                    <p className="font-serif font-bold">{lang === 'en' ? x.en : x.cn}</p>
+                    <p className="text-[11px] text-[#8C7E6A] italic">{lang === 'en' ? x.cn : x.en}</p>
+                    <p className="text-[11px] mt-1">{x.d}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div className="rounded-2xl bg-white border border-[#8C7E6A]/20 p-4 space-y-1">
+                  <p className="font-bold">{t(lang, '怎么用', 'How to use')}</p>
+                  <p>{t(lang, '点燃香头，轻扇熄明火，置于香插。通风处使用，每次一支，约燃 20–30 分钟。勿无人看管，远离儿童与易燃物。',
+                    'Light the tip, fan out the flame, rest on the holder. Ventilated space, one stick, 20–30 minutes. Never leave unattended; keep from children and flammables.')}</p>
+                </div>
+                <div className="rounded-2xl bg-white border border-[#8C7E6A]/20 p-4 space-y-1">
+                  <p className="font-bold">{t(lang, '发货与价格', 'Shipping & price')}</p>
+                  <p>$29.99 USD · {t(lang, '满 $49 包邮，未满运费 $12', 'Free shipping over $49, otherwise $12')}</p>
+                  <p>{t(lang, '中国发货，处理 2–3 个工作日，国际配送 7–12 个工作日，单号可查。', 'Ships from China: 2–3 business days processing, 7–12 business days delivery, tracked.')}</p>
+                </div>
+              </div>
+              <p className="text-[11px] text-[#8C7E6A]">{t(lang, '样品品控中，首批限量。登记到货提醒留下邮箱，上架第一时间通知。实物图将在样品定版后更新。',
+                'Now in quality testing, first batch limited. Join the waitlist for launch notice. Real product photos coming after final QC.')}</p>
+              <button
+                onClick={() => { const p = CURATED_PRODUCTS[0]; addToCart({ code: p.code, cn: p.cn, en: p.en, price: p.priceCny, qty: 1 }); setDetailOpen(false); }}
+                className="w-full py-3.5 rounded-full bg-[#D75437] text-white font-bold hover:bg-[#c4452a] transition-colors"
+              >
+                {t(lang, '登记到货提醒', 'Join Waitlist')} · $29.99
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
