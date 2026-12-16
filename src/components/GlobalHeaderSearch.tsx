@@ -23,6 +23,8 @@ import { ProductItem } from '../types';
 import { matchPinyinOrText } from '../utils/pinyinSearch';
 import { getPrimaryUsage } from '../utils/productUsage';
 import { BOOK_PAGE_TITLES } from './BrandBookViewer';
+import { useLang, t } from '../lib/useLang';
+import { PRODUCT_EN_NOTES } from '../data/productEn';
 
 interface SearchStoryItem {
   id: string;
@@ -33,6 +35,9 @@ interface SearchStoryItem {
   subTab?: string;
   pageIndex?: number;
   badge?: string;
+  titleEn?: string;
+  descEn?: string;
+  badgeEn?: string;
 }
 
 // Pre-curated Story and Handbook search entries
@@ -43,7 +48,10 @@ const BRAND_STORY_ENTRIES: SearchStoryItem[] = [
     category: 'story',
     desc: '始于 2003 年首篇芳疗临床病例手记，记录跨越全球 105 处产地地标的植物生命哲学与调配法则。',
     tab: 'story',
-    badge: '品牌故事'
+    badge: '品牌故事',
+    titleEn: "Founder Alice's Scent Journal & 23-Year Journey",
+    descEn: 'From her first aromatherapy case notes in 2003, Alice records the plant philosophy and blending craft gathered across 105 origin landmarks worldwide.',
+    badgeEn: 'Brand Story'
   },
   {
     id: 'story-2',
@@ -52,7 +60,10 @@ const BRAND_STORY_ENTRIES: SearchStoryItem[] = [
     desc: '包含完整品牌哲学、全系作品图谱、商业空间/SPA定制方案与VIP采购政策。',
     tab: 'story',
     subTab: 'handbook',
-    badge: '品牌画册'
+    badge: '品牌画册',
+    titleEn: 'UNIO Master Handbook & Sourcing Guide',
+    descEn: 'The complete brand philosophy, full collection atlas, commercial space and SPA programs, and VIP sourcing policies.',
+    badgeEn: 'Brand Handbook'
   },
   {
     id: 'story-3',
@@ -60,7 +71,10 @@ const BRAND_STORY_ENTRIES: SearchStoryItem[] = [
     category: 'story',
     desc: '元系单方与基底油、合系身心灵协同复方、生系有机植物纯露水相、香系黑岩扩香。',
     tab: 'collection',
-    badge: '馆藏哲学'
+    badge: '馆藏哲学',
+    titleEn: 'Yuan / He / Sheng / Xiang — The Four Series & Five Elements Philosophy',
+    descEn: 'Yuan single oils and base oils, He mind-body-spirit blends, Sheng organic hydrosols, and Xiang space-scenting objects.',
+    badgeEn: 'Collection Philosophy'
   },
   {
     id: 'story-4',
@@ -68,7 +82,10 @@ const BRAND_STORY_ENTRIES: SearchStoryItem[] = [
     category: 'ai-consult',
     desc: '基于 23 年临床病例数据库，提供精准身心问诊与节气阴阳芳香调配建议。',
     tab: 'ai-consult',
-    badge: '智能调配'
+    badge: '智能调配',
+    titleEn: 'AI Personal Formula & Seasonal Blending Guide',
+    descEn: 'Built on 23 years of clinical case records: precise mind-body consultation and seasonal aromatherapy blending advice.',
+    badgeEn: 'AI Blending'
   },
   {
     id: 'story-5',
@@ -76,7 +93,10 @@ const BRAND_STORY_ENTRIES: SearchStoryItem[] = [
     category: 'story',
     desc: '每款精油均附带 GC-MS 气相色谱-质谱联用分析，成分透明度 100% 达标。',
     tab: 'story',
-    badge: '检验检测'
+    badge: '检验检测',
+    titleEn: 'COA Mass Spectrometry & GC-MS Batch Reports',
+    descEn: 'Every essential oil ships with GC-MS analysis — full ingredient transparency, verified batch by batch.',
+    badgeEn: 'Testing & COA'
   },
   {
     id: 'story-6',
@@ -86,7 +106,10 @@ const BRAND_STORY_ENTRIES: SearchStoryItem[] = [
     tab: 'story',
     subTab: 'handbook',
     pageIndex: 32,
-    badge: 'B2B定制'
+    badge: 'B2B定制',
+    titleEn: 'Commercial Space Scenting & Luxury Hotel SPA',
+    descEn: 'Bespoke olfactory identities for luxury hotels, clubs, offices, and brand experience centers.',
+    badgeEn: 'B2B Custom'
   },
   {
     id: 'story-7',
@@ -94,7 +117,10 @@ const BRAND_STORY_ENTRIES: SearchStoryItem[] = [
     category: 'profile',
     desc: '查看个人问诊历史、定制调配方、订单归档与已收藏的元境作品。',
     tab: 'profile',
-    badge: '个人中心'
+    badge: '个人中心',
+    titleEn: 'My Wellness & Scent Archive (Profile & Archives)',
+    descEn: 'View your consultation history, personal formulas, order archive, and saved UNIO works.',
+    badgeEn: 'My Profile'
   }
 ];
 
@@ -104,18 +130,25 @@ const HANDBOOK_PAGE_ENTRIES: SearchStoryItem[] = BOOK_PAGE_TITLES.map((title, id
   title: title,
   category: 'handbook',
   desc: `UNIO 品牌全景手册 第 ${idx + 1} 页：探索相关章节的精油图谱、配方理论与采购指南。`,
+  titleEn: title.replace(/[\u4e00-\u9fff：、]+/g, ' ').replace(/\s+/g, ' ').replace(/\(\s*\)/g, '').trim(),
+  descEn: `Page ${idx + 1} of the UNIO Master Handbook: essential oil charts, blending theory, and sourcing guidance for this chapter.`,
   tab: 'story',
   subTab: 'handbook',
   pageIndex: idx,
-  badge: `手册 P.${idx + 1}`
+  badge: `手册 P.${idx + 1}`,
+  badgeEn: `Handbook p.${idx + 1}`
 }));
 
 const ALL_STORY_SEARCH_ITEMS = [...BRAND_STORY_ENTRIES, ...HANDBOOK_PAGE_ENTRIES];
 
 // Popular search tags for empty state
 const POPULAR_TAGS = [
-  '玫瑰', '檀香', '乳香', '薰衣草', '四川柏木', '保加利亚',
-  'Y-1', '五行合系', 'Alice日记', '品牌画册', '节气调配', 'GC-MS检测'
+  { zh: '玫瑰', en: 'Rose' }, { zh: '檀香', en: 'Sandalwood' },
+  { zh: '乳香', en: 'Frankincense' }, { zh: '薰衣草', en: 'Lavender' },
+  { zh: '四川柏木', en: 'Cypress' }, { zh: '保加利亚', en: 'Bulgaria' },
+  { zh: 'Y-1', en: 'Y-1' }, { zh: '五行合系', en: 'Five Elements' },
+  { zh: 'Alice日记', en: 'Alice Journal' }, { zh: '品牌画册', en: 'Brand Handbook' },
+  { zh: '节气调配', en: 'Seasonal Blending' }, { zh: 'GC-MS检测', en: 'GC-MS' }
 ];
 
 interface GlobalHeaderSearchProps {
@@ -129,6 +162,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
   onSelectProduct,
   onNavigateTab
 }) => {
+  const lang = useLang();
   const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>([]);
 
   // Load real products
@@ -198,6 +232,9 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
     const matchedStories = ALL_STORY_SEARCH_ITEMS.filter((item) => {
       return (
         matchPinyinOrText(item.title, cleanQuery) ||
+        (item.titleEn && item.titleEn.toLowerCase().includes(cleanQuery)) ||
+        (item.descEn && item.descEn.toLowerCase().includes(cleanQuery)) ||
+        (item.badgeEn && item.badgeEn.toLowerCase().includes(cleanQuery)) ||
         matchPinyinOrText(item.desc, cleanQuery) ||
         (item.badge && matchPinyinOrText(item.badge, cleanQuery))
       );
@@ -257,13 +294,13 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
             ? 'bg-[#1C2E20]/90 border-[#C5B49A]/40 text-[#E8DAC8] hover:border-[#C5B49A] hover:bg-[#233827]'
             : 'bg-[#EFEDE7] border-[#2D2D2A]/15 text-[#2D2D2A] hover:bg-[#DED9D2] hover:border-[#8C7E6A]'
         }`}
-        title="点击全景搜索作品、故事、成分与元境产地 (⌘K)"
+        title={t(lang, '点击全景搜索作品、故事、成分与元境产地 (⌘K)', 'Search works, stories, ingredients and origins (⌘K)')}
       >
         <Search className={`w-3.5 h-3.5 shrink-0 transition-transform group-hover:scale-110 ${
           isHome ? 'text-[#C5B49A]' : 'text-[#8C7E6A]'
         }`} />
         <span className="font-serif text-[11px] tracking-wider font-medium">
-          检索
+          {t(lang, '检索', 'Search')}
         </span>
         <kbd className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 text-[9px] font-mono rounded border shrink-0 ${
           isHome
@@ -306,14 +343,14 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="搜索作品 (如 玫瑰 / 檀香 / Y-1)、故事 (如 23年历程)、产地 (如 保加利亚)..."
+                  placeholder={t(lang, '搜索作品（如玫瑰 / 檀香 / Y-1）、故事（如23年历程）、产地（如保加利亚）...', 'Search works (e.g. Rose / Sandalwood / Y-1), stories, or origins (e.g. Bulgaria)...')}
                   className="w-full bg-transparent text-sm sm:text-base text-[#FAF8F5] placeholder-[#C5B49A]/50 focus:outline-none font-sans"
                 />
                 {query && (
                   <button
                     onClick={() => setQuery('')}
                     className="p-1 rounded-full bg-white/10 text-[#C5B49A] hover:text-[#FAF8F5] hover:bg-white/20 transition-colors"
-                    title="清空"
+                    title={t(lang, '清空', 'Clear')}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -337,7 +374,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                         : 'bg-white/5 text-[#C5B49A] hover:bg-white/10'
                     }`}
                   >
-                    全部 All ({query.trim() ? totalResultsCount : catalogProducts.length + ALL_STORY_SEARCH_ITEMS.length + FALLBACK_COUNTRIES.length})
+                    {t(lang, '全部', 'All')} ({query.trim() ? totalResultsCount : catalogProducts.length + ALL_STORY_SEARCH_ITEMS.length + FALLBACK_COUNTRIES.length})
                   </button>
 
                   <button
@@ -349,7 +386,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                     }`}
                   >
                     <Grid className="w-3 h-3" />
-                    <span>作品 ({query.trim() ? searchResults.products.length : catalogProducts.length})</span>
+                    <span>{t(lang, '作品', 'Works')} ({query.trim() ? searchResults.products.length : catalogProducts.length})</span>
                   </button>
 
                   <button
@@ -361,7 +398,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                     }`}
                   >
                     <BookOpen className="w-3 h-3" />
-                    <span>故事 ({query.trim() ? searchResults.stories.length : ALL_STORY_SEARCH_ITEMS.length})</span>
+                    <span>{t(lang, '故事', 'Stories')} ({query.trim() ? searchResults.stories.length : ALL_STORY_SEARCH_ITEMS.length})</span>
                   </button>
 
                   <button
@@ -373,7 +410,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                     }`}
                   >
                     <Globe className="w-3 h-3" />
-                    <span>产地 ({query.trim() ? searchResults.origins.length : FALLBACK_COUNTRIES.length})</span>
+                    <span>{t(lang, '产地', 'Origins')} ({query.trim() ? searchResults.origins.length : FALLBACK_COUNTRIES.length})</span>
                   </button>
                 </div>
 
@@ -391,17 +428,17 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                     <div>
                       <div className="flex items-center gap-2 text-xs text-[#C5B49A] font-serif mb-3">
                         <Sparkles className="w-3.5 h-3.5 text-[#C5B49A]" />
-                        <span>热门香气与推荐搜索词 / Popular Aromas</span>
+                        <span>{t(lang, '热门香气与推荐搜索词', 'Popular aromas & suggested searches')}</span>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {POPULAR_TAGS.map((tag) => (
                           <button
-                            key={tag}
-                            onClick={() => setQuery(tag)}
+                            key={tag.zh}
+                            onClick={() => setQuery(lang === 'en' ? tag.en : tag.zh)}
                             className="px-3 py-1.5 rounded-full bg-[#1C2E20] border border-[#C5B49A]/25 text-xs text-[#E8DAC8] hover:border-[#C5B49A] hover:bg-[#233827] transition-all flex items-center gap-1 cursor-pointer"
                           >
                             <Tag className="w-3 h-3 text-[#C5B49A]" />
-                            <span>{tag}</span>
+                            <span>{t(lang, tag.zh, tag.en)}</span>
                           </button>
                         ))}
                       </div>
@@ -414,10 +451,10 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                         className="p-3.5 rounded-2xl bg-[#1C2E20] border border-[#C5B49A]/20 hover:border-[#C5B49A]/50 transition-all text-left group"
                       >
                         <div className="flex items-center justify-between text-[#E8DAC8] mb-1">
-                          <span className="font-serif text-sm font-medium">全系225款作品</span>
+                          <span className="font-serif text-sm font-medium">{t(lang, '全系225款作品', 'All 225 Works')}</span>
                           <Grid className="w-4 h-4 text-[#C5B49A]" />
                         </div>
-                        <p className="text-[11px] text-[#C5B49A]/70 leading-relaxed">元 / 合 / 生 / 香 四大绝版图谱</p>
+                        <p className="text-[11px] text-[#C5B49A]/70 leading-relaxed">{t(lang, '元 / 合 / 生 / 香 四大绝版图谱', 'The Yuan / He / Sheng / Xiang collection atlas')}</p>
                       </button>
 
                       <button
@@ -425,10 +462,10 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                         className="p-3.5 rounded-2xl bg-[#1C2E20] border border-[#C5B49A]/20 hover:border-[#C5B49A]/50 transition-all text-left group"
                       >
                         <div className="flex items-center justify-between text-[#E8DAC8] mb-1">
-                          <span className="font-serif text-sm font-medium">品牌全景手册</span>
+                          <span className="font-serif text-sm font-medium">{t(lang, '品牌全景手册', 'Brand Master Handbook')}</span>
                           <BookOpen className="w-4 h-4 text-[#C5B49A]" />
                         </div>
-                        <p className="text-[11px] text-[#C5B49A]/70 leading-relaxed">23年寻香哲学与采购配方指南</p>
+                        <p className="text-[11px] text-[#C5B49A]/70 leading-relaxed">{t(lang, '23年寻香哲学与采购配方指南', '23 years of scent philosophy & sourcing guide')}</p>
                       </button>
 
                       <button
@@ -436,10 +473,10 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                         className="p-3.5 rounded-2xl bg-[#1C2E20] border border-[#C5B49A]/20 hover:border-[#C5B49A]/50 transition-all text-left group"
                       >
                         <div className="flex items-center justify-between text-[#E8DAC8] mb-1">
-                          <span className="font-serif text-sm font-medium">寻香世界地图</span>
+                          <span className="font-serif text-sm font-medium">{t(lang, '寻香世界地图', 'Scent Origins World Map')}</span>
                           <Globe className="w-4 h-4 text-[#C5B49A]" />
                         </div>
-                        <p className="text-[11px] text-[#C5B49A]/70 leading-relaxed">全球 105 处产地地标</p>
+                        <p className="text-[11px] text-[#C5B49A]/70 leading-relaxed">{t(lang, '全球 105 处产地地标', '105 botanical origin landmarks worldwide')}</p>
                       </button>
                     </div>
                   </div>
@@ -451,16 +488,16 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                     <div className="w-12 h-12 rounded-full bg-[#1C2E20] border border-[#C5B49A]/30 mx-auto flex items-center justify-center text-[#C5B49A]">
                       <Search className="w-6 h-6" />
                     </div>
-                    <h3 className="font-serif text-base text-[#FAF8F5]">未找到与 “{query}” 相关的香气作品或故事</h3>
+                    <h3 className="font-serif text-base text-[#FAF8F5]">{t(lang, `未找到与 “${query}” 相关的香气作品或故事`, `No works or stories found for “${query}”`)}</h3>
                     <p className="text-xs text-[#C5B49A]/80 max-w-md mx-auto leading-relaxed">
-                      尝试搜索植物学名（如玫瑰、檀香、乳香）、产品编号（如 Y-1）、原产地（如 保加利亚、四川）或拼音首字母。
+                      {t(lang, '尝试搜索植物学名（如玫瑰、檀香、乳香）、产品编号（如 Y-1）、原产地（如保加利亚、四川）或拼音首字母。', 'Try a botanical name (rose, sandalwood, frankincense), a product code (e.g. Y-1), or an origin (e.g. Bulgaria, Sichuan).')}
                     </p>
                     <div className="pt-2">
                       <button
                         onClick={() => setQuery('')}
                         className="px-4 py-1.5 rounded-full bg-[#C5B49A]/20 text-[#E8DAC8] border border-[#C5B49A]/30 text-xs hover:bg-[#C5B49A]/30 transition-colors"
                       >
-                        清空搜索框
+                        {t(lang, '清空搜索框', 'Clear search')}
                       </button>
                     </div>
                   </div>
@@ -476,7 +513,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                         <div className="flex items-center justify-between text-xs text-[#C5B49A] border-b border-[#C5B49A]/15 pb-1.5 font-serif">
                           <div className="flex items-center gap-1.5">
                             <Grid className="w-3.5 h-3.5 text-[#C5B49A]" />
-                            <span>馆藏精油与扩香作品 ({searchResults.products.length})</span>
+                            <span>{t(lang, '馆藏精油与扩香作品', 'Essential oils & diffusion works')} ({searchResults.products.length})</span>
                           </div>
                           <span className="text-[10px] font-mono text-[#C5B49A]/60">Products</span>
                         </div>
@@ -490,7 +527,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                             >
                               <img loading="lazy" decoding="async"
                                 src={product.image}
-                                alt={product.cn}
+                                alt={lang === 'en' ? (product.en || product.cn) : product.cn}
                                 className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10 group-hover:scale-105 transition-transform"
                               />
                               <div className="min-w-0 flex-1">
@@ -499,17 +536,17 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                                     {product.code}
                                   </span>
                                   <h4 className="font-serif text-xs font-semibold text-[#FAF8F5] truncate">
-                                    {product.cn}
+                                    {lang === 'en' ? (product.en || product.cn) : lang === 'zh' ? product.cn : `${product.cn} · ${product.en || ''}`}
                                   </h4>
                                 </div>
                                 <p className="text-[10px] text-[#C5B49A]/80 font-mono truncate mt-0.5">
-                                  {product.en} · {product.origin}
+                                  {lang === 'en' ? product.origin : `${product.en} · ${product.origin}`}
                                 </p>
                                 <p className="text-[10px] text-[#D5CBB9]/70 truncate mt-1">
-                                  {product.shortDesc}
+                                  {lang === 'en' ? (PRODUCT_EN_NOTES[product.code] || 'A UNIO signature work — open it for its story, origin and ritual.') : product.shortDesc}
                                 </p>
                                 <p className="text-[9px] font-serif italic text-[#B08968] truncate mt-1">
-                                  ✦ {getPrimaryUsage(product).mainSummary}
+                                  {lang === 'en' ? '✦ A UNIO signature work' : `✦ ${getPrimaryUsage(product).mainSummary}`}
                                 </p>
                               </div>
                               <ChevronRight className="w-4 h-4 text-[#C5B49A]/40 group-hover:text-[#E8DAC8] group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -522,7 +559,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                             onClick={() => setSelectedFilter('products')}
                             className="text-xs text-[#C5B49A] hover:text-[#FAF8F5] font-mono flex items-center gap-1 pt-1"
                           >
-                            <span>查看剩余 {searchResults.products.length - 6} 款作品</span>
+                            <span>{t(lang, `查看剩余 ${searchResults.products.length - 6} 款作品`, `View ${searchResults.products.length - 6} more works`)}</span>
                             <ArrowRight className="w-3 h-3" />
                           </button>
                         )}
@@ -535,7 +572,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                         <div className="flex items-center justify-between text-xs text-[#C5B49A] border-b border-[#C5B49A]/15 pb-1.5 font-serif">
                           <div className="flex items-center gap-1.5">
                             <BookOpen className="w-3.5 h-3.5 text-[#C5B49A]" />
-                            <span>品牌故事、手册与指南 ({searchResults.stories.length})</span>
+                            <span>{t(lang, '品牌故事、手册与指南', 'Brand stories, handbook & guides')} ({searchResults.stories.length})</span>
                           </div>
                           <span className="text-[10px] font-mono text-[#C5B49A]/60">Stories & Handbook</span>
                         </div>
@@ -550,14 +587,14 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                               <div className="space-y-1 min-w-0">
                                 <div className="flex items-center gap-2">
                                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#C5B49A]/20 text-[#E8DAC8] border border-[#C5B49A]/30 shrink-0">
-                                    {story.badge || '品牌指南'}
+                                    {story.badge ? t(lang, story.badge, story.badgeEn || story.badge) : t(lang, '品牌指南', 'Brand Guide')}
                                   </span>
                                   <h4 className="font-serif text-xs font-medium text-[#FAF8F5] truncate">
-                                    {story.title}
+                                    {t(lang, story.title, story.titleEn || story.title)}
                                   </h4>
                                 </div>
                                 <p className="text-[11px] text-[#C5B49A]/80 leading-relaxed line-clamp-1">
-                                  {story.desc}
+                                  {t(lang, story.desc, story.descEn || story.desc)}
                                 </p>
                               </div>
                               <ChevronRight className="w-4 h-4 text-[#C5B49A]/40 group-hover:text-[#E8DAC8] group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -570,7 +607,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                             onClick={() => setSelectedFilter('stories')}
                             className="text-xs text-[#C5B49A] hover:text-[#FAF8F5] font-mono flex items-center gap-1 pt-1"
                           >
-                            <span>查看剩余 {searchResults.stories.length - 4} 条故事与手册</span>
+                            <span>{t(lang, `查看剩余 ${searchResults.stories.length - 4} 条故事与手册`, `View ${searchResults.stories.length - 4} more stories & handbook pages`)}</span>
                             <ArrowRight className="w-3 h-3" />
                           </button>
                         )}
@@ -583,7 +620,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                         <div className="flex items-center justify-between text-xs text-[#C5B49A] border-b border-[#C5B49A]/15 pb-1.5 font-serif">
                           <div className="flex items-center gap-1.5">
                             <Globe className="w-3.5 h-3.5 text-[#C5B49A]" />
-                            <span>全球元境产地与成分地图 ({searchResults.origins.length})</span>
+                            <span>{t(lang, '全球元境产地与成分地图', 'Global botanical origins map')} ({searchResults.origins.length})</span>
                           </div>
                           <span className="text-[10px] font-mono text-[#C5B49A]/60">Botanical Origins</span>
                         </div>
@@ -597,21 +634,21 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                             >
                               <img loading="lazy" decoding="async"
                                 src={country.image_url || country.scenery_url}
-                                alt={country.name_cn}
+                                alt={lang === 'en' ? (country.name_en || country.name_cn) : country.name_cn}
                                 className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10 group-hover:scale-105 transition-transform"
                               />
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
                                   <MapPin className="w-3 h-3 text-[#C5B49A] shrink-0" />
                                   <h4 className="font-serif text-xs font-semibold text-[#FAF8F5] truncate">
-                                    {country.name_cn} {country.name_en ? `(${country.name_en})` : ''}
+                                    {lang === 'en' ? (country.name_en || country.name_cn) : country.name_cn}{lang === 'bi' && country.name_en ? ` (${country.name_en})` : ''}
                                   </h4>
                                 </div>
                                 <p className="text-[10px] text-[#C5B49A]/80 font-mono truncate mt-0.5">
-                                  {country.region} · {country.sub_region || '元境原产区'}
+                                  {lang === 'en' ? 'Botanical origin landmark' : `${country.region} · ${country.sub_region || '元境原产区'}`}
                                 </p>
                                 <p className="text-[10px] text-[#D5CBB9]/70 truncate mt-1">
-                                  {country.description}
+                                  {lang === 'en' ? 'One of the 105 UNIO botanical origin landmarks — open the atlas to explore its plants and stories.' : country.description}
                                 </p>
                               </div>
                               <ChevronRight className="w-4 h-4 text-[#C5B49A]/40 group-hover:text-[#E8DAC8] group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -624,7 +661,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                             onClick={() => setSelectedFilter('origins')}
                             className="text-xs text-[#C5B49A] hover:text-[#FAF8F5] font-mono flex items-center gap-1 pt-1"
                           >
-                            <span>查看剩余 {searchResults.origins.length - 4} 处产地</span>
+                            <span>{t(lang, `查看剩余 ${searchResults.origins.length - 4} 处产地`, `View ${searchResults.origins.length - 4} more origins`)}</span>
                             <ArrowRight className="w-3 h-3" />
                           </button>
                         )}
@@ -640,10 +677,10 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
               <div className="px-5 py-3 bg-[#1C2E20] border-t border-[#C5B49A]/20 text-[11px] text-[#C5B49A]/70 flex items-center justify-between font-mono">
                 <div className="flex items-center gap-3">
                   <span className="flex items-center gap-1">
-                    <kbd className="px-1 py-0.5 rounded bg-white/10 border border-white/15 text-[9px]">ESC</kbd> 关闭
+                    <kbd className="px-1 py-0.5 rounded bg-white/10 border border-white/15 text-[9px]">ESC</kbd> {t(lang, '关闭', 'Close')}
                   </span>
                   <span className="flex items-center gap-1">
-                    <kbd className="px-1 py-0.5 rounded bg-white/10 border border-white/15 text-[9px]">↵</kbd> 选择
+                    <kbd className="px-1 py-0.5 rounded bg-white/10 border border-white/15 text-[9px]">↵</kbd> {t(lang, '选择', 'Select')}
                   </span>
                 </div>
                 <span>UNIO AROMA SEARCH INDEX</span>

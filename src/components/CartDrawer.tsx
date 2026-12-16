@@ -81,6 +81,8 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
     items.reduce((sum, i) => sum + (parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0) * i.qty, 0);
   const directTotal = sumOf(directItems);
   // 美元精确合计：严选好物按 .99 标价实收，馆藏按整数美元，杜绝 .23 类乱尾数
+  const unitUsd = (i: CartItem) => { const c = CURATED_PRODUCTS.find((x) => x.code === i.code); return c ? c.priceUsd : usdInt(parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0); };
+  const displayTotal = (items: CartItem[], cny: number) => currency === 'USD' ? `$${items.reduce((a, i) => a + unitUsd(i) * i.qty, 0).toFixed(2).replace(/\.00$/, '')}` : formatAmount(cny, currency);
   const directUsd = directItems.reduce((sum, i) => {
     const curated = CURATED_PRODUCTS.find((c) => c.code === i.code);
     const unit = curated ? curated.priceUsd : usdInt(parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0);
@@ -224,7 +226,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                           <p className="text-[10px] font-mono text-[#8C7E6A]">{item.code}</p>
                           <p className="font-semibold text-[#2D2D2A] text-sm truncate">{lang === 'en' ? (item.en || item.cn) : item.cn}</p>
                           <p className="text-[11px] text-slate-400 truncate">{lang === 'en' ? item.code : item.en}</p>
-                          <p className="text-[#D75437] font-bold text-sm mt-0.5">{formatPrice(item.price, currency)}
+                          <p className="text-[#D75437] font-bold text-sm mt-0.5">{currency === 'USD' ? `$${unitUsd(item).toFixed(2).replace(/\.00$/, '')}` : formatPrice(item.price, currency)}
                             <span className={`ml-2 text-[9px] px-1.5 py-0.5 rounded-full font-semibold align-middle ${getSaleMode(item.code) === 'direct' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
                               {getStock(item.code) > 0 ? t(lang, `现货 ${getStock(item.code)} 件`, `In stock (${getStock(item.code)})`) : t(lang, '暂时无货', 'Out of stock')}
                             </span>
@@ -252,7 +254,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <div className="px-5 py-4 border-t border-[#d2c4ad]/25 bg-white/60 backdrop-blur-sm space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-500">{t(lang, '合计', 'Total')}</span>
-                      <span className="font-bold text-lg text-[#D75437]">{formatAmount(cartTotal, currency)}</span>
+                      <span className="font-bold text-lg text-[#D75437]">{displayTotal(cart, cartTotal)}</span>
                     </div>
                     <div className="flex gap-2">
                       <button
@@ -283,7 +285,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   )}
                   {directItems.length > 0 && (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-800 leading-relaxed">
-                    {t(lang, `现货可下单（${directItems.reduce((n, i) => n + i.qty, 0)} 件 · ${formatAmount(directTotal, currency)}）：每款默认库存 1 件，可直接付款下单；发货前我们会再次确认，如缺货全额退款。`, `In stock and ready to order (${directItems.reduce((n, i) => n + i.qty, 0)} item(s) · ${formatAmount(directTotal, currency)}): each work starts with 1 in stock. We reconfirm before shipping; full refund if unavailable.`)}
+                    {t(lang, `现货可下单（${directItems.reduce((n, i) => n + i.qty, 0)} 件 · ${displayTotal(directItems, directTotal)}）：每款默认库存 1 件，可直接付款下单；发货前我们会再次确认，如缺货全额退款。`, `In stock and ready to order (${directItems.reduce((n, i) => n + i.qty, 0)} item(s) · ${displayTotal(directItems, directTotal)}): each work starts with 1 in stock. We reconfirm before shipping; full refund if unavailable.`)}
                   </div>
                   )}
                   {inquiryItems.length > 0 && (
@@ -350,13 +352,13 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   {inquiryItems.length > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-500">{t(lang, `到货提醒（${inquiryItems.reduce((n, i) => n + i.qty, 0)} 件 · 不收款）`, `Waitlist (${inquiryItems.reduce((n, i) => n + i.qty, 0)} · no charge now)`)}</span>
-                    <span className="font-bold text-[#D75437]">{formatAmount(inquiryTotal, currency)}</span>
+                    <span className="font-bold text-[#D75437]">{displayTotal(inquiryItems, inquiryTotal)}</span>
                   </div>
                   )}
                   {directItems.length > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-500">{t(lang, `现货合计（${directItems.reduce((n, i) => n + i.qty, 0)} 件 · 直接下单）`, `In-stock total (${directItems.reduce((n, i) => n + i.qty, 0)} · order now)`)}</span>
-                    <span className="font-bold text-emerald-700">{formatAmount(directTotal, currency)}</span>
+                    <span className="font-bold text-emerald-700">{displayTotal(directItems, directTotal)}</span>
                   </div>
                   )}
                   <div className="flex gap-2">
@@ -429,12 +431,12 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     {lastOrder.items.map((i) => (
                       <div key={i.code} className="flex justify-between text-xs">
                         <span className="text-slate-500">{lang === 'en' ? (i.en || i.cn) : i.cn} × {i.qty}</span>
-                        <span className="font-medium">{i.price}</span>
+                        <span className="font-medium">{currency === 'USD' ? `$${(unitUsd(i) * i.qty).toFixed(2).replace(/\.00$/, '')}` : i.price}</span>
                       </div>
                     ))}
                     <div className="flex justify-between text-sm pt-1.5 border-t border-[#d2c4ad]/15">
                       <span className="text-slate-500">{t(lang, '合计', 'Total')}</span>
-                      <span className="font-bold text-[#D75437]">{formatAmount(lastOrder.totalPrice, currency)}</span>
+                      <span className="font-bold text-[#D75437]">{displayTotal(lastOrder.items as CartItem[], lastOrder.totalPrice)}</span>
                     </div>
                   </div>
 

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ShoppingBag, CheckCircle2, ShieldCheck, Truck, Globe2, Sparkles, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ShoppingBag, CheckCircle2, ShieldCheck, Truck, Globe2, Sparkles, X, Award, Leaf, PackageCheck, Timer } from 'lucide-react';
 import { UnioLogo } from './UnioLogo';
 import { CURATED_PRODUCTS, SHIPPING_POLICY } from '../data/commerce';
 import { useCart } from '../context/CartContext';
@@ -22,34 +22,61 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
   const picks = MONTHLY_PICK_CODES.map((c) => ALL_PRODUCTS.find((x) => x.code === c)).filter(Boolean) as typeof ALL_PRODUCTS;
   const [detail, setDetail] = useState<any>(null);
   const [gallery, setGallery] = useState(0);
+  // 详情画廊自动轮播（手动切换后继续轮播，营造视频感）
+  useEffect(() => {
+    if (!detail) return;
+    const id = setInterval(() => setGallery((g) => (g + 1) % 3), 3600);
+    return () => clearInterval(id);
+  }, [detail]);
+  // 距下一次每月更新（15 号）的真实天数，不造假
+  const nextUpdate = new Date(now.getFullYear(), now.getMonth() + (now.getDate() >= 15 ? 1 : 0), 15);
+  const daysToUpdate = Math.max(0, Math.ceil((nextUpdate.getTime() - now.getTime()) / 86400000));
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
-      {/* 头部 */}
-      <div className="text-center space-y-3">
-        <p className="text-[11px] tracking-[0.35em] text-[#8C7E6A] font-mono uppercase">
-          UNIO Monthly Picks · Updated around the 15th
-        </p>
-        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#2D2D2A]">
-          UNIO 严选好物
-        </h2>
-        <p className="text-sm text-[#2D2D2A]/70 max-w-2xl mx-auto leading-relaxed">
-          严选好物是 UNIO 的每月主推频道：每月 15 号左右，从元·合·生·香四大系列中挑出 10 款当月最好的作品，
-          新入藏的好物也先在这里首发。同一品牌、同一品控，现货直付、国际配送。
-        </p>
-        <p className="text-xs text-[#8C7E6A] italic">
-          Ten picks a month from the four UNIO series — new arrivals debut here first.
-        </p>
+      {/* Hero 横幅：冬至氛围 + Ken Burns 缓慢推镜（模拟静音循环视频） */}
+      <style>{`@keyframes unioKenBurns{0%{transform:scale(1.02) translate(0,0)}50%{transform:scale(1.14) translate(-1.5%,1%)}100%{transform:scale(1.02) translate(0,0)}} .unio-kenburns{animation:unioKenBurns 24s ease-in-out infinite} @keyframes unioFadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}} .unio-fade-up{animation:unioFadeUp .9s ease both}`}</style>
+      <div className="relative rounded-[2rem] overflow-hidden min-h-[340px] sm:min-h-[420px] flex items-end shadow-2xl">
+        <img src="/home-hero-bg.webp" alt="" className="unio-kenburns absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#141a14]/95 via-[#1A2E1A]/45 to-transparent" />
+        <div className="relative w-full p-6 sm:p-10 text-[#f6f2eb] space-y-3 unio-fade-up">
+          <p className="text-[11px] tracking-[0.4em] text-[#D4AF37] font-mono uppercase">UNIO Monthly Picks · {t(lang, '冬至特辑', 'Winter Solstice Edition')}</p>
+          <h2 className="font-serif text-3xl sm:text-5xl font-bold leading-tight">{t(lang, 'UNIO 严选好物', 'UNIO Monthly Picks')}</h2>
+          <p className="text-sm sm:text-base text-[#e8e2d5]/90 max-w-2xl leading-relaxed">
+            {t(lang, '冬至夜最长，香气最暖。每月 15 号左右，从元·合·生·香四大系列挑出 10 款当月最好的作品，新入藏好物先在这里首发——同一品牌、同一品控，现货直付、国际配送。',
+              'The longest night of winter calls for the warmest scent. Around the 15th each month we pick ten finest works from the four UNIO series — new arrivals debut here first, same brand, same quality control, shipped worldwide.')}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-white/12 border border-white/25 backdrop-blur"><Timer className="w-3.5 h-3.5 text-[#D4AF37]" />{t(lang, `距下次更新约 ${daysToUpdate} 天`, `Next update in about ${daysToUpdate} days`)}</span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-[#D75437]/90 border border-[#D75437]"><Sparkles className="w-3.5 h-3.5" />{t(lang, '首发限量 · 品控后上架', 'Limited first release · QC before launch')}</span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-white/12 border border-white/25 backdrop-blur"><Truck className="w-3.5 h-3.5 text-[#D4AF37]" />{t(lang, '满 $49 包邮', 'Free shipping over $49')}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 信任徽章行 */}
+      <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
+        {[
+          { icon: Award, zh: '始于 2003 · 225 款作品', en: 'Since 2003 · 225 works' },
+          { icon: Leaf, zh: '105 处产地地标', en: '105 places of origin' },
+          { icon: ShieldCheck, zh: '样品实测品控', en: 'Sample-tested QC' },
+          { icon: PackageCheck, zh: '破损包退换 · 缺货全额退款', en: 'Breakage covered · Full refund if out of stock' },
+          { icon: Globe2, zh: 'PayPal 安全结账', en: 'Secure PayPal checkout' },
+        ].map(({ icon: Icon, zh, en }) => (
+          <span key={en} className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-white border border-[#8C7E6A]/30 text-[#2D2D2A]/80 shadow-xs">
+            <Icon className="w-3.5 h-3.5 text-[#D75437]" />{t(lang, zh, en)}
+          </span>
+        ))}
       </div>
 
       {/* 服务承诺 */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
-          { icon: ShieldCheck, title: 'UNIO 品控', desc: '样品实测、成分核查后才上架，不合格不上架' },
-          { icon: Truck, title: '满 $49 包邮', desc: '未满运费 $12 · 国际小包 7–12 天 · 全程单号可查' },
-          { icon: Globe2, title: 'PayPal 美元结账', desc: '海外买家保护，付款即确认订单' },
+          { icon: ShieldCheck, title: t(lang,'UNIO 品控','UNIO Quality Control'), desc: t(lang,'样品实测、成分核查后才上架，不合格不上架','Sample-tested and ingredient-checked before listing') },
+          { icon: Truck, title: t(lang,'满 $49 包邮','Free shipping over $49'), desc: t(lang,'未满运费 $12 · 国际小包 7–12 天 · 全程单号可查','Otherwise $12 · 7–12 business days · fully tracked') },
+          { icon: Globe2, title: t(lang,'PayPal 美元结账','PayPal checkout in USD'), desc: t(lang,'海外买家保护，付款即确认订单','Buyer protection, order confirmed on payment') },
         ].map(({ icon: Icon, title, desc }) => (
-          <div key={title} className="bg-white rounded-2xl border border-[#8C7E6A]/20 p-4 flex gap-3 shadow-xs">
+          <div key={title} className="bg-white rounded-2xl border border-[#8C7E6A]/20 p-4 flex gap-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all">
             <Icon className="w-5 h-5 text-[#D75437] shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-sm text-[#2D2D2A]">{title}</p>
@@ -67,9 +94,9 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {picks.map((x, i) => (
-            <div key={x.code} onClick={() => onSelectProduct?.(x)} className="bg-white rounded-2xl border border-[#8C7E6A]/20 p-3 space-y-2 cursor-pointer hover:shadow-lg hover:border-[#8C7E6A] transition-all">
+            <div key={x.code} onClick={() => onSelectProduct?.(x)} className="group bg-white rounded-2xl border border-[#8C7E6A]/20 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:border-[#8C7E6A] hover:-translate-y-1 transition-all duration-300">
               <div className="relative aspect-square rounded-xl overflow-hidden bg-[#F5F1E8]">
-                <img loading="lazy" src={x.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={x.cn} className="w-full h-full object-cover" />
+                <img loading="lazy" src={x.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={x.cn} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                 <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#1A2E1A]/85 text-[#E8E2D5] font-mono">NO.{i + 1}</span>
               </div>
               <div className="flex justify-between text-[10px] font-mono text-[#8C7E6A]"><span>{x.code}</span><span>详情 →</span></div>
@@ -89,7 +116,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
         {CURATED_PRODUCTS.map((p) => (
           <div
             key={p.code}
-            className="bg-white rounded-3xl border border-[#2D2D2A]/10 hover:border-[#8C7E6A] hover:shadow-xl transition-all p-5 flex flex-col justify-between"
+            className="bg-white rounded-3xl border border-[#2D2D2A]/10 hover:border-[#D4AF37] hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 p-5 flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -109,7 +136,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
                 className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-gradient-to-br from-[#2c2a26] to-[#16211b] flex flex-col items-center justify-center text-center px-6 cursor-pointer group"
                 title={t(lang, '查看详情', 'View details')}
               >
-                <img src="/home-hero-bg.webp" alt="" className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-55 transition-opacity" />
+                <img src="/home-hero-bg.webp" alt="" className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-700" />
                 <span className="relative"><UnioLogo size={44} /></span>
                 <p className="relative font-serif text-[#f6f2eb] text-lg font-bold mt-2">{lang === 'en' ? p.en : p.cn}</p>
                 <p className="relative text-[11px] text-[#d5cbb9] italic mt-1">{lang === 'en' ? p.cn : p.en}</p>
@@ -241,12 +268,19 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
         <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6" onClick={() => setDetail(null)}>
           <div className="bg-[#F9F7F2] w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
             <div className="relative h-60 sm:h-80">
-              <img src={["/home-hero-bg.webp","/product-placeholder.svg","/splash-clover.webp"][gallery]} alt={detail.en} className="absolute inset-0 w-full h-full object-cover" />
+              {["/home-hero-bg.webp","/product-placeholder.svg","/splash-clover.webp"].map((src,i)=>(<img key={src} src={src} alt={detail.en} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${gallery===i?"opacity-100 unio-kenburns":"opacity-0"}`} />))}
               <div className="absolute inset-0 bg-gradient-to-t from-[#2c2a26]/90 via-[#2c2a26]/30 to-transparent" />
               <button onClick={() => setDetail(null)} className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center hover:bg-white" aria-label="Close"><X className="w-4 h-4" /></button>
               <div className="absolute top-4 left-4 flex gap-2">
                 {[t(lang,'氛围','Scene'),t(lang,'产品','Product'),t(lang,'品牌','Brand')].map((g,i)=>(
                   <button key={g} onClick={()=>setGallery(i)} className={`text-[11px] px-3 py-1 rounded-full border ${gallery===i?'bg-white text-[#2c2a26] border-white':'bg-black/30 text-white border-white/40'}`}>{g}</button>
+                ))}
+              </div>
+              <div className="absolute bottom-24 right-4 flex gap-2">
+                {["/home-hero-bg.webp","/product-placeholder.svg","/splash-clover.webp"].map((src,i)=>(
+                  <button key={src} onClick={()=>setGallery(i)} aria-label={`view ${i+1}`} className={`w-12 h-9 rounded-lg overflow-hidden border-2 transition-all ${gallery===i?'border-[#D4AF37] scale-105':'border-white/50 opacity-70 hover:opacity-100'}`}>
+                    <img src={src} alt="" className="w-full h-full object-cover" />
+                  </button>
                 ))}
               </div>
               <div className="absolute bottom-5 left-6 right-6 flex items-end gap-4">

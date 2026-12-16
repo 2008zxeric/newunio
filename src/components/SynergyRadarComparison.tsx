@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { Sparkles, Layers, SlidersHorizontal, Activity, Zap, Info } from 'lucide-react';
 import { ProductItem } from '../types';
+import { useLang, t } from '../lib/useLang';
 
 interface SynergyRadarComparisonProps {
   primaryProduct: ProductItem;
@@ -64,25 +65,25 @@ function computeProductRadarScores(product: ProductItem) {
 
   return {
     volatility: [
-      { subject: '前调 (高挥发)', primary: top, secondary: 0 },
-      { subject: '中调 (中挥发)', primary: middle, secondary: 0 },
-      { subject: '后调 (定香基底)', primary: base, secondary: 0 },
-      { subject: '空气扩散力', primary: diffusion, secondary: 0 },
-      { subject: '留香持久度', primary: tenacity, secondary: 0 },
+      { subject: '前调 (高挥发)', subjectEn: 'Top Note (Volatile)', primary: top, secondary: 0 },
+      { subject: '中调 (中挥发)', subjectEn: 'Middle Note (Medium)', primary: middle, secondary: 0 },
+      { subject: '后调 (定香基底)', subjectEn: 'Base Note (Fixative)', primary: base, secondary: 0 },
+      { subject: '空气扩散力', subjectEn: 'Diffusion', primary: diffusion, secondary: 0 },
+      { subject: '留香持久度', subjectEn: 'Tenacity', primary: tenacity, secondary: 0 },
     ],
     aroma: [
-      { subject: '木质调 (Woody)', primary: woody, secondary: 0 },
-      { subject: '花香调 (Floral)', primary: floral, secondary: 0 },
-      { subject: '柑橘调 (Citrus)', primary: citrus, secondary: 0 },
-      { subject: '树脂调 (Resinous)', primary: resinous, secondary: 0 },
-      { subject: '草本调 (Herbal)', primary: herbal, secondary: 0 },
+      { subject: '木质调', subjectEn: 'Woody', primary: woody, secondary: 0 },
+      { subject: '花香调', subjectEn: 'Floral', primary: floral, secondary: 0 },
+      { subject: '柑橘调', subjectEn: 'Citrus', primary: citrus, secondary: 0 },
+      { subject: '树脂调', subjectEn: 'Resinous', primary: resinous, secondary: 0 },
+      { subject: '草本调', subjectEn: 'Herbal', primary: herbal, secondary: 0 },
     ],
     efficacy: [
-      { subject: '睡眠与神经安神', primary: sleepCalm, secondary: 0 },
-      { subject: '情绪释放与舒缓', primary: emotionalBalance, secondary: 0 },
-      { subject: '肌底修护与屏障', primary: skinRepair, secondary: 0 },
-      { subject: '呼吸道舒爽通透', primary: respiratory, secondary: 0 },
-      { subject: '专注力与清醒度', primary: focusClarity, secondary: 0 },
+      { subject: '睡眠与神经安神', subjectEn: 'Sleep & Calm', primary: sleepCalm, secondary: 0 },
+      { subject: '情绪释放与舒缓', subjectEn: 'Emotional Soothing', primary: emotionalBalance, secondary: 0 },
+      { subject: '肌底修护与屏障', subjectEn: 'Skin Barrier Repair', primary: skinRepair, secondary: 0 },
+      { subject: '呼吸道舒爽通透', subjectEn: 'Easy Breathing', primary: respiratory, secondary: 0 },
+      { subject: '专注力与清醒度', subjectEn: 'Focus & Clarity', primary: focusClarity, secondary: 0 },
     ]
   };
 }
@@ -93,6 +94,9 @@ export const SynergyRadarComparison: React.FC<SynergyRadarComparisonProps> = ({
   availableSecondaryProducts = [],
   onSelectSecondaryProduct,
 }) => {
+  const lang = useLang();
+  const L = (zh: string, en: string) => t(lang, zh, en);
+  const pname = (x: ProductItem) => (lang === 'en' ? (x.en || x.cn) : lang === 'zh' ? x.cn : `${x.cn} ${x.en || ''}`.trim());
   const [activeDimension, setActiveDimension] = useState<ViewDimension>('volatility');
 
   // Compute scores for primary & secondary
@@ -105,22 +109,22 @@ export const SynergyRadarComparison: React.FC<SynergyRadarComparisonProps> = ({
     const listS = secondaryScores[activeDimension];
 
     return listP.map((item, idx) => ({
-      subject: item.subject,
+      subject: t(lang, item.subject, item.subjectEn),
       [primaryProduct.cn]: item.primary,
       [secondaryProduct.cn]: listS[idx]?.primary || 0,
     }));
-  }, [primaryScores, secondaryScores, activeDimension, primaryProduct, secondaryProduct]);
+  }, [primaryScores, secondaryScores, activeDimension, primaryProduct, secondaryProduct, lang]);
 
   // Derive synergy compliment narrative
   const synergyNarrative = useMemo(() => {
     if (activeDimension === 'volatility') {
-      return `【挥发度金字塔互补】: ${primaryProduct.cn} 与 ${secondaryProduct.cn} 的前、中、后调挥发速率呈阶梯式穿插。单用易挥发或沉闷，二者结合能构建出长达 8-12 小时的三段式气味演变与稳定留香。`;
+      return L(`【挥发度金字塔互补】: ${primaryProduct.cn} 与 ${secondaryProduct.cn} 的前、中、后调挥发速率呈阶梯式穿插。单用易挥发或沉闷，二者结合能构建出长达 8-12 小时的三段式气味演变与稳定留香。`, `[Volatility Pyramid, Complemented]: ${primaryProduct.en || primaryProduct.cn} and ${secondaryProduct.en || secondaryProduct.cn} interleave across top, middle, and base evaporation rates. Either alone can feel fleeting or heavy; together they build an 8–12 hour, three-stage scent evolution with stable tenacity.`);
     } else if (activeDimension === 'aroma') {
-      return `【香调层级重叠与丰满】: ${primaryProduct.cn} 的气味基调与 ${secondaryProduct.cn} 形成天然轮廓重组，补充了单一精油香气的单薄感，带来如高级沙龙香水般的丰富层次感。`;
+      return L(`【香调层级重叠与丰满】: ${primaryProduct.cn} 的气味基调与 ${secondaryProduct.cn} 形成天然轮廓重组，补充了单一精油香气的单薄感，带来如高级沙龙香水般的丰富层次感。`, `[Layered, Fuller Aroma]: The base character of ${primaryProduct.en || primaryProduct.cn} naturally reshapes itself around ${secondaryProduct.en || secondaryProduct.cn}, filling out the thinness of a single oil with the rich layering of a fine salon fragrance.`);
     } else {
-      return `【芳疗功效双重增效】: 协同分子在受体结合点产生相辅相成的增效作用，显著提升疗愈靶点的生理响应度，同时分散单一活性成分的皮肤刺激风险。`;
+      return L(`【芳疗功效双重增效】: 协同分子在受体结合点产生相辅相成的增效作用，显著提升疗愈靶点的生理响应度，同时分散单一活性成分的皮肤刺激风险。`, `[Dual Aromatherapy Synergy]: Synergistic molecules reinforce each other at receptor binding sites, markedly boosting the physiological response at therapeutic targets while spreading the skin-irritation risk of any single active compound.`);
     }
-  }, [activeDimension, primaryProduct, secondaryProduct]);
+  }, [activeDimension, primaryProduct, secondaryProduct, lang]);
 
   return (
     <div className="p-4 sm:p-5 rounded-2xl bg-[#152319] border border-[#8C7E6A]/30 space-y-4 shadow-lg text-[#E8DAC8]">
@@ -132,18 +136,18 @@ export const SynergyRadarComparison: React.FC<SynergyRadarComparisonProps> = ({
               <Activity className="w-4 h-4" />
             </span>
             <h5 className="font-serif font-bold text-sm text-[#E8DAC8]">
-              成分协同可视化对比雷达图 (Synergy Spectrum Radar)
+              {L('成分协同可视化对比雷达图', 'Synergy Spectrum Radar')}
             </h5>
           </div>
           <p className="text-[11px] text-[#E8DAC8]/70 font-sans">
-            对比【{primaryProduct.cn}】与【{secondaryProduct.cn}】在三大维度的多维重叠与互补增效
+            {L(`对比【${primaryProduct.cn}】与【${secondaryProduct.cn}】在三大维度的多维重叠与互补增效`, `Comparing ${primaryProduct.en || primaryProduct.cn} and ${secondaryProduct.en || secondaryProduct.cn} across three dimensions — overlap and complementary synergy`)}
           </p>
         </div>
 
         {/* Secondary product switcher if available */}
         {availableSecondaryProducts.length > 1 && onSelectSecondaryProduct && (
           <div className="flex items-center gap-2">
-            <span className="text-[10px] text-[#C5B49A] font-serif shrink-0">对比精油:</span>
+            <span className="text-[10px] text-[#C5B49A] font-serif shrink-0">{L('对比精油:', 'Compare with:')}</span>
             <select
               value={secondaryProduct.code}
               onChange={(e) => {
@@ -154,7 +158,7 @@ export const SynergyRadarComparison: React.FC<SynergyRadarComparisonProps> = ({
             >
               {availableSecondaryProducts.map((p) => (
                 <option key={p.code} value={p.code} className="bg-[#1C2E20] text-[#E8DAC8]">
-                  {p.cn} ({p.code})
+                  {pname(p)} ({p.code})
                 </option>
               ))}
             </select>
@@ -172,7 +176,7 @@ export const SynergyRadarComparison: React.FC<SynergyRadarComparisonProps> = ({
               : 'text-[#E8DAC8]/70 hover:text-[#E8DAC8] hover:bg-white/5'
           }`}
         >
-          1. 挥发度与留香阶梯
+          {L('1. 挥发度与留香阶梯', '1. Volatility & Tenacity')}
         </button>
         <button
           onClick={() => setActiveDimension('aroma')}
@@ -182,7 +186,7 @@ export const SynergyRadarComparison: React.FC<SynergyRadarComparisonProps> = ({
               : 'text-[#E8DAC8]/70 hover:text-[#E8DAC8] hover:bg-white/5'
           }`}
         >
-          2. 香调属性分布
+          {L('2. 香调属性分布', '2. Aroma Profile')}
         </button>
         <button
           onClick={() => setActiveDimension('efficacy')}
@@ -192,7 +196,7 @@ export const SynergyRadarComparison: React.FC<SynergyRadarComparisonProps> = ({
               : 'text-[#E8DAC8]/70 hover:text-[#E8DAC8] hover:bg-white/5'
           }`}
         >
-          3. 芳疗疗愈效益
+          {L('3. 芳疗疗愈效益', '3. Aromatherapy Benefits')}
         </button>
       </div>
 
@@ -229,14 +233,14 @@ export const SynergyRadarComparison: React.FC<SynergyRadarComparisonProps> = ({
               }}
             />
             <Radar
-              name={`主产品: ${primaryProduct.cn}`}
+              name={L(`主产品: ${primaryProduct.cn}`, `Primary: ${primaryProduct.en || primaryProduct.cn}`)}
               dataKey={primaryProduct.cn}
               stroke="#F59E0B"
               fill="#F59E0B"
               fillOpacity={0.4}
             />
             <Radar
-              name={`协同搭档: ${secondaryProduct.cn}`}
+              name={L(`协同搭档: ${secondaryProduct.cn}`, `Synergy Partner: ${secondaryProduct.en || secondaryProduct.cn}`)}
               dataKey={secondaryProduct.cn}
               stroke="#34D399"
               fill="#34D399"

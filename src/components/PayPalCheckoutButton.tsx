@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLang, t } from '../lib/useLang';
 
 /**
  * PayPal 美元结账按钮（海外用户）
@@ -55,6 +56,7 @@ function loadPayPalSdk(clientId: string): Promise<any> {
 }
 
 export function PayPalCheckoutButton({ totalCny, totalUsd, description, onSuccess, onError }: PayPalCheckoutButtonProps) {
+  const lang = useLang();
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const goodsUsd = totalUsd != null ? Math.round(totalUsd*100)/100 : cnyToUsd(totalCny);
@@ -143,16 +145,16 @@ export function PayPalCheckoutButton({ totalCny, totalUsd, description, onSucces
   return (
     <div>
       {status === 'loading' && (
-        <p className="text-center text-xs text-slate-400 py-3">正在加载 PayPal…</p>
+        <p className="text-center text-xs text-slate-400 py-3">{t(lang, '正在加载 PayPal…', 'Loading PayPal…')}</p>
       )}
       {status === 'error' && (
-        <p className="text-center text-xs text-red-500 py-3">PayPal 加载失败，请刷新页面重试</p>
+        <p className="text-center text-xs text-red-500 py-3">{t(lang, 'PayPal 加载失败，请刷新页面重试', 'PayPal failed to load — please refresh and try again')}</p>
       )}
       <div ref={containerRef} className="min-h-[45px]" />
       <p className="text-center text-[11px] text-slate-400 mt-1">
-        商品 ${goodsUsd.toFixed(2)} + 运费 {shippingUsd === 0 ? '包邮' : `$${shippingUsd.toFixed(2)}`}
+        {t(lang, '商品', 'Items')} ${goodsUsd.toFixed(2)} + {t(lang, '运费', 'Shipping')} {shippingUsd === 0 ? t(lang, '包邮', 'Free') : `$${shippingUsd.toFixed(2)}`}
         {' '}= <span className="font-semibold text-[#2D2D2A]">${amountUsd.toFixed(2)} USD</span>
-        （满 ${FREE_SHIPPING_THRESHOLD_USD} 包邮 · 按 ¥{CNY_PER_USD}/$ 折算）
+        {t(lang, `（满 $${FREE_SHIPPING_THRESHOLD_USD} 包邮）`, `(Free shipping over $${FREE_SHIPPING_THRESHOLD_USD})`)}
       </p>
     </div>
   );
