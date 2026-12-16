@@ -31,3 +31,8 @@ export function formatPrice(priceStr: string, cur: Currency): string {
   const usd = parseFloat(m[1]) / CNY_PER_USD;
   return `$${usd.toFixed(2)}${m[2] || ''}`;
 }
+
+/** 把人民币金额数值按货币模式显示（购物车合计等） */
+export function formatAmount(cny: number, cur: Currency): string {
+  return cur === 'CNY' ? `¥${cny.toFixed(2)}` : `$${(cny / CNY_PER_USD).toFixed(2)}`;
+}

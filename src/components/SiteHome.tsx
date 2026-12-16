@@ -32,6 +32,7 @@ import {
   CURRENT_YEAR 
 } from '../utils/brandConstants';
 import { getPrimaryUsage } from '../utils/productUsage';
+import { useCurrency, formatPrice } from '../lib/useCurrency';
 
 interface SiteHomeProps {
   onSelectProduct: (product: ProductItem) => void;
@@ -39,6 +40,7 @@ interface SiteHomeProps {
 }
 
 export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateTab }) => {
+  const currency = useCurrency();
   // Featured top products for home display
   const [featuredProducts, setFeaturedProducts] = useState<ProductItem[]>([]);
   const { addToCart } = useCart();
@@ -220,7 +222,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 <div>
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-[9px] sm:text-[10px] text-[#8C7E6A] font-mono uppercase truncate max-w-[70%]">{product.subgroup} · {product.origin}</span>
-                    <span className="text-[9px] sm:text-[10px] text-[#2D2D2A]/60 font-mono">{product.prices[0]}</span>
+                    <span className="text-[9px] sm:text-[10px] text-[#2D2D2A]/60 font-mono">{formatPrice(product.prices[0], currency)}</span>
                   </div>
                   <h4 className="font-serif text-sm sm:text-lg text-[#2D2D2A] group-hover:text-[#8C7E6A] transition-colors font-semibold truncate">
                     {product.cn}

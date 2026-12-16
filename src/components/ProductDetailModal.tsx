@@ -20,6 +20,7 @@ import { getProductTypeSafetyNotice } from '../utils/productSafetyUtils';
 import { CompoundIngredientsSynergy } from './CompoundIngredientsSynergy';
 import { useLang, t } from '../lib/useLang';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
+import { useCurrency, formatPrice } from '../lib/useCurrency';
 
 interface ProductDetailModalProps {
   product: ProductItem | null;
@@ -43,6 +44,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const lang = useLang();
+  const currency = useCurrency();
   const [blendAddedToast, setBlendAddedToast] = useState<string | null>(null);
 
   // Synchronize initial product when prop changes
@@ -1033,7 +1035,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                               : 'bg-[#FAF8F5] border-[#8C7E6A]/20 hover:border-[#D75437]/60'
                           }`}
                         >
-                          {price}
+                          {formatPrice(price, currency)}
                         </button>
                       ))}
                     </div>
@@ -2201,7 +2203,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
         <div className="p-3 sm:p-4 border-t border-[#8C7E6A]/20 bg-[#EFEDE7] flex items-center gap-2 sm:gap-3">
           <div className="shrink-0">
             <p className="font-mono font-bold text-base sm:text-lg text-[#D75437] leading-none">
-              {product.prices[selectedPriceIdx] || product.prices[0]}
+              {formatPrice(product.prices[selectedPriceIdx] || product.prices[0], currency)}
             </p>
             <p className={`text-[9px] font-semibold mt-1 ${getSaleMode(product.code) === 'direct' ? 'text-emerald-700' : 'text-amber-700'}`}>
               {getStock(product.code) > 0 ? `现货 ${getStock(product.code)} 件 · 可直接下单` : '暂时无货 · 到货提醒'}

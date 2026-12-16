@@ -7,6 +7,7 @@ import { useWishlist } from '../hooks/useWishlist';
 import { Order, CartItem } from '../types';
 import { PayPalCheckoutButton } from './PayPalCheckoutButton';
 import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX, SHIPPING_POLICY } from '../data/commerce';
+import { useCurrency, formatPrice, formatAmount } from '../lib/useCurrency';
 
 interface CartDrawerProps {
   open: boolean;
@@ -24,6 +25,7 @@ interface CartDrawerProps {
  * 提交后询问是否从心愿单移除已下单产品；集成快捷咨询（线下店地址一键复制）
  */
 export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist, autoCheckout = false, checkoutItems = null }: CartDrawerProps) {
+  const currency = useCurrency();
   // 直提模式：传入 checkoutItems → 打开即进入确认提交页
   const [prevOpen, setPrevOpen] = useState(false);
   React.useEffect(() => {
@@ -214,7 +216,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                           <p className="text-[10px] font-mono text-[#8C7E6A]">{item.code}</p>
                           <p className="font-semibold text-[#2D2D2A] text-sm truncate">{item.cn}</p>
                           <p className="text-[11px] text-slate-400 truncate">{item.en}</p>
-                          <p className="text-[#D75437] font-bold text-sm mt-0.5">{item.price}
+                          <p className="text-[#D75437] font-bold text-sm mt-0.5">{formatPrice(item.price, currency)}
                             <span className={`ml-2 text-[9px] px-1.5 py-0.5 rounded-full font-semibold align-middle ${getSaleMode(item.code) === 'direct' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
                               {getStock(item.code) > 0 ? `现货 ${getStock(item.code)} 件` : '暂时无货'}
                             </span>
@@ -242,7 +244,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <div className="px-5 py-4 border-t border-[#d2c4ad]/25 bg-white/60 backdrop-blur-sm space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-500">合计</span>
-                      <span className="font-bold text-lg text-[#D75437]">¥{cartTotal.toFixed(2)}</span>
+                      <span className="font-bold text-lg text-[#D75437]">{formatAmount(cartTotal, currency)}</span>
                     </div>
                     <div className="flex gap-2">
                       <button
@@ -274,7 +276,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   )}
                   {directItems.length > 0 && (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-800 leading-relaxed">
-                    <span className="font-semibold">现货可下单（{directItems.reduce((n, i) => n + i.qty, 0)} 件 · ¥{directTotal.toFixed(2)}）</span>
+                    <span className="font-semibold">现货可下单（{directItems.reduce((n, i) => n + i.qty, 0)} 件 · {formatAmount(directTotal, currency)}）</span>
                     ：每款默认库存 1 件，可直接付款下单；发货前我们会再次确认，如缺货全额退款。
                   </div>
                   )}
@@ -342,13 +344,13 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   {inquiryItems.length > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-500">到货提醒（{inquiryItems.reduce((n, i) => n + i.qty, 0)} 件 · 不收款）</span>
-                    <span className="font-bold text-[#D75437]">¥{inquiryTotal.toFixed(2)}</span>
+                    <span className="font-bold text-[#D75437]">{formatAmount(inquiryTotal, currency)}</span>
                   </div>
                   )}
                   {directItems.length > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-500">现货合计（{directItems.reduce((n, i) => n + i.qty, 0)} 件 · 直接下单）</span>
-                    <span className="font-bold text-emerald-700">¥{directTotal.toFixed(2)}</span>
+                    <span className="font-bold text-emerald-700">{formatAmount(directTotal, currency)}</span>
                   </div>
                   )}
                   <div className="flex gap-2">
@@ -424,7 +426,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     ))}
                     <div className="flex justify-between text-sm pt-1.5 border-t border-[#d2c4ad]/15">
                       <span className="text-slate-500">合计</span>
-                      <span className="font-bold text-[#D75437]">¥{lastOrder.totalPrice.toFixed(2)}</span>
+                      <span className="font-bold text-[#D75437]">{formatAmount(lastOrder.totalPrice, currency)}</span>
                     </div>
                   </div>
 

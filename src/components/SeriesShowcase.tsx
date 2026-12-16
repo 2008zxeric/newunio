@@ -5,6 +5,7 @@ import { SeriesKey, ProductItem } from '../types';
 import { getPrimaryUsage } from '../utils/productUsage';
 import { Sparkles, ArrowRight, ShieldCheck, MapPin, ShoppingBag, CheckCircle2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useCurrency, formatPrice } from '../lib/useCurrency';
 
 interface SeriesShowcaseProps {
   onSelectProduct: (product: ProductItem) => void;
@@ -18,6 +19,7 @@ export const SeriesShowcase: React.FC<SeriesShowcaseProps> = ({
   const [selectedSeries, setSelectedSeries] = useState<SeriesKey>('yuan');
   const [allProducts, setAllProducts] = useState<ProductItem[]>([]);
   const { addToCart } = useCart();
+  const currency = useCurrency();
   const [addedCode, setAddedCode] = useState<string | null>(null);
 
   useEffect(() => {
@@ -170,7 +172,7 @@ export const SeriesShowcase: React.FC<SeriesShowcaseProps> = ({
 
               <div className="pt-3 mt-3 border-t border-[#2D2D2A]/10 flex items-center justify-between text-xs">
                 <span className="text-[#2D2D2A] font-mono font-medium">
-                  {product.prices[0]}
+                  {formatPrice(product.prices[0], currency)}
                 </span>
                 <button
                   onClick={(e) => {
