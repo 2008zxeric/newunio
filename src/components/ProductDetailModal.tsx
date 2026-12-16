@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../context/CartContext';
-import { getSaleMode } from '../data/commerce';
+import { getSaleMode, getStock } from '../data/commerce';
 import { ALL_PRODUCTS, PRODUCT_DIARY_MAP } from '../data/catalogData';
 import { FormulaSynergyPredictor } from './FormulaSynergyPredictor';
 import { ProductJsonLd } from './ProductJsonLd';
@@ -1067,13 +1067,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       }}
                       className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-semibold hover:shadow-lg hover:shadow-[#D75437]/25 transition-all"
                     >
-                      {getSaleMode(product.code) === 'direct' ? '立即购买 Buy Now' : '提交询单 Inquiry'}
+                      {getSaleMode(product.code) === 'direct' ? '立即购买 Buy Now' : '到货提醒 Notify Me'}
                     </button>
                   </div>
                   <p className="text-[11px] text-[#8C7E6A]">
-                    {getSaleMode(product.code) === 'direct'
-                      ? '现货产品：可直接付款 · 海外满 $49 包邮，未满运费 $12 · PayPal 美元结账'
-                      : '馆藏陈列：提交询单后我们先确认库存，再联系您确认并通知付款，确认前不会收款'}
+                    {getStock(product.code) > 0
+                      ? `现货 ${getStock(product.code)} 件，可直接下单付款 · 海外满 $49 包邮，未满运费 $12 · 超出库存部分可登记到货提醒`
+                      : '暂时无货：加入购物车登记到货提醒，补货后第一时间联系您'}
                   </p>
 
   
@@ -2191,7 +2191,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
               {product.prices[selectedPriceIdx] || product.prices[0]}
             </p>
             <p className={`text-[9px] font-semibold mt-1 ${getSaleMode(product.code) === 'direct' ? 'text-emerald-700' : 'text-amber-700'}`}>
-              {getSaleMode(product.code) === 'direct' ? '现货 · 可直接付款' : '馆藏陈列 · 确认库存后付款'}
+              {getStock(product.code) > 0 ? `现货 ${getStock(product.code)} 件 · 可直接下单` : '暂时无货 · 到货提醒'}
             </p>
           </div>
           <button
@@ -2234,7 +2234,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
             }}
             className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-bold hover:shadow-lg hover:shadow-[#D75437]/25 transition-all"
           >
-            {getSaleMode(product.code) === 'direct' ? '立即购买' : '提交询单'}
+            {getSaleMode(product.code) === 'direct' ? '立即购买' : '到货提醒'}
           </button>
         </div>
 

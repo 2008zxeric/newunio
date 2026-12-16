@@ -24,8 +24,8 @@ export function CuratedPavilion() {
         </h2>
         <p className="text-sm text-[#2D2D2A]/70 max-w-2xl mx-auto leading-relaxed">
           这里是 UNIO 为海外朋友策展的成熟成品：每一款都经过选品、试香与品控，
-          现货直付、国际配送。馆藏 225 款作品为陈列档案，下单后确认库存再付款；
-          严选展馆则是有货即发。
+          现货直付、国际配送。馆藏 225 款作品默认每款现货 1 件可直接下单，
+          超出库存可登记到货提醒；严选展馆为备货成品，有货即发。
         </p>
         <p className="text-xs text-[#8C7E6A] italic">
           Curated Oriental fragrance, quality-checked by UNIO since 2003. In stock, ships worldwide.
@@ -120,7 +120,7 @@ export function CuratedPavilion() {
 
       <p className="text-center text-[11px] text-[#8C7E6A] leading-relaxed">
         严选产品由 UNIO 策展选品并品控，与馆藏作品分开陈列、分开结算。<br />
-        馆藏作品为档案陈列，提交询单后我们确认库存再联系付款，不会直接收款。
+        馆藏作品默认每款现货 1 件；超出库存的部分登记到货提醒，补货后联系确认再付款。
       </p>
     </div>
   );

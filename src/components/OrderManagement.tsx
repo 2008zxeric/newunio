@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Package, Truck, CheckCircle2, XCircle, ClipboardList, Search, Download } from 'lucide-react';
+import { Package, Truck, CheckCircle2, XCircle, ClipboardList, Search, Download, BellRing } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { Order, OrderStatus } from '../types';
 
@@ -72,8 +72,41 @@ export function OrderManagement() {
     setTrackingInput((prev) => ({ ...prev, [order.id]: '' }));
   };
 
+  // 补货提醒：到货提醒名单（超出库存登记）+ 已付款售出待补货
+  const waitlistOrders = orders.filter((o) => o.note?.startsWith('到货提醒') && o.status === 'pending');
+  const soldOrders = orders.filter((o) => o.note?.includes('PayPal 已付款') && ['pending', 'paid', 'prepared'].includes(o.status));
+  const restockItems = new Map<string, { cn: string; code: string; qty: number; contacts: string[] }>();
+  waitlistOrders.forEach((o) =>
+    o.items.forEach((i) => {
+      const cur = restockItems.get(i.code) || { cn: i.cn, code: i.code, qty: 0, contacts: [] };
+      cur.qty += i.qty;
+      cur.contacts.push(o.wechatId);
+      restockItems.set(i.code, cur);
+    })
+  );
+
   return (
     <div className="space-y-4">
+      {(waitlistOrders.length > 0 || soldOrders.length > 0) && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2">
+          <p className="font-bold text-amber-800 flex items-center gap-2 text-sm">
+            <BellRing className="w-4 h-4" /> 补货提醒
+          </p>
+          {[...restockItems.values()].map((r) => (
+            <p key={r.code} className="text-xs text-amber-800 leading-relaxed">
+              <span className="font-semibold">{r.cn}（{r.code}）</span> 有 {r.qty} 件到货提醒等待补货
+              <span className="text-amber-600"> · 联系方式：{r.contacts.join('、')}</span>
+            </p>
+          ))}
+          {soldOrders.length > 0 && (
+            <p className="text-xs text-amber-800 leading-relaxed">
+              已付款售出待处理 {soldOrders.length} 单：
+              {soldOrders.map((o) => o.items.map((i) => `${i.cn}×${i.qty}`).join('、')).join('；')}
+              ——发货后记得补货，并把售罄产品库存改为 0。
+            </p>
+          )}
+        </div>
+      )}
       {/* 状态统计条 */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
         <button

@@ -9,7 +9,7 @@ import { Search, Filter, ShieldCheck, CheckCircle2, ArrowUpDown, Star, MessageSq
 import { BilingualHeader } from '../utils/i18n';
 import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../context/CartContext';
-import { getSaleMode } from '../data/commerce';
+import { getStock } from '../data/commerce';
 
 interface ProductCatalogProps {
   onSelectProduct: (product: ProductItem) => void;
@@ -378,8 +378,8 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
               <div className="pt-2 sm:pt-3 mt-2 sm:mt-3 border-t border-[#2D2D2A]/10 flex items-center justify-between gap-2 text-xs">
                 <span className="text-[#2c2a26] font-mono font-bold text-xs sm:text-sm shrink-0">
                   {product.prices[0]}
-                  <span className={`block text-[8px] font-sans font-semibold ${getSaleMode(product.code) === 'direct' ? 'text-emerald-700' : 'text-amber-700'}`}>
-                    {getSaleMode(product.code) === 'direct' ? '现货直付' : '馆藏陈列 · 确认库存'}
+                  <span className={`block text-[8px] font-sans font-semibold ${getStock(product.code) > 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                    {getStock(product.code) > 0 ? `现货 ${getStock(product.code)} 件 · 可直接下单` : '暂时无货 · 可登记到货提醒'}
                   </span>
                 </span>
                 <button

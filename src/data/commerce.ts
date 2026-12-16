@@ -1,38 +1,29 @@
 /**
- * 交易模式注册表（commerce）
+ * 交易与库存模型（commerce）—— Eric 2026-12-16 定版
  *
- * UNIO 官网两条交易线：
- * 1. 馆藏陈列（inquiry，默认）：225 款作品多数为陈列、无正式库存。
- *    用户提交询单 → 我们确认库存 → 联系确认 → 再通知付款。绝不直接收款。
- * 2. 现货直付（direct）：有真实库存的成熟成品（严选展馆 + 明确备货的 UNIO 产品）。
- *    可直接 PayPal 美元付款，满 $49 包邮、未满运费 $12。
+ * 1. 所有产品默认库存 1 件，可直接下单付款（PayPal 美元 / 微信确认）。
+ * 2. 超出库存的数量不收款：用户留下 WhatsApp / 微信 / 邮箱，
+ *    到货后提醒（waitlist 订单进入后台「补货提醒」）。
+ * 3. 后台订单管理顶部汇总：到货提醒名单 + 已售出待补货产品，提醒及时补货。
  *
- * 把某款产品改为现货直付：把它的 code 加进 DIRECT_PURCHASE_CODES 即可，
- * 卡片、详情页、购物车结算会自动切换为直付模式。
+ * 库存调整：某款卖完或备货更多时，在 STOCK_OVERRIDES 里改数字即可
+ * （0 = 售罄只接受到货提醒；>1 = 现货多件）。
+ * 注意：库存是前台展示口径，真实扣减靠后台订单核对——
+ * 售出后请及时把该款改成 0，避免超卖；缺货订单承诺全额退款。
  */
 
-export type SaleMode = 'direct' | 'inquiry';
+export const DEFAULT_STOCK = 1;
 
-/** 现货直付产品 code 清单（有真实库存才可加入） */
-export const DIRECT_PURCHASE_CODES: string[] = [
-  // 例：'Y-M-054', // 真薰衣草油（高地）——备货确认后取消注释
-];
-
-export function getSaleMode(code: string): SaleMode {
-  if (DIRECT_PURCHASE_CODES.includes(code)) return 'direct';
-  if (CURATED_PRODUCTS.some((p) => p.code === code && p.status === 'live')) return 'direct';
-  return 'inquiry';
-}
-
-export const SALE_MODE_LABEL: Record<SaleMode, string> = {
-  direct: '现货 · 可直接付款',
-  inquiry: '馆藏陈列 · 确认库存后付款',
+/** 库存覆盖表：code → 库存件数（未列出的默认 1） */
+export const STOCK_OVERRIDES: Record<string, number> = {
+  // 例：'Y-M-054': 5,   // 真薰衣草油备货 5 件
+  // 例：'Y-B-001': 0,   // 售罄
 };
 
 /**
  * 严选展馆（Curated Pavilion）：面向欧美市场的成熟成品线。
- * UNIO 以策展人身份选品、品控、讲产地；与馆藏陈列严格分开。
- * status: 'live' 可售（现货直付） / 'coming-soon' 筹备中（不可购买）
+ * UNIO 以策展人身份选品、品控、讲产地；与馆藏陈列分开展示。
+ * status: 'live' 可售 / 'coming-soon' 筹备中（库存 0，只接受到货提醒）
  */
 export interface CuratedProduct {
   code: string;
@@ -40,12 +31,12 @@ export interface CuratedProduct {
   en: string;
   descCn: string;
   descEn: string;
-  /** 人民币标价（购物车与折算基准） */
   priceCny: string;
-  /** 美元展示价 */
   priceUsd: number;
   origin: string;
   status: 'live' | 'coming-soon';
+  /** 现货件数（live 时生效） */
+  stock?: number;
   image?: string;
 }
 
@@ -61,5 +52,21 @@ export const CURATED_PRODUCTS: CuratedProduct[] = [
     priceUsd: 29.99,
     origin: '福建 · 永春',
     status: 'coming-soon',
+    stock: 0,
   },
 ];
+
+export function getStock(code: string): number {
+  if (code in STOCK_OVERRIDES) return STOCK_OVERRIDES[code];
+  const curated = CURATED_PRODUCTS.find((p) => p.code === code);
+  if (curated) return curated.status === 'live' ? curated.stock ?? DEFAULT_STOCK : 0;
+  return DEFAULT_STOCK;
+}
+
+/** 兼容旧调用：有库存即可直接付款 */
+export type SaleMode = 'direct' | 'inquiry';
+export function getSaleMode(code: string): SaleMode {
+  return getStock(code) > 0 ? 'direct' : 'inquiry';
+}
+
+export const WAITLIST_NOTE_PREFIX = '到货提醒';
