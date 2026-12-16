@@ -883,7 +883,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="mt-3 rounded-2xl bg-[#F5EFEA] border border-[#B08968]/25 p-3.5 text-xs leading-relaxed text-[#3A2B1D] space-y-1.5">
                         <p className="font-serif font-bold">English Summary</p>
                         <p>{product.en} · Origin: {product.origin}{product.latinName ? ` · ${product.latinName}` : ''}</p>
-                        <p>Price: {product.prices[0]} (≈ ${(parseFloat(String(product.prices[0]).replace(/[^0-9.]/g, '')) / 7.2).toFixed(2)} USD) · {getStock(product.code) > 0 ? 'In stock, ready to ship' : 'Waitlist open'} · Free shipping over $49</p>
+                        <p>Price: {product.prices[0]} (≈ $${Math.max(1, Math.round(parseFloat(String(product.prices[0]).replace(/[^0-9.]/g, '')) / 7.2))} USD) · {getStock(product.code) > 0 ? 'In stock, ready to ship' : 'Waitlist open'} · Free shipping over $49</p>
                         <p>COA/MSDS batch-verified. Ships from China in 7–12 business days, PayPal secure checkout.</p>
                         {PRODUCT_EN_NOTES[product.code] && <p>{PRODUCT_EN_NOTES[product.code]}</p>}
                         <p className="text-[#8C7E6A]">Detailed notes below are in Chinese; full English notes are being added. Questions: 2026unio@gmail.com</p>

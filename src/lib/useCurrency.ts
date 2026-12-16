@@ -28,11 +28,15 @@ export function formatPrice(priceStr: string, cur: Currency): string {
   if (cur === 'CNY') return priceStr;
   const m = String(priceStr).match(/¥\s*([0-9.]+)\s*(\/.*)?/);
   if (!m) return priceStr;
-  const usd = parseFloat(m[1]) / CNY_PER_USD;
-  return `$${usd.toFixed(2)}${m[2] || ''}`;
+  return `$${usdInt(parseFloat(m[1]))}${m[2] || ''}`;
 }
 
 /** 把人民币金额数值按货币模式显示（购物车合计等） */
 export function formatAmount(cny: number, cur: Currency): string {
-  return cur === 'CNY' ? `¥${cny.toFixed(2)}` : `$${(cny / CNY_PER_USD).toFixed(2)}`;
+  return cur === 'CNY' ? `¥${Math.round(cny)}` : `$${usdInt(cny)}`;
+}
+
+/** 美元整数定价：¥7.2/$ 折算后四舍五入到整数美元（与 PayPal 实收一致） */
+export function usdInt(cny: number): number {
+  return Math.max(1, Math.round(cny / CNY_PER_USD));
 }

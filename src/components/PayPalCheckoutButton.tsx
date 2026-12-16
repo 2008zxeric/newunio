@@ -15,7 +15,7 @@ export const FREE_SHIPPING_THRESHOLD_USD = 49;
 export const SHIPPING_FEE_USD = 12;
 
 export function cnyToUsd(cny: number): number {
-  return Math.max(0.01, Math.round((cny / CNY_PER_USD) * 100) / 100);
+  return Math.max(1, Math.round(cny / CNY_PER_USD)); // 整数美元定价，与页面显示一致
 }
 
 interface PayPalCheckoutButtonProps {
