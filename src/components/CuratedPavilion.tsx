@@ -21,18 +21,17 @@ export function CuratedPavilion() {
       {/* 头部 */}
       <div className="text-center space-y-3">
         <p className="text-[11px] tracking-[0.35em] text-[#8C7E6A] font-mono uppercase">
-          UNIO Curated Pavilion
+          The UNIO Collection · Curated Line
         </p>
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#2D2D2A]">
-          东方严选展馆
+          UNIO 严选馆藏
         </h2>
         <p className="text-sm text-[#2D2D2A]/70 max-w-2xl mx-auto leading-relaxed">
-          这里是 UNIO 为海外朋友策展的成熟成品：每一款都经过选品、试香与品控，
-          现货直付、国际配送。馆藏 225 款作品默认每款现货 1 件可直接下单，
-          超出库存可登记到货提醒；严选展馆为备货成品，有货即发。
+          严选馆藏是 UNIO 馆藏的东方生活线：与 225 款精油作品同一品牌、同一品控标准，
+          每一款都经过选品、试香与验货后才进入馆藏。现货直付、国际配送，有货即发。
         </p>
         <p className="text-xs text-[#8C7E6A] italic">
-          Curated Oriental fragrance, quality-checked by UNIO since 2003. In stock, ships worldwide.
+          One brand, one collection — Oriental fragrance for daily rituals, curated and quality-checked by UNIO since 2003.
         </p>
       </div>
 
@@ -129,12 +128,13 @@ export function CuratedPavilion() {
           </div>
         ))}
 
-        {/* 筹备中占位 */}
+        {/* 东方生活四境：严选馆藏的场景结构 */}
         <div className="rounded-3xl border border-dashed border-[#8C7E6A]/40 p-5 flex flex-col items-center justify-center text-center min-h-[280px]">
-          <p className="font-serif text-[#8C7E6A] font-bold">更多东方成品筹备中</p>
+          <p className="font-serif text-[#8C7E6A] font-bold">东方生活四境 · 陆续入藏</p>
           <p className="text-xs text-[#2D2D2A]/55 mt-2 leading-relaxed">
-            车载香膏 · 家居香氛 · 香囊<br />
-            每一款先过 UNIO 品控，再与你见面
+            焚香 Incense · 扩香 Diffusion<br />
+            身体 Body · 空间 Space<br />
+            每一款先过 UNIO 品控，再进入馆藏
           </p>
         </div>
       </div>
