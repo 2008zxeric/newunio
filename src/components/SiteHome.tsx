@@ -15,8 +15,11 @@ import {
   Flame, 
   Award,
   ChevronRight,
-  Printer
+  Printer,
+  ShoppingBag,
+  CheckCircle2
 } from 'lucide-react';
+import { useCart } from '../context/CartContext';
 import { SERIES_META } from '../data/catalogData';
 import { fetchProductsFromSupabase } from '../data/siteDataService';
 import { ProductItem } from '../types';
@@ -38,6 +41,8 @@ interface SiteHomeProps {
 export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateTab }) => {
   // Featured top products for home display
   const [featuredProducts, setFeaturedProducts] = useState<ProductItem[]>([]);
+  const { addToCart } = useCart();
+  const [addedCode, setAddedCode] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -159,11 +164,11 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
             </button>
 
             <button
-              onClick={() => onNavigateTab('atlas')}
-              className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-white/50 backdrop-blur-md border border-[#8C7E6A]/40 text-[#2D2D2A] hover:bg-white/90 font-sans text-xs tracking-widest transition-all flex items-center justify-center gap-2"
+              onClick={() => onNavigateTab('pavilion')}
+              className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#D75437] text-white font-sans text-xs tracking-widest font-semibold hover:bg-[#c4452a] transition-all flex items-center justify-center gap-2 shadow-xl hover:scale-105"
             >
-              <Globe className="w-4 h-4 text-[#8C7E6A]" />
-              <span>寻香图谱 <span className="font-mono text-[10px] text-[#8C7E6A] ml-0.5">/ Scent Atlas</span></span>
+              <ShoppingBag className="w-4 h-4" />
+              <span>严选展馆 · 现货直付 <span className="font-mono text-[10px] opacity-80 ml-0.5">/ Shop</span></span>
             </button>
           </motion.div>
 
@@ -511,9 +516,22 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 </div>
               </div>
 
-              <div className="pt-2 sm:pt-4 mt-2 border-t border-[#2D2D2A]/10 flex items-center justify-between text-[10px] sm:text-xs font-mono text-[#8C7E6A]">
-                <span>COA 归档</span>
-                <span className="group-hover:translate-x-1 transition-transform">详情 →</span>
+              <div className="pt-2 sm:pt-4 mt-2 border-t border-[#2D2D2A]/10 flex items-center justify-between gap-2">
+                <span className="text-[10px] sm:text-xs font-mono text-[#8C7E6A]">COA 归档</span>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[0], qty: 1, image: product.image });
+                    setAddedCode(product.code);
+                    setTimeout(() => setAddedCode((c) => (c === product.code ? null : c)), 1600);
+                  }}
+                  className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-semibold transition-all shrink-0 ${
+                    addedCode === product.code ? 'bg-emerald-600 text-white' : 'bg-[#D75437] text-white hover:bg-[#c4452a]'
+                  }`}
+                  title="加入购物车 Add to Cart"
+                >
+                  {addedCode === product.code ? <><CheckCircle2 className="w-3.5 h-3.5" /> 已加入</> : <><ShoppingBag className="w-3.5 h-3.5" /> 加入购物车</>}
+                </button>
               </div>
             </div>
           ))}

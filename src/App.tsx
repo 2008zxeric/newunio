@@ -20,7 +20,7 @@ import { CartDrawer } from './components/CartDrawer';
 import { CuratedPavilion } from './components/CuratedPavilion';
 import { useCart } from './context/CartContext';
 import { useWishlist } from './hooks/useWishlist';
-import { ShieldCheck, ArrowUp } from 'lucide-react';
+import { ShieldCheck, ArrowUp, ShoppingBag, X } from 'lucide-react';
 import { FOUNDING_YEAR, YEAR_RANGE_TEXT } from './utils/brandConstants';
 
 // 前台 Tab ↔ Hash 路由映射（刷新/前进后退保持当前页的常规方案）
@@ -150,7 +150,19 @@ export default function App() {
   const [showSplash, setShowSplash] = useState<boolean>(true);
   const [cartOpen, setCartOpen] = useState<boolean>(false);
   const [directCheckoutItems, setDirectCheckoutItems] = useState<any[] | null>(null);
-  const { cart } = useCart();
+  const { cart, cartTotal } = useCart();
+  const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
+  const [cartToast, setCartToast] = useState(false);
+  const prevCartCount = React.useRef(cartCount);
+  useEffect(() => {
+    if (cartCount > prevCartCount.current) {
+      setCartToast(true);
+      const t = setTimeout(() => setCartToast(false), 4500);
+      prevCartCount.current = cartCount;
+      return () => clearTimeout(t);
+    }
+    prevCartCount.current = cartCount;
+  }, [cartCount]);
   const { wishlistCodes, removeWishlistItems } = useWishlist();
   const [isMobile, setIsMobile] = useState<boolean>(false);
 
@@ -196,7 +208,7 @@ export default function App() {
         toggleSoundscape={() => setSoundscapePlaying((prev) => !prev)}
         onSelectProduct={(p) => setSelectedProduct(p)}
         isMobile={isMobile}
-        cartCount={cart.reduce((s, i) => s + i.qty, 0)}
+        cartCount={cartCount}
         onOpenCart={() => setCartOpen(true)}
       />
 
@@ -429,6 +441,40 @@ export default function App() {
         onSelectProduct={(p) => setSelectedProduct(p)}
         onOpenCart={() => setCartOpen(true)}
       />
+
+      {/* 悬浮购物车入口：有商品时常驻右下角，随时可结算 */}
+      {cartCount > 0 && !cartOpen && (
+        <button
+          onClick={() => setCartOpen(true)}
+          className="fixed z-[110] right-4 bottom-24 lg:bottom-8 flex items-center gap-2 pl-4 pr-5 py-3.5 rounded-full bg-[#D75437] text-white shadow-2xl shadow-[#D75437]/40 hover:bg-[#c4452a] active:scale-95 transition-all no-print"
+          aria-label="打开购物车结算"
+        >
+          <span className="relative">
+            <ShoppingBag className="w-5 h-5" />
+            <span className="absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#D75437] text-[10px] font-bold flex items-center justify-center">
+              {cartCount > 99 ? '99+' : cartCount}
+            </span>
+          </span>
+          <span className="text-sm font-bold">购物车 · ¥{cartTotal.toFixed(0)}</span>
+          <span className="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-full">去结算</span>
+        </button>
+      )}
+
+      {/* 加购成功提示 */}
+      {cartToast && !cartOpen && (
+        <div className="fixed z-[115] left-1/2 -translate-x-1/2 bottom-40 lg:bottom-24 flex items-center gap-3 pl-4 pr-2 py-2.5 rounded-full bg-[#2c2a26] text-[#f6f2eb] shadow-2xl no-print">
+          <span className="text-sm">已加入购物车（共 {cartCount} 件）</span>
+          <button
+            onClick={() => { setCartToast(false); setCartOpen(true); }}
+            className="px-3.5 py-1.5 rounded-full bg-[#D75437] text-white text-sm font-bold hover:bg-[#c4452a] transition-colors"
+          >
+            去结算
+          </button>
+          <button onClick={() => setCartToast(false)} className="p-1.5 rounded-full hover:bg-white/10" aria-label="关闭提示">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* 购物车抽屉 */}
       <CartDrawer

@@ -2184,42 +2184,58 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
 
         </div>
 
-        {/* Modal Footer Actions */}
-        <div className="p-4 border-t border-[#8C7E6A]/20 bg-[#EFEDE7] flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-            <button
-              onClick={handleCopyDossier}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#FAF8F5] border border-[#8C7E6A]/30 hover:bg-[#E8DAC8] text-xs text-[#1C2E20] transition-all font-semibold shadow-xs active:scale-95"
-            >
-              {copied ? <Check className="w-4 h-4 text-[#1C2E20]" /> : <Copy className="w-4 h-4 text-[#8C7E6A]" />}
-              <span>{copied ? '已复制档案 Dossier' : '复制档案 Dossier'}</span>
-            </button>
-
-            <button
-              onClick={() => toggleWishlist(product.code)}
-              className={`w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border transition-all text-xs font-semibold shadow-xs active:scale-95 ${
-                isWishlisted(product.code)
-                  ? 'bg-[#A85852] border-[#A85852] text-white'
-                  : 'bg-[#FAF8F5] border-[#8C7E6A]/30 text-[#1C2E20] hover:bg-[#E8DAC8]'
-              }`}
-            >
-              <Heart className={`w-4 h-4 ${isWishlisted(product.code) ? 'fill-current text-white' : 'text-[#A85852]'}`} />
-              <span>{isWishlisted(product.code) ? '已收录于心愿单' : '加入心愿单 Wishlist'}</span>
-            </button>
+        {/* Modal Footer：消费者购买栏（常驻可见） */}
+        <div className="p-3 sm:p-4 border-t border-[#8C7E6A]/20 bg-[#EFEDE7] flex items-center gap-2 sm:gap-3">
+          <div className="shrink-0">
+            <p className="font-mono font-bold text-base sm:text-lg text-[#D75437] leading-none">
+              {product.prices[selectedPriceIdx] || product.prices[0]}
+            </p>
+            <p className={`text-[9px] font-semibold mt-1 ${getSaleMode(product.code) === 'direct' ? 'text-emerald-700' : 'text-amber-700'}`}>
+              {getSaleMode(product.code) === 'direct' ? '现货 · 可直接付款' : '馆藏陈列 · 确认库存后付款'}
+            </p>
           </div>
-
-          {onAddToCustomBlend && (
-            <button
-              onClick={() => {
-                onAddToCustomBlend(product);
-                onClose();
-              }}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#1C2E20] text-[#E8DAC8] text-xs font-bold hover:bg-[#8C7E6A] hover:text-[#1C2E20] transition-all shadow-md active:scale-95 shrink-0"
-            >
-              <Sparkles className="w-4 h-4 text-[#C5B49A]" />
-              <span>加入 AI 一人一方配方库</span>
-            </button>
-          )}
+          <button
+            onClick={handleCopyDossier}
+            className="hidden sm:flex p-2.5 rounded-full bg-[#FAF8F5] border border-[#8C7E6A]/30 hover:bg-[#E8DAC8] text-[#1C2E20] transition-all shrink-0"
+            title="复制档案 Dossier"
+          >
+            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4 text-[#8C7E6A]" />}
+          </button>
+          <button
+            onClick={() => toggleWishlist(product.code)}
+            className={`p-2.5 rounded-full border transition-all shrink-0 ${
+              isWishlisted(product.code)
+                ? 'bg-[#A85852] border-[#A85852] text-white'
+                : 'bg-[#FAF8F5] border-[#8C7E6A]/30 text-[#1C2E20] hover:bg-[#E8DAC8]'
+            }`}
+            title="加入心愿单"
+          >
+            <Heart className={`w-4 h-4 ${isWishlisted(product.code) ? 'fill-current' : 'text-[#A85852]'}`} />
+          </button>
+          <button
+            onClick={() => {
+              addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[selectedPriceIdx] || product.prices[0], qty: buyQty, image: product.image });
+              setAddedToast(true);
+              setTimeout(() => setAddedToast(false), 1800);
+            }}
+            className={`flex-1 h-11 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition-all border ${
+              addedToast
+                ? 'bg-emerald-600 text-white border-emerald-600'
+                : 'bg-white text-[#D75437] border-[#D75437]/50 hover:bg-[#D75437]/5'
+            }`}
+          >
+            {addedToast ? <><CheckCircle2 className="w-4 h-4" /> 已加入</> : <><ShoppingBag className="w-4 h-4" /> 加入购物车</>}
+          </button>
+          <button
+            onClick={() => {
+              addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[selectedPriceIdx] || product.prices[0], qty: buyQty, image: product.image });
+              onClose();
+              onOpenCart && onOpenCart();
+            }}
+            className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-bold hover:shadow-lg hover:shadow-[#D75437]/25 transition-all"
+          >
+            {getSaleMode(product.code) === 'direct' ? '立即购买' : '提交询单'}
+          </button>
         </div>
 
       </div>

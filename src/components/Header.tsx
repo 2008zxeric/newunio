@@ -259,7 +259,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* 购物车入口 */}
             <button
               onClick={onOpenCart}
-              className={`relative p-2 rounded-full border transition-all active:scale-95 cursor-pointer ${
+              className={`relative flex items-center px-2.5 py-2 rounded-full border transition-all active:scale-95 cursor-pointer ${
                 isHome
                   ? 'bg-[#1C2E20] border-[#C5B49A]/50 text-[#E8DAC8]'
                   : 'bg-[#EFEDE7] border-[#2D2D2A]/15 text-[#2D2D2A]'
@@ -267,6 +267,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="打开购物车"
             >
               <ShoppingBag className="w-5 h-5" />
+              <span className="hidden sm:inline text-xs font-semibold ml-1">购物车</span>
               {cartCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-4.5 h-4.5 min-w-[18px] px-1 rounded-full bg-[#D75437] text-white text-[10px] font-bold flex items-center justify-center shadow-md">
                   {cartCount > 99 ? '99+' : cartCount}
@@ -421,7 +422,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Floating App Bottom Bar for Quick Mobile Navigation */}
       <div className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-[#121E15]/95 backdrop-blur-md border-t border-[#C5B49A]/30 px-2 py-2 flex items-center justify-around shadow-2xl font-sans no-print">
-        {navItems.slice(0, 6).map((item) => {
+        {navItems.filter((i) => ['home', 'collection', 'pavilion', 'atlas', 'ai-consult', 'profile'].includes(i.id)).map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           return (
