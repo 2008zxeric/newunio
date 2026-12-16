@@ -18,6 +18,7 @@ import { MonthlyScentJournal } from './components/MonthlyScentJournal';
 import { ProductItem } from './types';
 import { CartDrawer } from './components/CartDrawer';
 import { CuratedPavilion } from './components/CuratedPavilion';
+import { PoliciesPage } from './components/PoliciesPage';
 import { useCart } from './context/CartContext';
 import { useWishlist } from './hooks/useWishlist';
 import { ShieldCheck, ArrowUp, ShoppingBag, X } from 'lucide-react';
@@ -28,6 +29,7 @@ const TAB_HASH: Record<string, string> = {
   home: '/',
   collection: '/collection',
   pavilion: '/pavilion',
+  policies: '/policies',
   atlas: '/atlas',
   'ai-consult': '/ai',
   story: '/story',
@@ -47,6 +49,7 @@ const getSeriesFromHash = (): string | null => {
 const getTabFromHash = (): string => {
   const h = window.location.hash;
   if (h.includes('/admin')) return 'admin';
+  if (h.includes('/policies')) return 'policies';
   if (h.includes('/pavilion')) return 'pavilion';
   if (h.includes('/collection')) return 'collection';
   if (h.includes('/atlas')) return 'atlas';
@@ -200,6 +203,12 @@ export default function App() {
         <BrandOpeningSplash onComplete={() => setShowSplash(false)} />
       )}
 
+      {/* 独立站公告条：包邮门槛 + 发货时效 + 安全支付 */}
+      <div className="bg-[#2c2a26] text-[#d2c4ad] text-center text-[11px] sm:text-xs py-2 px-4 tracking-wide no-print">
+        Free shipping over $49 · Ships from China in 7–12 business days · Secure PayPal checkout
+        <span className="hidden sm:inline text-[#b4aca2]">　满 $49 包邮 · 中国发货</span>
+      </div>
+
       {/* Top Header（直接挂根容器，sticky 才能相对视口固定） */}
       <Header
         activeTab={activeTab}
@@ -284,6 +293,8 @@ export default function App() {
             )}
 
             {activeTab === 'pavilion' && <CuratedPavilion />}
+
+            {activeTab === 'policies' && <PoliciesPage />}
 
             {activeTab === 'atlas' && (
               <SiteAtlas
@@ -388,7 +399,9 @@ export default function App() {
                 <li><button onClick={() => setActiveTab('story')} className="hover:text-[#8C7E6A] transition-colors text-left">品牌故事与品牌画册</button></li>
                 <li><button onClick={() => setActiveTab('atlas')} className="hover:text-[#8C7E6A] transition-colors text-left">寻香地图 (全球元境地标)</button></li>
                 <li><button onClick={() => setActiveTab('ai-consult')} className="hover:text-[#8C7E6A] transition-colors text-left">一人一方智能调配与节气指南</button></li>
-                <li><button onClick={() => setActiveTab('profile')} className="hover:text-[#8C7E6A] transition-colors text-left">我的健康与香气档案</button></li>
+                <li><button onClick={() => setActiveTab('pavilion')} className="hover:text-[#8C7E6A] transition-colors text-left">严选展馆 · 现货直付 Shop</button></li>
+                <li><button onClick={() => setActiveTab('profile')} className="hover:text-[#8C7E6A] transition-colors text-left">我的订单与档案 My Orders</button></li>
+                <li><button onClick={() => setActiveTab('policies')} className="hover:text-[#8C7E6A] transition-colors text-left">发货 / 退换 / 隐私政策 Policies</button></li>
               </ul>
             </div>
 
@@ -406,6 +419,7 @@ export default function App() {
                 <p>成都 · 西南起点 <span className="font-mono text-[9px] text-[#8C7E6A] ml-1">Chengdu</span></p>
                 <p>宁波 · 海风据点 <span className="font-mono text-[9px] text-[#8C7E6A] ml-1">Ningbo</span></p>
                 <p className="pt-0.5">小红书: <span className="font-medium text-[#2D2D2A]">UNIO元香</span> <span className="font-mono text-[9px] text-[#8C7E6A] block sm:inline">(UNIO_AROMA)</span></p>
+                <p className="pt-0.5">邮箱: <a href="mailto:2026unio@gmail.com" className="font-medium text-[#2D2D2A] hover:text-[#D75437]">2026unio@gmail.com</a></p>
                 <p className="font-mono text-[10px] text-[#8C7E6A] font-medium pt-1 tracking-wider">unioaroma.com</p>
               </div>
             </div>
