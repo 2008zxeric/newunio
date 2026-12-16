@@ -90,7 +90,18 @@ export const CURATED_PRODUCTS: CuratedProduct[] = [
     status: 'coming-soon',
     stock: 0,
   },
-];
+  {
+    code: 'YX-SET-001',
+    cn: '东方香事礼盒 · 线香+青瓷香插',
+    en: 'Oriental Incense Ritual Set · Incense + Celadon Holder',
+    descCn: '三香线香礼盒配越窑青瓷香插，一套完成东方香事。样品品控中。',
+    descEn: 'Trio incense gift set with a Yue celadon holder — the complete Oriental incense ritual in one box. Now in quality testing.',
+    priceCny: '¥288',
+    priceUsd: 39.99,
+    origin: '福建永春 · 浙江越窑',
+    status: 'coming-soon',
+    stock: 0,
+  },];
 
 export function getStock(code: string): number {
   if (code in STOCK_OVERRIDES) return STOCK_OVERRIDES[code];
