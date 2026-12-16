@@ -7,7 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
  * Secret Key 绝不进入前端代码。
  */
 const FALLBACK_CLIENT_ID =
-  'BAAsHu1WEXHZptGpSqJf6-05q9Erh6PVeBcrB9f1dC6w_NFtdV0VAZ1Q_gVuUWAOMcgZR-2qU153vH4';
+  'BAAsHu1WEXHZptGpSqJf6-05q9Erh6PVeBcrB9f1dC6w_NFtdV0VAZ1Q_10_gVuUWAOMcgZR-2qU153vH4';
 
 export const CNY_PER_USD = 7.2;
 /** 海外运费规则：商品满 $49 包邮，未满收 $12 */
