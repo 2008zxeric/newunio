@@ -1,0 +1,138 @@
+import React, { useEffect, useRef, useState } from 'react';
+
+/**
+ * PayPal 美元结账按钮（海外用户）
+ * Client ID 优先读 Vercel 环境变量 VITE_PAYPAL_CLIENT_ID；
+ * 未配置时使用内置 Live Client ID（公开标识符，非密钥，可安全暴露于前端）。
+ * Secret Key 绝不进入前端代码。
+ */
+const FALLBACK_CLIENT_ID =
+  'BAAsHu1WEXHZptGpSqJf6-05q9Erh6PVeBcrB9f1dC6w_NFtdV0VAZ1Q_gVuUWAOMcgZR-2qU153vH4';
+
+export const CNY_PER_USD = 7.2;
+
+export function cnyToUsd(cny: number): number {
+  return Math.max(0.01, Math.round((cny / CNY_PER_USD) * 100) / 100);
+}
+
+interface PayPalCheckoutButtonProps {
+  /** 人民币合计 */
+  totalCny: number;
+  /** 商品描述（英文，显示在 PayPal 结账页） */
+  description?: string;
+  onSuccess: (details: { orderId: string; payerEmail: string; amountUsd: number }) => void;
+  onError?: (message: string) => void;
+}
+
+declare global {
+  interface Window {
+    paypal?: any;
+  }
+}
+
+let sdkPromise: Promise<any> | null = null;
+
+function loadPayPalSdk(clientId: string): Promise<any> {
+  if (window.paypal) return Promise.resolve(window.paypal);
+  if (sdkPromise) return sdkPromise;
+  sdkPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&currency=USD&intent=capture`;
+    script.async = true;
+    script.onload = () => (window.paypal ? resolve(window.paypal) : reject(new Error('PayPal SDK 加载失败')));
+    script.onerror = () => {
+      sdkPromise = null;
+      reject(new Error('PayPal SDK 加载失败，请检查网络'));
+    };
+    document.head.appendChild(script);
+  });
+  return sdkPromise;
+}
+
+export function PayPalCheckoutButton({ totalCny, description, onSuccess, onError }: PayPalCheckoutButtonProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const amountUsd = cnyToUsd(totalCny);
+  // 用 ref 保存最新金额与回调，避免按钮反复重渲染
+  const amountRef = useRef(amountUsd);
+  amountRef.current = amountUsd;
+  const callbacksRef = useRef({ onSuccess, onError, description });
+  callbacksRef.current = { onSuccess, onError, description };
+
+  useEffect(() => {
+    let cancelled = false;
+    const clientId =
+      (import.meta as any).env?.VITE_PAYPAL_CLIENT_ID || FALLBACK_CLIENT_ID;
+    loadPayPalSdk(clientId)
+      .then((paypal) => {
+        if (cancelled || !containerRef.current) return;
+        containerRef.current.innerHTML = '';
+        paypal
+          .Buttons({
+            style: { layout: 'vertical', color: 'gold', shape: 'pill', label: 'paypal' },
+            createOrder: (_data: any, actions: any) =>
+              actions.order.create({
+                intent: 'CAPTURE',
+                purchase_units: [
+                  {
+                    description: callbacksRef.current.description || 'UNIO AROMA order',
+                    amount: {
+                      currency_code: 'USD',
+                      value: amountRef.current.toFixed(2),
+                    },
+                  },
+                ],
+              }),
+            onApprove: async (_data: any, actions: any) => {
+              try {
+                const details = await actions.order.capture();
+                callbacksRef.current.onSuccess({
+                  orderId: details.id,
+                  payerEmail: details.payer?.email_address || '',
+                  amountUsd: amountRef.current,
+                });
+              } catch (e: any) {
+                callbacksRef.current.onError?.(e?.message || 'PayPal 付款确认失败');
+              }
+            },
+            onError: (err: any) => {
+              callbacksRef.current.onError?.(err?.message || 'PayPal 结账出错，请重试');
+            },
+          })
+          .render(containerRef.current)
+          .then(() => {
+            if (!cancelled) setStatus('ready');
+          })
+          .catch((e: any) => {
+            if (!cancelled) {
+              setStatus('error');
+              callbacksRef.current.onError?.(e?.message || 'PayPal 按钮渲染失败');
+            }
+          });
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setStatus('error');
+          callbacksRef.current.onError?.(e?.message || 'PayPal 加载失败');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <div>
+      {status === 'loading' && (
+        <p className="text-center text-xs text-slate-400 py-3">正在加载 PayPal…</p>
+      )}
+      {status === 'error' && (
+        <p className="text-center text-xs text-red-500 py-3">PayPal 加载失败，请刷新页面重试</p>
+      )}
+      <div ref={containerRef} className="min-h-[45px]" />
+      <p className="text-center text-[11px] text-slate-400 mt-1">
+        约 ${amountUsd.toFixed(2)} USD（按 ¥{CNY_PER_USD}/$ 折算）
+      </p>
+    </div>
+  );
+}

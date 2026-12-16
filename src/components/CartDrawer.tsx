@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
 import { useWishlist } from '../hooks/useWishlist';
 import { Order, CartItem } from '../types';
+import { PayPalCheckoutButton } from './PayPalCheckoutButton';
 
 interface CartDrawerProps {
   open: boolean;
@@ -81,6 +82,25 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
       }
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const [paypalError, setPaypalError] = useState('');
+
+  const handlePayPalSuccess = (details: { orderId: string; payerEmail: string; amountUsd: number }) => {
+    const order = submitOrder(
+      details.payerEmail || 'paypal-buyer',
+      checkoutItems && checkoutItems.length > 0 ? submitItems : undefined,
+      `PayPal 已付款 $${details.amountUsd.toFixed(2)} USD · PayPal 订单号 ${details.orderId}${note.trim() ? ' · ' + note.trim() : ''}`
+    );
+    if (order) {
+      setLastOrder(order);
+      if (removeFromWishlist && onRemoveWishlist && wishlistCodes.length > 0) {
+        const orderedCodes = order.items.map((i) => i.code);
+        onRemoveWishlist(orderedCodes.filter((c) => wishlistCodes.includes(c)));
+      }
+      setStep('done');
+      setNote('');
     }
   };
 
@@ -255,6 +275,18 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                       )}
                     </button>
                   </div>
+                  <div className="flex items-center gap-3 pt-1">
+                    <span className="flex-1 h-px bg-[#d2c4ad]/30" />
+                    <span className="text-[11px] text-slate-400">海外用户 · PayPal 美元结账</span>
+                    <span className="flex-1 h-px bg-[#d2c4ad]/30" />
+                  </div>
+                  <PayPalCheckoutButton
+                    totalCny={submitTotal}
+                    description={`UNIO AROMA - ${submitItems.map((i) => i.en || i.cn).join(', ')}`.slice(0, 120)}
+                    onSuccess={handlePayPalSuccess}
+                    onError={(msg) => setPaypalError(msg)}
+                  />
+                  {paypalError && <p className="text-center text-[11px] text-red-500">{paypalError}</p>}
                 </div>
               </>
             )}
