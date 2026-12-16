@@ -185,17 +185,17 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#2D2D2A]/10 pb-4">
           <div>
             <span className="text-[10px] sm:text-xs tracking-[0.3em] text-[#8C7E6A] uppercase font-sans font-medium block">
-              FEATURED BOTANICAL WORKS
+              MONTHLY PICKS · UPDATED AROUND THE 15TH
             </span>
             <h2 className="font-serif text-2xl sm:text-3xl text-[#2D2D2A]">
-              明星作品展台
+              本月严选好物
             </h2>
           </div>
           <button
-            onClick={() => onNavigateTab('collection')}
+            onClick={() => onNavigateTab('pavilion')}
             className="text-xs font-mono text-[#8C7E6A] hover:text-[#2D2D2A] transition-colors flex items-center gap-1 self-start sm:self-auto"
           >
-            <span>查看完整 225 款目录</span>
+            <span>查看本月 10 款主推 →</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

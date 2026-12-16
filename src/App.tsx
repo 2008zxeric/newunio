@@ -220,7 +220,7 @@ export default function App() {
 
       {/* 独立站公告条：包邮门槛 + 发货时效 + 安全支付 */}
       <div className="bg-[#2c2a26] text-[#d2c4ad] text-center text-[11px] sm:text-xs py-2 px-4 tracking-wide no-print">
-        {lang !== 'zh' && 'Free shipping over $49 · Ships from China in 7–12 business days · Secure PayPal checkout'}
+        {lang !== 'zh' && 'Monthly Picks are live · Free shipping over $49 · Secure PayPal checkout'}
         {lang === 'bi' && <span className="hidden sm:inline text-[#b4aca2]">　满 $49 包邮 · 中国发货</span>}
         {lang === 'zh' && '满 $49 包邮 · 中国发货 7–12 个工作日 · PayPal 安全支付'}
       </div>
