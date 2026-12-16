@@ -19,6 +19,7 @@ import { SpaceDiffusionCalculator } from './SpaceDiffusionCalculator';
 import { getProductTypeSafetyNotice } from '../utils/productSafetyUtils';
 import { CompoundIngredientsSynergy } from './CompoundIngredientsSynergy';
 import { useLang, t } from '../lib/useLang';
+import { PRODUCT_EN_NOTES } from '../data/productEn';
 
 interface ProductDetailModalProps {
   product: ProductItem | null;
@@ -882,6 +883,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         <p>{product.en} · Origin: {product.origin}{product.latinName ? ` · ${product.latinName}` : ''}</p>
                         <p>Price: {product.prices[0]} (≈ ${(parseFloat(String(product.prices[0]).replace(/[^0-9.]/g, '')) / 7.2).toFixed(2)} USD) · {getStock(product.code) > 0 ? 'In stock, ready to ship' : 'Waitlist open'} · Free shipping over $49</p>
                         <p>COA/MSDS batch-verified. Ships from China in 7–12 business days, PayPal secure checkout.</p>
+                        {PRODUCT_EN_NOTES[product.code] && <p>{PRODUCT_EN_NOTES[product.code]}</p>}
                         <p className="text-[#8C7E6A]">Detailed notes below are in Chinese; full English notes are being added. Questions: 2026unio@gmail.com</p>
                       </div>
                     )}
