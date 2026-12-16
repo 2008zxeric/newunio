@@ -183,6 +183,21 @@ p.buyerEmail? `买家邮箱：${p.buyerEmail}`: '',
 .join('\n'),
 })
 );
+} else if (p.type === 'subscribe') {
+if (p.buyerEmail && /^[^\s@<>\r\n]+@[^\s@<>\r\n]+\.[^\s@<>\r\n]+$/.test(p.buyerEmail) && p.buyerEmail.length <= 254) {
+jobs.push(sendGmail({ user, appPassword, to: p.buyerEmail,
+subject: 'Welcome to UNIO AROMA · Your 2026 Whitepaper',
+text: ['Welcome to UNIO AROMA — Oriental aromatherapy since 2003.','',
+'As promised, here is your free bilingual whitepaper:',
+'2026 Global Essential Oil Origins & Chemotype Traceability',
+'https://www.unioaroma.com/whitepaper.html','',
+'New arrivals, curated releases and origin stories — about once a month, no noise.',
+'Shop: https://www.unioaroma.com/#/pavilion','',
+'UNIO AROMA · 225 works · 105 places of origin'].join('\n') }));
+}
+jobs.push(sendGmail({ user, appPassword, to: notifyTo,
+subject: '新邮件订阅',
+text: [`新订阅：${p.buyerEmail || ''}`].join('\n') }));
 } else {
 jobs.push(
 sendGmail({

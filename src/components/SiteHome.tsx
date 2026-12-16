@@ -640,7 +640,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
             新品首发、严选上架与产地故事，每月一封，不打扰。Subscribe for new arrivals and origin stories.
           </p>
           {subscribed ? (
-            <p className="text-sm text-emerald-300 font-semibold">订阅成功，欢迎加入。Welcome aboard.</p>
+            <p className="text-sm text-emerald-300 font-semibold">订阅成功，欢迎加入。Welcome aboard. <a href="/whitepaper.html" target="_blank" rel="noreferrer" className="underline text-[#D4AF37]">领取白皮书 · Get your whitepaper →</a></p>
           ) : (
             <form
               className="flex max-w-md mx-auto gap-2"
