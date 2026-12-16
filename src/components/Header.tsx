@@ -16,6 +16,8 @@ interface HeaderProps {
   isMobile?: boolean;
   cartCount?: number;
   onOpenCart?: () => void;
+  lang?: 'bi' | 'zh' | 'en';
+  onLangChange?: (l: 'bi' | 'zh' | 'en') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -26,7 +28,9 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectProduct,
   isMobile = false,
   cartCount = 0,
-  onOpenCart
+  onOpenCart,
+  lang = 'bi',
+  onLangChange
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -47,13 +51,13 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   const navItems = [
-    { id: 'home', label: '品牌首页', icon: Home, badge: '始于2003', desc: '世界芳疗 · 东方一息' },
-    { id: 'collection', label: '馆藏陈列', icon: Grid, badge: '225款作品', desc: '元/合/生/香 四大系列' },
-    { id: 'pavilion', label: '严选展馆', icon: ShoppingBag, badge: '现货直付', desc: '东方成品 · 海外直邮' },
-    { id: 'atlas', label: '寻香地图', icon: Globe, badge: '元境地标', desc: '105 处全球产地地标' },
-    { id: 'ai-consult', label: '一人一方', icon: Bot, badge: '智能调配', desc: '临床案例量身高定' },
-    { id: 'story', label: '品牌故事', icon: BookOpen, badge: `${CHINESE_YEAR_JOURNEY}历程`, desc: 'Alice 创始人手记' },
-    { id: 'profile', label: '我的档案', icon: User, badge: '个人档案', desc: '问诊记录与香藏' },
+    { id: 'home', label: '品牌首页', en: 'Home', icon: Home, badge: '始于2003', desc: '世界芳疗 · 东方一息' },
+    { id: 'collection', label: '馆藏陈列', en: 'Collection', icon: Grid, badge: '225款作品', desc: '元/合/生/香 四大系列' },
+    { id: 'pavilion', label: '严选展馆', en: 'Shop', icon: ShoppingBag, badge: '现货直付', desc: '东方成品 · 海外直邮' },
+    { id: 'atlas', label: '寻香地图', en: 'Atlas', icon: Globe, badge: '元境地标', desc: '105 处全球产地地标' },
+    { id: 'ai-consult', label: '一人一方', en: 'AI Consult', icon: Bot, badge: '智能调配', desc: '临床案例量身高定' },
+    { id: 'story', label: '品牌故事', en: 'Story', icon: BookOpen, badge: `${CHINESE_YEAR_JOURNEY}历程`, desc: 'Alice 创始人手记' },
+    { id: 'profile', label: '我的档案', en: 'My Account', icon: User, badge: '个人档案', desc: '问诊记录与香藏' },
   ];
 
   const handleSelectTab = (tabId: string) => {
@@ -224,7 +228,7 @@ export const Header: React.FC<HeaderProps> = ({
                     }`} />
                     
                     {/* Main Label */}
-                    <span className="font-serif text-xs tracking-wider whitespace-nowrap">{item.label}</span>
+                    <span className="font-serif text-xs tracking-wider whitespace-nowrap">{lang === 'en' ? item.en : item.label}</span>
 
                     {/* Multi-layered Sub-Badge (225款作品 / 元境地标 / 智能调配 etc) */}
                     {item.badge && (
@@ -256,6 +260,19 @@ export const Header: React.FC<HeaderProps> = ({
               />
             )}
 
+            {/* 语言切换：中英同现 / 纯中文 / 纯英文 */}
+            <div className="flex items-center rounded-full border border-[#8C7E6A]/40 overflow-hidden text-[11px] font-semibold shrink-0">
+              {([['bi', '中英'], ['zh', '中文'], ['en', 'EN']] as const).map(([v, t]) => (
+                <button
+                  key={v}
+                  onClick={() => onLangChange?.(v)}
+                  className={`px-2.5 py-1.5 transition-colors ${lang === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+
             {/* 购物车入口 */}
             <button
               onClick={onOpenCart}
@@ -267,7 +284,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="打开购物车"
             >
               <ShoppingBag className="w-5 h-5" />
-              <span className="hidden sm:inline text-xs font-semibold ml-1">购物车</span>
+              <span className="hidden sm:inline text-xs font-semibold ml-1">{lang === 'en' ? 'Cart' : '购物车'}</span>
               {cartCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-4.5 h-4.5 min-w-[18px] px-1 rounded-full bg-[#D75437] text-white text-[10px] font-bold flex items-center justify-center shadow-md">
                   {cartCount > 99 ? '99+' : cartCount}
@@ -366,7 +383,7 @@ export const Header: React.FC<HeaderProps> = ({
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-serif text-sm font-bold">{item.label}</span>
+                              <span className="font-serif text-sm font-bold">{lang === 'en' ? item.en : item.label}</span>
                               {item.badge && (
                                 <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-[#C5B49A]/20 text-[#E8DAC8] border border-[#C5B49A]/30">
                                   {item.badge}
@@ -443,7 +460,7 @@ export const Header: React.FC<HeaderProps> = ({
                 )}
               </div>
               <span className={`text-[9px] tracking-tight mt-1 ${isActive ? 'font-bold text-[#FAF8F5]' : ''}`}>
-                {item.label}
+                {lang === 'en' ? item.en : item.label}
               </span>
             </button>
           );

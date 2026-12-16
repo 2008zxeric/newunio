@@ -152,6 +152,14 @@ export default function App() {
   const [soundscapePlaying, setSoundscapePlaying] = useState<boolean>(false);
   const [showSplash, setShowSplash] = useState<boolean>(true);
   const [cartOpen, setCartOpen] = useState<boolean>(false);
+  // 语言模式：bi=中英同现（默认）/ zh=纯中文 / en=纯英文
+  const [lang, setLang] = useState<'bi' | 'zh' | 'en'>(() => {
+    try { return (localStorage.getItem('unio_lang') as 'bi' | 'zh' | 'en') || 'bi'; } catch { return 'bi'; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.lang = lang;
+    try { localStorage.setItem('unio_lang', lang); } catch { /* noop */ }
+  }, [lang]);
   const [directCheckoutItems, setDirectCheckoutItems] = useState<any[] | null>(null);
   const { cart, cartTotal } = useCart();
   const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
@@ -205,8 +213,9 @@ export default function App() {
 
       {/* 独立站公告条：包邮门槛 + 发货时效 + 安全支付 */}
       <div className="bg-[#2c2a26] text-[#d2c4ad] text-center text-[11px] sm:text-xs py-2 px-4 tracking-wide no-print">
-        Free shipping over $49 · Ships from China in 7–12 business days · Secure PayPal checkout
-        <span className="hidden sm:inline text-[#b4aca2]">　满 $49 包邮 · 中国发货</span>
+        {lang !== 'zh' && 'Free shipping over $49 · Ships from China in 7–12 business days · Secure PayPal checkout'}
+        {lang === 'bi' && <span className="hidden sm:inline text-[#b4aca2]">　满 $49 包邮 · 中国发货</span>}
+        {lang === 'zh' && '满 $49 包邮 · 中国发货 7–12 个工作日 · PayPal 安全支付'}
       </div>
 
       {/* Top Header（直接挂根容器，sticky 才能相对视口固定） */}
@@ -219,6 +228,8 @@ export default function App() {
         isMobile={isMobile}
         cartCount={cartCount}
         onOpenCart={() => setCartOpen(true)}
+        lang={lang}
+        onLangChange={setLang}
       />
 
       {/* Floating Social & Fast Access Dock */}

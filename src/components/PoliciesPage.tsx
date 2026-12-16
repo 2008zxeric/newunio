@@ -44,7 +44,7 @@ export function PoliciesPage({ initialTab = 'shipping' }: { initialTab?: TabId }
       <div className="bg-white rounded-3xl border border-[#8C7E6A]/20 p-6 sm:p-8 mt-6 space-y-6 text-sm leading-relaxed text-[#2D2D2A]/85">
         {tab === 'shipping' && (
           <>
-            <section>
+            <section className="only-en">
               <h3 className="font-serif font-bold text-base mb-2">Shipping Policy</h3>
               {SHIPPING_POLICY.linesEn.map((l) => (
                 <p key={l}>· {l}</p>
@@ -52,7 +52,7 @@ export function PoliciesPage({ initialTab = 'shipping' }: { initialTab?: TabId }
               <p>· Free shipping on orders over $49; otherwise a flat $12.</p>
               <p>· Orders are confirmed by email; tracking is emailed once shipped.</p>
             </section>
-            <section>
+            <section className="only-zh">
               <h3 className="font-serif font-bold text-base mb-2">发货政策</h3>
               {SHIPPING_POLICY.linesCn.map((l) => (
                 <p key={l}>· {l}</p>
@@ -65,14 +65,14 @@ export function PoliciesPage({ initialTab = 'shipping' }: { initialTab?: TabId }
 
         {tab === 'returns' && (
           <>
-            <section>
+            <section className="only-en">
               <h3 className="font-serif font-bold text-base mb-2">Returns & Refunds</h3>
               <p>· If an item is out of stock after payment, we refund in full automatically.</p>
               <p>· Damaged or wrong items: contact us within 14 days of delivery with photos; we reship or refund.</p>
               <p>· For hygiene reasons, opened essential oils and incense cannot be returned unless defective.</p>
               <p>· Refunds go back to the original PayPal account within 5–10 business days after approval.</p>
             </section>
-            <section>
+            <section className="only-zh">
               <h3 className="font-serif font-bold text-base mb-2">退换与退款</h3>
               <p>· 付款后如缺货，自动全额退款。</p>
               <p>· 破损或错发：收货后 14 天内联系并附照片，我们补发或退款。</p>
@@ -84,14 +84,14 @@ export function PoliciesPage({ initialTab = 'shipping' }: { initialTab?: TabId }
 
         {tab === 'privacy' && (
           <>
-            <section>
+            <section className="only-en">
               <h3 className="font-serif font-bold text-base mb-2">Privacy Policy</h3>
               <p>· We collect only what an order needs: contact details, shipping address and order history.</p>
               <p>· Payments are processed by PayPal; we never see or store your card details.</p>
               <p>· We do not sell personal data. Order emails are transactional only.</p>
               <p>· To access or delete your data, email us and we will respond within 7 days.</p>
             </section>
-            <section>
+            <section className="only-zh">
               <h3 className="font-serif font-bold text-base mb-2">隐私政策</h3>
               <p>· 我们只收集订单所需信息：联系方式、收货地址与订单记录。</p>
               <p>· 付款由 PayPal 处理，我们不接触、不存储您的银行卡信息。</p>
@@ -103,7 +103,7 @@ export function PoliciesPage({ initialTab = 'shipping' }: { initialTab?: TabId }
 
         {tab === 'contact' && (
           <>
-            <section>
+            <section className="only-en">
               <h3 className="font-serif font-bold text-base mb-2">Contact Us</h3>
               <p>
                 Email:{' '}
@@ -114,7 +114,7 @@ export function PoliciesPage({ initialTab = 'shipping' }: { initialTab?: TabId }
               <p>· We reply within 1–2 business days (China time, UTC+8).</p>
               <p>· For order questions, please include your order number.</p>
             </section>
-            <section>
+            <section className="only-zh">
               <h3 className="font-serif font-bold text-base mb-2">联系我们</h3>
               <p>
                 邮箱：

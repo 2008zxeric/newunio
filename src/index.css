@@ -115,3 +115,7 @@
 .admin-app .text-base     { font-size: 1.0625rem; }  /* 16px → 17px */
 .admin-app .text-lg       { font-size: 1.1875rem; }  /* 18px → 19px */
 .admin-app .text-xl       { font-size: 1.3125rem; }  /* 20px → 21px */
+
+/* 语言模式：纯中文隐藏英文块，纯英文隐藏中文块，中英同现都显示 */
+html[data-lang='zh'] .only-en { display: none !important; }
+html[data-lang='en'] .only-zh { display: none !important; }
