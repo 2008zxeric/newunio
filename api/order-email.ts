@@ -11,7 +11,7 @@ import type { VercelRequest, VercelResponse} from '@vercel/node';
 import * as tls from 'tls';
 
 interface OrderEmailPayload {
-type: 'paid' | 'waitlist';
+type: 'paid' | 'waitlist' | 'subscribe';
 orderId: string;
 items: { cn: string; en?: string; code: string; price: string; qty: number}[];
 totalCny?: number;

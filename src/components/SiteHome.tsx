@@ -43,6 +43,9 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
   const [featuredProducts, setFeaturedProducts] = useState<ProductItem[]>([]);
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
+  const [showMore, setShowMore] = useState(false);
+  const [subEmail, setSubEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -173,6 +176,84 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
           </motion.div>
 
         </motion.div>
+      </section>
+
+      {/* 5. FEATURED PRODUCTS SPOTLIGHT (明星单品展台) */}
+      <section className="max-w-7xl mx-auto px-4 space-y-6 sm:space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#2D2D2A]/10 pb-4">
+          <div>
+            <span className="text-[10px] sm:text-xs tracking-[0.3em] text-[#8C7E6A] uppercase font-sans font-medium block">
+              FEATURED BOTANICAL WORKS
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#2D2D2A]">
+              明星作品展台
+            </h2>
+          </div>
+          <button
+            onClick={() => onNavigateTab('collection')}
+            className="text-xs font-mono text-[#8C7E6A] hover:text-[#2D2D2A] transition-colors flex items-center gap-1 self-start sm:self-auto"
+          >
+            <span>查看完整 225 款目录</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+          {featuredProducts.map((product) => (
+            <div
+              key={product.code}
+              onClick={() => onSelectProduct(product)}
+              className="group bg-[#EFEDE7] rounded-2xl p-3 sm:p-4 border border-[#2D2D2A]/10 hover:border-[#8C7E6A] hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between"
+            >
+              <div className="space-y-2 sm:space-y-3">
+                <div className="relative aspect-square rounded-xl overflow-hidden bg-black/5">
+                  <img loading="lazy"
+                    src={product.image}
+                    alt={product.cn}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-1.5 sm:px-2 py-0.5 rounded-full bg-black/70 text-[#d2c4ad] font-mono text-[9px] sm:text-[10px]">
+                    {product.code}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-[9px] sm:text-[10px] text-[#8C7E6A] font-mono uppercase truncate max-w-[70%]">{product.subgroup} · {product.origin}</span>
+                    <span className="text-[9px] sm:text-[10px] text-[#2D2D2A]/60 font-mono">{product.prices[0]}</span>
+                  </div>
+                  <h4 className="font-serif text-sm sm:text-lg text-[#2D2D2A] group-hover:text-[#8C7E6A] transition-colors font-semibold truncate">
+                    {product.cn}
+                  </h4>
+                  <p className="text-[10px] sm:text-[11px] text-[#2D2D2A]/70 line-clamp-2 mt-0.5 font-sans">
+                    {product.shortDesc}
+                  </p>
+                  <p className="text-[9px] sm:text-[10px] font-serif italic text-[#8C6D3F] truncate mt-1">
+                    ✦ {getPrimaryUsage(product).mainSummary}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-2 sm:pt-4 mt-2 border-t border-[#2D2D2A]/10 flex items-center justify-between gap-2">
+                <span className="text-[10px] sm:text-xs font-mono text-[#8C7E6A]">COA 归档</span>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[0], qty: 1, image: product.image });
+                    setAddedCode(product.code);
+                    setTimeout(() => setAddedCode((c) => (c === product.code ? null : c)), 1600);
+                  }}
+                  className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-semibold transition-all shrink-0 ${
+                    addedCode === product.code ? 'bg-emerald-600 text-white' : 'bg-[#D75437] text-white hover:bg-[#c4452a]'
+                  }`}
+                  title="加入购物车 Add to Cart"
+                >
+                  {addedCode === product.code ? <><CheckCircle2 className="w-3.5 h-3.5" /> 已加入</> : <><ShoppingBag className="w-3.5 h-3.5" /> 加入购物车</>}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* 2. CORE FOUR SERIES SHOWCASE (四大系列: 元 · 合 · 生 · 香) */}
@@ -329,6 +410,43 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
         </div>
       </section>
 
+      {/* 7. GLOBAL FOOTPRINT & COA QUALITY GUARANTEE */}
+      <section className="max-w-7xl mx-auto px-4 text-center space-y-6">
+        <div className="p-8 rounded-2xl bg-[#EFEDE7] border border-[#2D2D2A]/10 space-y-4">
+          <div className="flex justify-center items-center gap-2 text-[#8C7E6A]">
+            <Award className="w-5 h-5" />
+            <span className="text-xs font-serif font-bold uppercase tracking-widest">
+              LABORATORY QUALITY & SAFETY GUARANTEE
+            </span>
+          </div>
+          <h3 className="font-serif text-xl sm:text-2xl text-[#2D2D2A]">
+            全系 100% 实验室级 COA & MSDS 检验批签归档
+          </h3>
+          <p className="text-xs text-[#2D2D2A]/70 max-w-2xl mx-auto font-sans">
+            每批次精油均通过气相色谱-质谱联用 (GC-MS) 检测，确保零农残、无重金属、无化学合成添香。产地溯源码实时开放查询。
+          </p>
+          <div className="pt-2 flex justify-center gap-4">
+            <button
+              onClick={() => onNavigateTab('atlas')}
+              className="px-5 py-2.5 rounded-full bg-[#2D2D2A] text-[#F9F7F2] text-xs font-mono tracking-wider hover:bg-[#8C7E6A] transition-colors"
+            >
+              查看全球 105 处产地地标地图 →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 次要内容折叠：AI 一人一方 / 品牌画册 / 创始人故事，点开才可见 */}
+      <section className="max-w-7xl mx-auto px-4 text-center">
+        <button
+          onClick={() => setShowMore((v) => !v)}
+          className="px-6 py-3 rounded-full border border-[#8C7E6A]/40 bg-white text-sm font-semibold text-[#2D2D2A] hover:border-[#8C7E6A] transition-all"
+        >
+          {showMore ? '收起品牌故事与 AI 一人一方 ↑' : '展开品牌故事 · AI 一人一方 · 品牌画册 ↓'}
+        </button>
+      </section>
+      {showMore && (
+        <>
       {/* 3. AI SCENT CONSULTANT SPOTLIGHT (一人一方 · AI 调配引擎) */}
       <section className="max-w-7xl mx-auto px-4">
         <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#1C2E20] via-[#233827] to-[#17251B] border border-[#C5B49A]/40 p-8 md:p-12 text-[#FAF8F5] shadow-2xl">
@@ -460,84 +578,6 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
         </div>
       </section>
 
-      {/* 5. FEATURED PRODUCTS SPOTLIGHT (明星单品展台) */}
-      <section className="max-w-7xl mx-auto px-4 space-y-6 sm:space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#2D2D2A]/10 pb-4">
-          <div>
-            <span className="text-[10px] sm:text-xs tracking-[0.3em] text-[#8C7E6A] uppercase font-sans font-medium block">
-              FEATURED BOTANICAL WORKS
-            </span>
-            <h2 className="font-serif text-2xl sm:text-3xl text-[#2D2D2A]">
-              明星作品展台
-            </h2>
-          </div>
-          <button
-            onClick={() => onNavigateTab('collection')}
-            className="text-xs font-mono text-[#8C7E6A] hover:text-[#2D2D2A] transition-colors flex items-center gap-1 self-start sm:self-auto"
-          >
-            <span>查看完整 225 款目录</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-          {featuredProducts.map((product) => (
-            <div
-              key={product.code}
-              onClick={() => onSelectProduct(product)}
-              className="group bg-[#EFEDE7] rounded-2xl p-3 sm:p-4 border border-[#2D2D2A]/10 hover:border-[#8C7E6A] hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between"
-            >
-              <div className="space-y-2 sm:space-y-3">
-                <div className="relative aspect-square rounded-xl overflow-hidden bg-black/5">
-                  <img loading="lazy"
-                    src={product.image}
-                    alt={product.cn}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-1.5 sm:px-2 py-0.5 rounded-full bg-black/70 text-[#d2c4ad] font-mono text-[9px] sm:text-[10px]">
-                    {product.code}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-[9px] sm:text-[10px] text-[#8C7E6A] font-mono uppercase truncate max-w-[70%]">{product.subgroup} · {product.origin}</span>
-                    <span className="text-[9px] sm:text-[10px] text-[#2D2D2A]/60 font-mono">{product.prices[0]}</span>
-                  </div>
-                  <h4 className="font-serif text-sm sm:text-lg text-[#2D2D2A] group-hover:text-[#8C7E6A] transition-colors font-semibold truncate">
-                    {product.cn}
-                  </h4>
-                  <p className="text-[10px] sm:text-[11px] text-[#2D2D2A]/70 line-clamp-2 mt-0.5 font-sans">
-                    {product.shortDesc}
-                  </p>
-                  <p className="text-[9px] sm:text-[10px] font-serif italic text-[#8C6D3F] truncate mt-1">
-                    ✦ {getPrimaryUsage(product).mainSummary}
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-2 sm:pt-4 mt-2 border-t border-[#2D2D2A]/10 flex items-center justify-between gap-2">
-                <span className="text-[10px] sm:text-xs font-mono text-[#8C7E6A]">COA 归档</span>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[0], qty: 1, image: product.image });
-                    setAddedCode(product.code);
-                    setTimeout(() => setAddedCode((c) => (c === product.code ? null : c)), 1600);
-                  }}
-                  className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-semibold transition-all shrink-0 ${
-                    addedCode === product.code ? 'bg-emerald-600 text-white' : 'bg-[#D75437] text-white hover:bg-[#c4452a]'
-                  }`}
-                  title="加入购物车 Add to Cart"
-                >
-                  {addedCode === product.code ? <><CheckCircle2 className="w-3.5 h-3.5" /> 已加入</> : <><ShoppingBag className="w-3.5 h-3.5" /> 加入购物车</>}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* 6. FOUNDER TRIBUTE & BRAND HERITAGE SECTION */}
       <section className="max-w-7xl mx-auto px-4">
         <div className="rounded-3xl bg-[#1C2E20] text-[#FAF8F5] border border-[#C5B49A]/40 p-6 sm:p-12 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center shadow-2xl">
@@ -586,30 +626,44 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
         </div>
       </section>
+        </>
+      )}
 
-      {/* 7. GLOBAL FOOTPRINT & COA QUALITY GUARANTEE */}
-      <section className="max-w-7xl mx-auto px-4 text-center space-y-6">
-        <div className="p-8 rounded-2xl bg-[#EFEDE7] border border-[#2D2D2A]/10 space-y-4">
-          <div className="flex justify-center items-center gap-2 text-[#8C7E6A]">
-            <Award className="w-5 h-5" />
-            <span className="text-xs font-serif font-bold uppercase tracking-widest">
-              LABORATORY QUALITY & SAFETY GUARANTEE
-            </span>
-          </div>
-          <h3 className="font-serif text-xl sm:text-2xl text-[#2D2D2A]">
-            全系 100% 实验室级 COA & MSDS 检验批签归档
-          </h3>
-          <p className="text-xs text-[#2D2D2A]/70 max-w-2xl mx-auto font-sans">
-            每批次精油均通过气相色谱-质谱联用 (GC-MS) 检测，确保零农残、无重金属、无化学合成添香。产地溯源码实时开放查询。
+      {/* 8. EMAIL SUBSCRIBE（邮件订阅，沉淀海外流量） */}
+      <section className="max-w-7xl mx-auto px-4">
+        <div className="rounded-3xl bg-[#2c2a26] text-center px-6 py-10 space-y-4">
+          <p className="text-[10px] tracking-[0.35em] text-[#C5B49A] font-mono uppercase">Join the Scent Letter</p>
+          <h3 className="font-serif text-2xl text-[#FAF8F5]">订阅东方香气信</h3>
+          <p className="text-xs text-[#D5CBB9] max-w-md mx-auto leading-relaxed">
+            新品首发、严选上架与产地故事，每月一封，不打扰。Subscribe for new arrivals and origin stories.
           </p>
-          <div className="pt-2 flex justify-center gap-4">
-            <button
-              onClick={() => onNavigateTab('atlas')}
-              className="px-5 py-2.5 rounded-full bg-[#2D2D2A] text-[#F9F7F2] text-xs font-mono tracking-wider hover:bg-[#8C7E6A] transition-colors"
+          {subscribed ? (
+            <p className="text-sm text-emerald-300 font-semibold">订阅成功，欢迎加入。Welcome aboard.</p>
+          ) : (
+            <form
+              className="flex max-w-md mx-auto gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!/.+@.+\..+/.test(subEmail)) return;
+                fetch('/api/order-email', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ type: 'subscribe', orderId: 'UO-00000001', items: [{ cn: '邮件订阅', code: 'SUB', price: '¥0', qty: 1 }], buyerEmail: subEmail }),
+                }).catch(() => {});
+                setSubscribed(true);
+              }}
             >
-              查看全球 105 处产地地标地图 →
-            </button>
-          </div>
+              <input
+                value={subEmail}
+                onChange={(e) => setSubEmail(e.target.value)}
+                placeholder="your@email.com"
+                className="flex-1 px-4 py-3 rounded-full bg-white/10 border border-[#C5B49A]/40 text-[#FAF8F5] placeholder:text-[#b4aca2] text-sm focus:outline-none focus:ring-2 focus:ring-[#D75437]/60"
+              />
+              <button type="submit" className="px-6 py-3 rounded-full bg-[#D75437] text-white text-sm font-bold hover:bg-[#c4452a] transition-colors shrink-0">
+                订阅
+              </button>
+            </form>
+          )}
         </div>
       </section>
 
