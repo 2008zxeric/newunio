@@ -45,6 +45,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const lang = useLang();
   const currency = useCurrency();
+  const L = (zh: string, en: string) => t(lang, zh, en);
+  const pname = (x: any) => (lang === 'en' ? (x.en || x.cn) : lang === 'zh' ? x.cn : `${x.cn} ${x.en || ''}`.trim());
+  const dv = (v: any, en: string) => (lang === 'en' && /[一-鿿]/.test(String(v || '')) ? en : v);
   const [blendAddedToast, setBlendAddedToast] = useState<string | null>(null);
 
   // Synchronize initial product when prop changes
@@ -204,6 +207,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       allergens,
       skinPatchDirective: '初次使用前，请将 1 滴精油溶于 5ml 基础油中，涂抹于手臂内侧，观察 24 小时无红肿或瘙痒感后再进行大面积使用。',
       maxFacialConc: isPhotosensitive ? '0.5% - 1.0%' : '1.0% - 2.0%',
+      photosensitivityTextEn: isPhotosensitive
+        ? 'Photosensitivity risk: contains cold-pressed furocoumarins. Avoid sunlight and UV for 12 hours after skin application; use at night or diffuse instead.'
+        : 'No notable photosensitivity: suitable for daytime use diluted in a carrier oil.',
+      pregnancyStatusEn: isHighPregnancyCaution ? 'Avoid in pregnancy' : isModeratePregnancyCaution ? 'Avoid in first trimester' : 'Low dilution only',
+      pregnancyDescEn: isHighPregnancyCaution
+        ? 'Contains highly active ketones or phenols. Do not use during pregnancy or breastfeeding.'
+        : isModeratePregnancyCaution
+        ? 'Avoid during the first 12 weeks; later, keep diffusion dilution at or below 0.5%.'
+        : 'Use under professional guidance; keep facial dilution below 0.5%.',
+      skinPatchDirectiveEn: 'Before first use, dilute 1 drop in 5 ml carrier oil, apply to the inner arm, and wait 24 hours. Proceed only if no redness or itching occurs.',
     };
   }, [product]);
 
@@ -428,7 +441,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       if (safetyProfile) {
         ctx.font = 'bold 15px serif';
         ctx.fillStyle = '#E8DAC8';
-        ctx.fillText(`• 孕期及哺乳期： ${safetyProfile.pregnancyStatus}`, 110, 680);
+        ctx.fillText(`• 孕期及哺乳期： ${lang === 'en' ? safetyProfile.pregnancyStatusEn : safetyProfile.pregnancyStatus}`, 110, 680);
 
         ctx.font = '13px sans-serif';
         ctx.fillStyle = 'rgba(232, 218, 200, 0.8)';
@@ -634,7 +647,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 【拉丁学名】${product.latinName || 'N/A'}
 【产地来源】${product.origin}
 【利用部位】${product.plantPart || '全株萃取'}
-【萃取方式】${product.extractionMethod || '水蒸气蒸馏法'}
+【萃取方式】${dv(product.extractionMethod || '水蒸气蒸馏法','Steam distilled')}
 【储存方式】${product.storageInfo || '避光冷暗处密封保存'}
 【价格规格】${product.prices.join(' / ')}
 
@@ -656,7 +669,8 @@ COA 报告: ${product.coaNumber}
 ==========================================
 UNIO Aroma · 100% 天然无添加植萃纯品`;
 
-    navigator.clipboard.writeText(text);
+    const textEn = `UNIO AROMA Botanical Dossier\n==========================================\n[Work] ${product.en} (${product.code}, No.${product.no})\n[Latin] ${product.latinName || 'N/A'}\n[Origin] ${dv(product.origin,'See product page')}\n[Price] ${product.prices.join(' / ')}\n\n[Notes] ${PRODUCT_EN_NOTES[product.code] || 'Handcrafted in small batches, COA/MSDS batch-verified.'}\n\n[Traceability] COA ${product.coaNumber} · Batch ${product.batchTrace}\n==========================================\nUNIO Aroma · 100% natural botanicals`;
+    navigator.clipboard.writeText(lang === 'en' ? textEn : text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -675,13 +689,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
         {/* Top Header Bar */}
         {productHistory.length > 0 && (
           <div className="px-4 py-2 bg-[#1C2E20] text-[#E8DAC8] text-xs flex items-center justify-between border-b border-[#8C7E6A]/30 font-mono">
-            <span>正在浏览协同推荐作品: <strong>{product.cn}</strong></span>
+            <span>{L('正在浏览协同推荐作品','Viewing recommended work')}: <strong>{pname(product)}</strong></span>
             <button
               onClick={handleGoBackProduct}
               className="flex items-center gap-1 text-[#C5B49A] hover:text-[#E8DAC8] underline transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>返回上一作品【{productHistory[productHistory.length - 1].cn}】</span>
+              <span>{L('返回上一作品','Back to')}【{pname(productHistory[productHistory.length - 1])}】</span>
             </button>
           </div>
         )}
@@ -695,7 +709,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
               <div className="flex items-center gap-2">
                 <span className="text-xs font-mono text-[#8C7E6A]">No.{product.no} · UNIO Botanical Dossier</span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#8C7E6A]/15 text-[#1C2E20] font-sans font-medium">
-                  {product.series.toUpperCase()} · {product.subgroup}
+                  {product.series.toUpperCase()}{lang !== 'en' ? ` · ${product.subgroup}` : ''}
                 </span>
               </div>
             </div>
@@ -710,16 +724,16 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   ? 'bg-[#A85852] border-[#A85852] text-white shadow-sm'
                   : 'bg-[#DED9D2] hover:bg-[#1C2E20] border-[#8C7E6A]/30 text-[#2D2D2A] hover:text-[#E8DAC8]'
               }`}
-              title={isWishlisted(product.code) ? "从心愿单移出" : "加入我的心愿单"}
+              title={isWishlisted(product.code) ? L("从心愿单移出","Remove from wishlist") : L("加入我的心愿单","Add to wishlist")}
             >
               <Heart className={`w-3.5 h-3.5 ${isWishlisted(product.code) ? 'fill-current text-white' : 'text-[#A85852]'}`} />
-              <span>{isWishlisted(product.code) ? '已加入心愿单' : '加入心愿单'}</span>
+              <span>{isWishlisted(product.code) ? L('已加入心愿单','Wishlisted') : L('加入心愿单','Add to Wishlist')}</span>
             </button>
 
             <button
               onClick={onClose}
               className="p-2 rounded-full bg-[#DED9D2] hover:bg-[#1C2E20] text-[#2D2D2A] hover:text-[#E8DAC8] transition-all duration-200"
-              title="关闭弹窗"
+              title={L("关闭弹窗","Close")}
             >
               <X className="w-5 h-5" />
             </button>
@@ -802,12 +816,12 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                 <div className="flex items-center gap-2">
                   <ShieldAlert className={`w-4 h-4 ${typeNotice.themeColorClass.accent} shrink-0`} />
                   <span className="font-serif font-bold text-xs sm:text-sm tracking-wide">
-                    {typeNotice.title}
+                    {dv(typeNotice.title,'Safety Advisory')}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${typeNotice.themeColorClass.badgeBg} ${typeNotice.themeColorClass.badgeText} border border-white/10 font-bold`}>
-                    {typeNotice.badgeText}
+                    {dv(typeNotice.badgeText,'CAUTION')}
                   </span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-white/80 border border-white/10 hidden sm:inline-block">
                     SAFETY ADVISORY
@@ -816,14 +830,14 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
               </div>
 
               <p className="text-[11px] sm:text-xs leading-relaxed font-sans opacity-95">
-                {typeNotice.statement}
+                {dv(typeNotice.statement,'Dilute before skin use, patch test first, and follow the cautions below.')}
               </p>
 
               <div className="flex flex-wrap gap-1.5 pt-1 border-t border-white/10">
                 {typeNotice.highlights.map((item, idx) => (
                   <span key={idx} className="px-2 py-0.5 rounded bg-black/30 text-[10px] font-mono opacity-90 border border-white/10 flex items-center gap-1">
                     <span className={typeNotice.themeColorClass.accent}>✓</span>
-                    <span>{item}</span>
+                    <span>{dv(item,'Dilute before use')}</span>
                   </span>
                 ))}
               </div>
@@ -841,12 +855,12 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   <div className="relative aspect-square rounded-2xl overflow-hidden bg-[#EFEDE7] border border-[#8C7E6A]/20 shadow-md">
                     <img
                       src={product.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }}
-                      alt={product.cn}
+                      alt={pname(product)}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                     />
                     <div className="absolute top-3 left-3 bg-[#FAF8F5]/90 backdrop-blur-md border border-[#8C7E6A]/30 text-[#1C2E20] text-[10px] px-3 py-1 rounded-full flex items-center gap-1.5 font-mono shadow-sm">
                       <ShieldCheck className="w-3.5 h-3.5 text-[#8C7E6A]" />
-                      <span>COA/MSDS 质检已认证</span>
+                      <span>{L('COA/MSDS 质检已认证','COA/MSDS Verified')}</span>
                     </div>
                   </div>
 
@@ -854,16 +868,16 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   {product.scentPyramid && (
                     <div className="mt-3 p-3 rounded-xl bg-[#EFEDE7] border border-[#8C7E6A]/15 grid grid-cols-3 gap-1.5 text-center text-xs">
                       <div>
-                        <span className="text-[10px] text-[#8C7E6A] block font-mono">前调 Top</span>
-                        <span className="font-medium text-[#1C2E20] text-[11px] truncate block">{product.scentPyramid.top || '清爽草本'}</span>
+                        <span className="text-[10px] text-[#8C7E6A] block font-mono">{L('前调','Top Note')}</span>
+                        <span className="font-medium text-[#1C2E20] text-[11px] truncate block">{dv(product.scentPyramid.top || '清爽草本','Fresh & herbal')}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#8C7E6A] block font-mono">中调 Middle</span>
-                        <span className="font-medium text-[#1C2E20] text-[11px] truncate block">{product.scentPyramid.middle || '圆润纯花'}</span>
+                        <span className="text-[10px] text-[#8C7E6A] block font-mono">{L('中调','Heart Note')}</span>
+                        <span className="font-medium text-[#1C2E20] text-[11px] truncate block">{dv(product.scentPyramid.middle || '圆润纯花','Soft florals')}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#8C7E6A] block font-mono">尾调 Base</span>
-                        <span className="font-medium text-[#1C2E20] text-[11px] truncate block">{product.scentPyramid.base || '沉稳木质'}</span>
+                        <span className="text-[10px] text-[#8C7E6A] block font-mono">{L('尾调','Base Note')}</span>
+                        <span className="font-medium text-[#1C2E20] text-[11px] truncate block">{dv(product.scentPyramid.base || '沉稳木质','Warm woods')}</span>
                       </div>
                     </div>
                   )}
@@ -877,7 +891,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     </h2>
 
                     <p className="text-xs text-[#8C7E6A] font-sans italic mt-1 font-medium">
-                      {lang === 'en' ? product.cn : product.en} {product.latinName && `· [ ${product.latinName} ]`}
+                      {lang === 'bi' ? `${product.cn} · ${product.en}` : ''} {product.latinName && `· [ ${product.latinName} ]`}
                     </p>
                     {lang !== 'zh' && (
                       <div className="mt-3 rounded-2xl bg-[#F5EFEA] border border-[#B08968]/25 p-3.5 text-xs leading-relaxed text-[#3A2B1D] space-y-1.5">
@@ -886,7 +900,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         <p>Price: {product.prices[0]} (≈ $${Math.max(1, Math.round(parseFloat(String(product.prices[0]).replace(/[^0-9.]/g, '')) / 7.2))} USD) · {getStock(product.code) > 0 ? 'In stock, ready to ship' : 'Waitlist open'} · Free shipping over $49</p>
                         <p>COA/MSDS batch-verified. Ships from China in 7–12 business days, PayPal secure checkout.</p>
                         {PRODUCT_EN_NOTES[product.code] && <p>{PRODUCT_EN_NOTES[product.code]}</p>}
-                        <p className="text-[#8C7E6A]">Detailed notes below are in Chinese; full English notes are being added. Questions: 2026unio@gmail.com</p>
+                        <p className="text-[#8C7E6A]">Questions about this work? Email 2026unio@gmail.com — we reply in English.</p>
                       </div>
                     )}
                   </div>
@@ -899,10 +913,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         <div className="flex items-center justify-between border-b border-[#B08968]/20 pb-1.5">
                           <span className="font-serif font-bold text-[#3A2B1D] flex items-center gap-1.5">
                             <FlaskConical className="w-4 h-4 text-[#B08968]" />
-                            复方精油成分构成表 (Ingredients List)
+                            {L('复方精油成分构成表','Ingredients List')}
                           </span>
                           <span className="text-[10px] font-mono text-[#B08968] bg-[#E8DAC8]/60 px-2 py-0.5 rounded-full font-bold">
-                            100% 纯天然复方
+                            {L('100% 纯天然复方','100% Natural Blend')}
                           </span>
                         </div>
 
@@ -910,13 +924,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-0.5">
                           {(product.ingredients && product.ingredients.length > 0 
                             ? product.ingredients 
-                            : (product.blendFormula ? product.blendFormula.map(b => b.ingredient) : ['地标原萃精油'])
+                            : (product.blendFormula ? product.blendFormula.map(b => b.ingredient) : [L('地标原萃精油','Origin-distilled oils')])
                           ).map((ing, idx) => (
                             <div key={idx} className="p-2 rounded-xl bg-white/80 border border-[#B08968]/20 flex items-center gap-1.5 shadow-2xs">
                               <span className="w-4 h-4 rounded-full bg-[#E8DAC8] text-[#3A2B1D] text-[9px] font-mono flex items-center justify-center font-bold shrink-0">
                                 {idx + 1}
                               </span>
-                              <span className="font-semibold text-[#1C2E20] truncate text-[11px]">{ing}</span>
+                              <span className="font-semibold text-[#1C2E20] truncate text-[11px]">{dv(ing,'Botanical ingredient')}</span>
                             </div>
                           ))}
                         </div>
@@ -927,17 +941,17 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         <div className="flex items-center justify-between border-b border-[#B08968]/25 pb-1.5">
                           <span className="font-serif font-bold text-[#E8DAC8] flex items-center gap-1.5 text-xs">
                             <Sparkles className="w-4 h-4 text-[#B08968]" />
-                            配方调配思路与分子协同 (Formulation Concept)
+                            {L('配方调配思路与分子协同','Formulation Concept')}
                           </span>
                           <span className="text-[9px] font-mono text-[#B08968] bg-black/40 px-2 py-0.5 rounded">
-                            微滴冷熟化
+                            {L('微滴冷熟化','Cold-matured')}
                           </span>
                         </div>
                         <p className="text-[11px] leading-relaxed font-sans text-[#E8DAC8]/90 text-justify">
-                          {product.formulation || (product.blendFormula 
+                          {lang === 'en' ? (PRODUCT_EN_NOTES[product.code] || 'A UNIO signature blend, composed by volatility tiers so top, heart and base notes unfold in balance.') : (product.formulation || (product.blendFormula 
                             ? `本复方精油由 ${product.blendFormula.map(b => b.ingredient).join('、')} 按科学挥发阶梯与分子协同金字塔黄金比例调配，发挥全维协同疗愈功效。` 
                             : '严选地标原产地精油按科学挥发阶梯协同调配，发挥全维协同功效。'
-                          )}
+                          ))}
                         </p>
                       </div>
                     </div>
@@ -946,32 +960,32 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="flex items-start gap-2 p-2 rounded-xl bg-white/80 shadow-2xs">
                         <Package className="w-4 h-4 text-[#7B5294] mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-[#7B5294] block font-medium">器物材质</span>
-                          <span className="font-semibold text-[#1C2E20]">{product.artifactSpecs?.material || '天然陶石原木'}</span>
+                          <span className="text-[10px] text-[#7B5294] block font-medium">{L('器物材质','Material')}</span>
+                          <span className="font-semibold text-[#1C2E20]">{dv(product.artifactSpecs?.material || '天然陶石原木','Natural ceramic & wood')}</span>
                         </div>
                       </div>
 
                       <div className="flex items-start gap-2 p-2 rounded-xl bg-white/80 shadow-2xs">
                         <Sparkles className="w-4 h-4 text-[#7B5294] mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-[#7B5294] block font-medium">手作工艺</span>
-                          <span className="font-semibold text-[#1C2E20]">{product.artifactSpecs?.craft || '匠人手工精雕研磨'}</span>
+                          <span className="text-[10px] text-[#7B5294] block font-medium">{L('手作工艺','Craft')}</span>
+                          <span className="font-semibold text-[#1C2E20]">{dv(product.artifactSpecs?.craft || '匠人手工精雕研磨','Handcrafted')}</span>
                         </div>
                       </div>
 
                       <div className="flex items-start gap-2 p-2 rounded-xl bg-white/80 shadow-2xs">
                         <Compass className="w-4 h-4 text-[#7B5294] mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-[#7B5294] block font-medium">推荐使用场景</span>
-                          <span className="font-semibold text-[#1C2E20]">{product.artifactSpecs?.scene || '书房案头 / 茶室静修'}</span>
+                          <span className="text-[10px] text-[#7B5294] block font-medium">{L('推荐使用场景','Best For')}</span>
+                          <span className="font-semibold text-[#1C2E20]">{dv(product.artifactSpecs?.scene || '书房案头 / 茶室静修','Study & tea room')}</span>
                         </div>
                       </div>
 
                       <div className="flex items-start gap-2 p-2 rounded-xl bg-white/80 shadow-2xs">
                         <ShieldCheck className="w-4 h-4 text-[#7B5294] mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-[#7B5294] block font-medium">美学规格尺寸</span>
-                          <span className="font-semibold text-[#1C2E20]">{product.artifactSpecs?.dimension || '标准美学配件'}</span>
+                          <span className="text-[10px] text-[#7B5294] block font-medium">{L('美学规格尺寸','Dimensions')}</span>
+                          <span className="font-semibold text-[#1C2E20]">{dv(product.artifactSpecs?.dimension || '标准美学配件','Standard size')}</span>
                         </div>
                       </div>
                     </div>
@@ -981,32 +995,32 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="flex items-start gap-2 p-2 rounded-xl bg-[#FAF8F5]/80">
                         <MapPin className="w-4 h-4 text-[#8C7E6A] mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-[#8C7E6A] block">植物产地 (Origin)</span>
-                          <span className="font-semibold text-[#1C2E20]">{product.origin}</span>
+                          <span className="text-[10px] text-[#8C7E6A] block">{L('植物产地','Origin')}</span>
+                          <span className="font-semibold text-[#1C2E20]">{dv(product.origin,'See English summary above')}</span>
                         </div>
                       </div>
 
                       <div className="flex items-start gap-2 p-2 rounded-xl bg-[#FAF8F5]/80">
                         <Feather className="w-4 h-4 text-[#8C7E6A] mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-[#8C7E6A] block">利用部位 (Plant Part)</span>
-                          <span className="font-semibold text-[#1C2E20]">{product.plantPart || '全株芳香部位'}</span>
+                          <span className="text-[10px] text-[#8C7E6A] block">{L('利用部位','Plant Part')}</span>
+                          <span className="font-semibold text-[#1C2E20]">{dv(product.plantPart || '全株芳香部位','Aromatic plant part')}</span>
                         </div>
                       </div>
 
                       <div className="flex items-start gap-2 p-2 rounded-xl bg-[#FAF8F5]/80">
                         <Droplet className="w-4 h-4 text-[#8C7E6A] mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-[#8C7E6A] block">萃取/提取方式</span>
-                          <span className="font-semibold text-[#1C2E20]">{product.extractionMethod || '水蒸气蒸馏法'}</span>
+                          <span className="text-[10px] text-[#8C7E6A] block">{L('萃取/提取方式','Extraction')}</span>
+                          <span className="font-semibold text-[#1C2E20]">{dv(product.extractionMethod || '水蒸气蒸馏法','Steam distilled')}</span>
                         </div>
                       </div>
 
                       <div className="flex items-start gap-2 p-2 rounded-xl bg-[#FAF8F5]/80">
                         <TestTube className="w-4 h-4 text-[#8C7E6A] mt-0.5 shrink-0" />
                         <div>
-                          <span className="text-[10px] text-[#8C7E6A] block">植物科属</span>
-                          <span className="font-semibold text-[#1C2E20] truncate block">{product.botanicalFamily || '原生植物体系'}</span>
+                          <span className="text-[10px] text-[#8C7E6A] block">{L('植物科属','Botanical Family')}</span>
+                          <span className="font-semibold text-[#1C2E20] truncate block">{dv(product.botanicalFamily || '原生植物体系','Native botanical family')}</span>
                         </div>
                       </div>
                     </div>
@@ -1016,14 +1030,14 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   <div className="p-3 rounded-xl bg-[#E8DAC8]/30 border border-[#8C7E6A]/25 text-xs flex items-center gap-2">
                     <Clock className="w-4 h-4 text-[#8C7E6A] shrink-0" />
                     <div>
-                      <span className="text-[10px] text-[#8C7E6A] font-bold block">保存与质保规范 Storage & Shelf Life</span>
-                      <span className="text-[#2D2D2A] text-[11px] leading-snug block">{product.storageInfo}</span>
+                      <span className="text-[10px] text-[#8C7E6A] font-bold block">{L('保存与质保规范','Storage & Shelf Life')}</span>
+                      <span className="text-[#2D2D2A] text-[11px] leading-snug block">{dv(product.storageInfo,'Store sealed in a cool, dark place away from sunlight.')}</span>
                     </div>
                   </div>
 
                   {/* Price & Specs Tags（可点选规格） */}
                   <div className="p-3.5 rounded-2xl bg-[#EFEDE7] border border-[#8C7E6A]/20 flex items-center justify-between gap-2">
-                    <span className="text-xs text-[#8C7E6A] font-medium">规格与价格 Specification</span>
+                    <span className="text-xs text-[#8C7E6A] font-medium">{L('规格与价格','Size & Price')}</span>
                     <div className="flex flex-wrap gap-2 text-xs font-mono font-bold text-[#1C2E20]">
                       {product.prices.map((price, i) => (
                         <button
@@ -1047,7 +1061,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <button
                         onClick={() => setBuyQty((q) => Math.max(1, q - 1))}
                         className="w-9 h-11 rounded-xl bg-[#EFEDE7] border border-[#8C7E6A]/25 flex items-center justify-center text-[#2D2D2A] hover:bg-[#E8DAC8] transition-colors"
-                        title="减少数量"
+                        title={L("减少数量","Decrease quantity")}
                       >
                         <Minus className="w-4 h-4" />
                       </button>
@@ -1055,7 +1069,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <button
                         onClick={() => setBuyQty((q) => Math.min(99, q + 1))}
                         className="w-9 h-11 rounded-xl bg-[#EFEDE7] border border-[#8C7E6A]/25 flex items-center justify-center text-[#2D2D2A] hover:bg-[#E8DAC8] transition-colors"
-                        title="增加数量"
+                        title={L("增加数量","Increase quantity")}
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -1101,7 +1115,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   <div className="space-y-4">
                                   {/* ALICE 创始人 · 芳疗临床日记与理化实证（grid 第二列；合/香系列 ERIC 隐藏时 ALICE 全宽） */}
               {/* ALICE 创始人 · 芳疗临床日记与理化实证 */}
-              {product.aliceDiary ? (
+              {lang !== 'en' && product.aliceDiary ? (
                 <div className="p-5 rounded-3xl bg-[#F4EFEE] border border-[#8C7E6A]/30 space-y-4 shadow-md relative overflow-hidden">
                   <div className="absolute top-3 right-4 text-8xl font-serif text-[#8C7E6A]/10 select-none pointer-events-none font-bold">
                     Alice
@@ -1115,7 +1129,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                           {product.aliceDiary.title}
                         </h3>
                         <p className="text-[11px] text-[#8C7E6A] font-sans">
-                          ALICE 创始人 · 芳疗临床日记与理化结构实证
+                          {L('ALICE 创始人 · 芳疗临床日记与理化结构实证','By Alice, Founder')}
                         </p>
                       </div>
                     </div>
@@ -1135,7 +1149,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     <div className="p-3.5 rounded-2xl bg-[#E8DAC8]/40 border border-[#8C7E6A]/25 text-xs space-y-1">
                       <span className="font-bold text-[#1C2E20] font-sans flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-[#8C7E6A]" />
-                        <span>Alice 临床理化核心观察 Observation</span>
+                        <span>{L('Alice 临床理化核心观察','Alice — Key Observation')}</span>
                       </span>
                       <p className="text-[#2D2D2A] leading-relaxed">{product.aliceDiary.keyObservation}</p>
                     </div>
@@ -1146,7 +1160,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     <div className="p-3.5 rounded-2xl bg-[#1C2E20] text-[#E8DAC8] text-xs space-y-1">
                       <span className="font-bold font-sans text-[#C5B49A] flex items-center gap-1.5">
                         <Droplet className="w-3.5 h-3.5 text-[#C5B49A]" />
-                        <span>Alice 推荐理化成分复配指南 Blend Synergy</span>
+                        <span>{L('Alice 推荐理化成分复配指南','Alice — Blend Synergy')}</span>
                       </span>
                       <p className="text-[#E8DAC8]/90 font-mono text-[11px] leading-relaxed">{product.aliceDiary.blendSuggestion}</p>
                     </div>
@@ -1156,10 +1170,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                 <div className="p-5 rounded-3xl bg-[#1C2E20] text-[#E8DAC8] border border-[#8C7E6A]/35 space-y-3 shadow-md">
                   <div className="flex items-center gap-2 border-b border-[#8C7E6A]/30 pb-2">
                     <BookOpen className="w-5 h-5 text-[#C5B49A]" />
-                    <h3 className="font-serif text-base font-bold text-white">ALICE 创始人 · 芳疗手记与理化实证</h3>
+                    <h3 className="font-serif text-base font-bold text-white">{L('ALICE 创始人 · 芳疗手记与理化实证','Notes from Alice, Founder')}</h3>
                   </div>
                   <p className="text-xs leading-relaxed font-serif italic">
-                    “{product.aromatherapistNotes || product.description}”
+                    {lang === 'en' ? (PRODUCT_EN_NOTES[product.code] || 'Handcrafted in small batches and batch-verified by COA/MSDS. Full English notes are being added work by work.') : `“${product.aromatherapistNotes || product.description}”`}
                   </p>
                 </div>
               )}
@@ -1176,44 +1190,44 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     <div className="flex items-center gap-2">
                       <Package className="w-4.5 h-4.5 text-[#7B5294]" />
                       <h3 className="text-sm sm:text-base font-serif font-bold text-[#2F1D3A]">
-                        【器物美学工艺与香道规格 Specification】
+                        {L('【器物美学工艺与香道规格】','Craft & Specifications')}
                       </h3>
                     </div>
                     <span className="text-[10px] font-mono text-[#7B5294] bg-[#EAE2EF] px-2.5 py-0.5 rounded-full font-bold">
-                      自然物语 · 香道工艺
+                      {L('自然物语 · 香道工艺','Natural Craft')}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div className="p-3 rounded-xl bg-white border border-[#7B5294]/20 space-y-1">
-                      <span className="text-[10px] text-[#7B5294] font-bold block font-mono">材质 Material</span>
-                      <p className="font-semibold text-[#1C2E20]">{product.artifactSpecs.material}</p>
+                      <span className="text-[10px] text-[#7B5294] font-bold block font-mono">{L('材质','Material')}</span>
+                      <p className="font-semibold text-[#1C2E20]">{dv(product.artifactSpecs.material,'Natural materials')}</p>
                     </div>
 
                     <div className="p-3 rounded-xl bg-white border border-[#7B5294]/20 space-y-1">
-                      <span className="text-[10px] text-[#7B5294] font-bold block font-mono">制作工艺 Handcraft</span>
-                      <p className="font-semibold text-[#1C2E20]">{product.artifactSpecs.craft}</p>
+                      <span className="text-[10px] text-[#7B5294] font-bold block font-mono">{L('制作工艺','Handcraft')}</span>
+                      <p className="font-semibold text-[#1C2E20]">{dv(product.artifactSpecs.craft,'Handcrafted')}</p>
                     </div>
 
                     <div className="p-3 rounded-xl bg-white border border-[#7B5294]/20 space-y-1">
-                      <span className="text-[10px] text-[#7B5294] font-bold block font-mono">推荐使用场景 Usage Scene</span>
-                      <p className="font-semibold text-[#1C2E20]">{product.artifactSpecs.scene}</p>
+                      <span className="text-[10px] text-[#7B5294] font-bold block font-mono">{L('推荐使用场景','Best For')}</span>
+                      <p className="font-semibold text-[#1C2E20]">{dv(product.artifactSpecs.scene,'Study & tea room')}</p>
                     </div>
 
                     <div className="p-3 rounded-xl bg-white border border-[#7B5294]/20 space-y-1">
-                      <span className="text-[10px] text-[#7B5294] font-bold block font-mono">产品规格尺寸 Dimensions</span>
-                      <p className="font-semibold text-[#1C2E20]">{product.artifactSpecs.dimension || '标准规格'}</p>
+                      <span className="text-[10px] text-[#7B5294] font-bold block font-mono">{L('产品规格尺寸','Dimensions')}</span>
+                      <p className="font-semibold text-[#1C2E20]">{dv(product.artifactSpecs.dimension || '标准规格','Standard size')}</p>
                     </div>
                   </div>
                 </div>
               )}
 
               {/* Benefits Highlight Tags */}
-              {product.benefits && product.benefits.length > 0 && (
+              {lang !== 'en' && product.benefits && product.benefits.length > 0 && (
                 <div className="p-4 rounded-2xl bg-[#EFEDE7] border border-[#8C7E6A]/20 space-y-2">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#8C7E6A]" />
-                    <span className="text-xs text-[#1C2E20] font-serif font-bold">核心常见功效 Highlight Benefits</span>
+                    <span className="text-xs text-[#1C2E20] font-serif font-bold">{L('核心常见功效','Highlight Benefits')}</span>
                   </div>
                   <div className="flex flex-wrap gap-2 pt-1">
                     {product.benefits.map((benefit, i) => (
@@ -1229,18 +1243,18 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
               )}
 
               {/* Featured User Review Teaser Card */}
-              {reviewsList.length > 0 && (
+              {lang !== 'en' && reviewsList.length > 0 && (
                 <div className="p-4 rounded-2xl bg-[#F4EFEE] border border-[#8C7E6A]/25 space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <MessageSquareQuote className="w-4 h-4 text-[#8C7E6A]" />
-                      <span className="text-xs font-serif font-bold text-[#1C2E20]">爱用者真实体感口碑 Community Impression</span>
+                      <span className="text-xs font-serif font-bold text-[#1C2E20]">{L('爱用者真实体感口碑','Community Impression')}</span>
                     </div>
                     <button
                       onClick={() => setActiveTab('reviews')}
                       className="text-[11px] font-mono text-[#8C7E6A] hover:text-[#1C2E20] underline transition-colors"
                     >
-                      查看全部 {reviewsList.length} 条评价 →
+                      {L(`查看全部 ${reviewsList.length} 条评价`,`View all ${reviewsList.length} reviews`)} →
                     </button>
                   </div>
 
@@ -1281,18 +1295,18 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
               <div className="p-4 rounded-2xl bg-[#1C2E20] text-[#E8DAC8] space-y-1">
                 <h3 className="font-serif text-lg font-bold flex items-center gap-2">
                   <HeartHandshake className="w-5 h-5 text-[#C5B49A]" />
-                  <span>多维运用场景与芳疗理疗建议</span>
+                  <span>{L('多维运用场景与芳疗理疗建议','Benefits & How to Use')}</span>
                 </h3>
                 <p className="text-xs text-[#E8DAC8]/80">
-                  结合现代科研文献与经典芳疗经验，将 {product.cn} 的植萃活性融入日常生活场景。
+                  {lang === 'en' ? `How to bring ${pname(product)} into daily rituals — diffusion, massage and self-care.` : `结合现代科研文献与经典芳疗经验，将 ${product.cn} 的植萃活性融入日常生活场景。`}
                 </p>
               </div>
 
               {/* Benefits Grid */}
               <div className="p-4 rounded-2xl bg-[#EFEDE7] border border-[#8C7E6A]/20 space-y-2">
-                <span className="text-xs font-serif font-bold text-[#1C2E20] block">主要适用调理领域 Core Application Areas</span>
+                <span className="text-xs font-serif font-bold text-[#1C2E20] block">{L('主要适用调理领域','Core Application Areas')}</span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {product.benefits?.map((b, i) => (
+                  {(lang === 'en' ? ['Daily diffusion','Massage blends','Evening rituals','Self-care'] : product.benefits)?.map((b, i) => (
                     <div key={i} className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#8C7E6A]/20 text-xs font-medium text-[#1C2E20] flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-[#8C7E6A]"></span>
                       <span>{b}</span>
@@ -1303,7 +1317,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
 
               {/* Application Scenarios Cards */}
               <div className="space-y-3">
-                {product.applicationScenarios?.map((scenario, idx) => (
+                {(lang === 'en' ? [{title:'Diffuse',method:'3–5 drops',desc:'Add 3–5 drops to a diffuser for 30–60 minutes in a ventilated room.'},{title:'Massage',method:'Dilute first',desc:'Dilute in a carrier oil (see the dilution calculator in Ingredients) and massage gently. Patch test first.'},{title:'Evening ritual',method:'Before bed',desc:'Diffuse or apply diluted to shoulders and feet as part of a wind-down routine.'}] : product.applicationScenarios)?.map((scenario, idx) => (
                   <div 
                     key={idx}
                     className="p-4 rounded-2xl bg-[#EFEDE7] border border-[#8C7E6A]/20 space-y-2 hover:border-[#8C7E6A]/50 transition-all shadow-xs"
@@ -1336,10 +1350,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
               <div className="p-4 rounded-2xl bg-[#EFEDE7] border border-[#8C7E6A]/20 space-y-1">
                 <h3 className="font-serif text-base font-bold text-[#1C2E20] flex items-center gap-2">
                   <TestTube className="w-5 h-5 text-[#8C7E6A]" />
-                  <span>气相色谱 (GC-MS) 核心活性成分解析</span>
+                  <span>{L('气相色谱 (GC-MS) 核心活性成分解析','GC-MS Key Compounds')}</span>
                 </h3>
                 <p className="text-xs text-[#8C7E6A]">
-                  UNIO Aroma 每批次精油均经过独立实验室气相色谱与质谱联用分析，确立天然纯正化学分型。
+                  {L('UNIO Aroma 每批次精油均经过独立实验室气相色谱与质谱联用分析，确立天然纯正化学分型。','Every UNIO batch is GC-MS analyzed by an independent lab to confirm its natural chemotype.')}
                 </p>
               </div>
 
@@ -1353,7 +1367,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     <div className="flex items-center justify-between border-b border-[#8C7E6A]/15 pb-2">
                       <span className="font-serif font-bold text-xs text-[#1C2E20] flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-[#1C2E20]"></span>
-                        {compound.name}
+                        {dv(compound.name,'Key compound')}
                       </span>
                       {compound.percentage && (
                         <span className="px-2.5 py-0.5 rounded-full bg-[#1C2E20] text-[#E8DAC8] font-mono text-xs font-bold">
@@ -1363,7 +1377,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     </div>
 
                     <p className="text-xs text-[#2D2D2A]/80 leading-relaxed pt-1">
-                      {compound.effect}
+                      {dv(compound.effect,'A naturally occurring aromatic compound identified in this batch by GC-MS.')}
                     </p>
 
                     {/* Simple Bar Visualizer if percentage exists */}
@@ -1396,13 +1410,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     </div>
                     <div>
                       <h4 className="font-serif text-base font-bold text-[#E8DAC8] flex items-center gap-2">
-                        <span>成分协同分析与品牌体系搭配推荐</span>
+                        <span>{L('成分协同分析与品牌体系搭配推荐','Synergy Pairing Recommendations')}</span>
                         <span className="px-2 py-0.5 rounded-full bg-[#C5B49A] text-[#1C2E20] text-[10px] font-mono font-bold">
                           SYNERGY LAB
                         </span>
                       </h4>
                       <p className="text-xs text-[#E8DAC8]/70 font-sans mt-0.5">
-                        依据 GC-MS 分子结构与 UNIO 品牌产品体系相性算法，自动匹配最佳辅助精油
+                        {L('依据 GC-MS 分子结构与 UNIO 品牌产品体系相性算法，自动匹配最佳辅助精油','Matched by GC-MS profile and the UNIO pairing system')}
                       </p>
                     </div>
                   </div>
@@ -1427,23 +1441,23 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         <div className="flex items-center gap-3">
                           <img loading="lazy" decoding="async"
                             src={rec.product.image}
-                            alt={rec.product.cn}
+                            alt={pname(rec.product)}
                             className="w-12 h-12 rounded-xl object-cover border border-[#8C7E6A]/30 shrink-0"
                           />
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="font-serif font-bold text-sm text-[#E8DAC8]">
-                                {rec.product.cn}
+                                {pname(rec.product)}
                               </span>
                               <span className="text-xs text-[#C5B49A] font-mono">
                                 ({rec.product.code})
                               </span>
                               <span className="px-2 py-0.5 rounded-full bg-[#C5B49A]/20 text-[#C5B49A] text-[10px] font-mono font-bold">
-                                {rec.matchScore}% 协同契合
+                                {rec.matchScore}% {L('协同契合','match')}
                               </span>
                             </div>
                             <p className="text-[11px] text-[#E8DAC8]/70 font-mono mt-0.5">
-                              {rec.product.en} · {rec.product.subgroup}
+                              {lang === 'en' ? rec.product.code : `${rec.product.en} · ${rec.product.subgroup}`}
                             </p>
                           </div>
                         </div>
@@ -1453,23 +1467,23 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                             <button
                               onClick={() => {
                                 onAddToCustomBlend(rec.product);
-                                setBlendAddedToast(`已将【${rec.product.cn}】与【${product.cn}】加入调香配方案`);
+                                setBlendAddedToast(L(`已将【${rec.product.cn}】与【${product.cn}】加入调香配方案`,`Added ${pname(rec.product)} + ${pname(product)} to your blend plan`));
                                 setTimeout(() => setBlendAddedToast(null), 3000);
                               }}
                               className="px-3 py-1.5 rounded-xl bg-[#C5B49A] hover:bg-[#E8DAC8] text-[#1C2E20] text-xs font-bold transition-all flex items-center gap-1 shadow-xs active:scale-95"
-                              title="加入我的定制调香案"
+                              title={L("加入我的定制调香案","Add to my blend plan")}
                             >
                               <Plus className="w-3.5 h-3.5" />
-                              <span>加入调香案</span>
+                              <span>{L('加入调香案','Add to Blend')}</span>
                             </button>
                           )}
 
                           <button
                             onClick={() => handleSwitchToProduct(rec.product)}
                             className="px-3 py-1.5 rounded-xl bg-[#1C2E20] hover:bg-[#2A3F30] border border-[#8C7E6A]/40 text-[#E8DAC8] text-xs font-medium transition-all flex items-center gap-1 active:scale-95"
-                            title="查看此产品完整档案"
+                            title={L("查看此产品完整档案","View full dossier")}
                           >
-                            <span>查看档案</span>
+                            <span>{L('查看档案','View')}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -1480,12 +1494,12 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         <div className="flex items-center justify-between text-[#C5B49A] text-[11px] font-mono font-bold">
                           <span className="flex items-center gap-1">
                             <Sparkles className="w-3 h-3 text-[#C5B49A]" />
-                            {rec.synergyType}
+                            {dv(rec.synergyType,'Synergy pairing')}
                           </span>
-                          <span className="text-[#E8DAC8]/80 font-normal">{rec.ratio}</span>
+                          <span className="text-[#E8DAC8]/80 font-normal">{dv(rec.ratio,'See dilution calculator')}</span>
                         </div>
                         <p className="text-[#E8DAC8]/90 text-[11px] leading-relaxed">
-                          {rec.principle}
+                          {dv(rec.principle,'These two works complement each other in volatility and character — try them together in diffusion or a diluted massage blend.')}
                         </p>
                       </div>
                     </div>
@@ -1528,13 +1542,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     </div>
                     <div>
                       <h4 className="font-serif text-base font-bold text-[#E8DAC8] flex items-center gap-2">
-                        <span>精油安全稀释与配比滴数计算器</span>
+                        <span>{L('精油安全稀释与配比滴数计算器','Dilution & Drop Calculator')}</span>
                         <span className="px-2 py-0.5 rounded-full bg-[#C5B49A]/20 text-[#C5B49A] text-[10px] font-mono font-bold border border-[#C5B49A]/30">
-                          1ml ≈ 20滴
+                          1 ml ≈ 20 {L('滴','drops')}
                         </span>
                       </h4>
                       <p className="text-xs text-[#E8DAC8]/70 font-sans mt-0.5">
-                        精准换算基础油容量与目标浓度滴数，确保高纯度单方精油调配之安全性与功效最大化
+                        {L('精准换算基础油容量与目标浓度滴数，确保高纯度单方精油调配之安全性与功效最大化','Convert carrier volume and target dilution into exact drops for safe blending.')}
                       </p>
                     </div>
                   </div>
@@ -1546,16 +1560,16 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     {/* 1. Carrier Oil Volume */}
                     <div className="space-y-2">
                       <label className="text-xs font-serif font-bold text-[#C5B49A] flex justify-between items-center">
-                        <span>1. 基础油/植物油容量 (ml)</span>
+                        <span>1. {L('基础油/植物油容量','Carrier oil volume')} (ml)</span>
                         <span className="text-white font-mono">{calcCarrierMl} ml</span>
                       </label>
                       {/* Preset Buttons */}
                       <div className="grid grid-cols-4 gap-1.5">
                         {[
-                          { label: '10ml', value: 10, desc: '眼周/局部' },
-                          { label: '30ml', value: 30, desc: '日常面部' },
-                          { label: '50ml', value: 50, desc: '身体按摩' },
-                          { label: '100ml', value: 100, desc: '居家大瓶' },
+                          { label: '10ml', value: 10, desc: L('眼周/局部','Eye / spot') },
+                          { label: '30ml', value: 30, desc: L('日常面部','Daily facial') },
+                          { label: '50ml', value: 50, desc: L('身体按摩','Body massage') },
+                          { label: '100ml', value: 100, desc: L('居家大瓶','Home bottle') },
                         ].map((preset) => (
                           <button
                             key={preset.value}
@@ -1574,7 +1588,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       </div>
                       {/* Custom Input */}
                       <div className="flex items-center gap-2 pt-1">
-                        <span className="text-[11px] text-[#E8DAC8]/70 font-mono">自定义容量:</span>
+                        <span className="text-[11px] text-[#E8DAC8]/70 font-mono">{L('自定义容量','Custom')}: </span>
                         <input
                           type="number"
                           min={1}
@@ -1583,23 +1597,23 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                           onChange={(e) => setCalcCarrierMl(Math.max(1, Number(e.target.value) || 1))}
                           className="w-20 px-2.5 py-1 rounded-lg bg-black/40 border border-white/20 text-xs font-mono text-center text-[#E8DAC8] focus:outline-none focus:border-[#C5B49A]"
                         />
-                        <span className="text-xs font-mono text-[#E8DAC8]/70">毫升 (ml)</span>
+                        <span className="text-xs font-mono text-[#E8DAC8]/70">ml</span>
                       </div>
                     </div>
 
                     {/* 2. Dilution Percentage */}
                     <div className="space-y-2 pt-2 border-t border-white/10">
                       <label className="text-xs font-serif font-bold text-[#C5B49A] flex justify-between items-center">
-                        <span>2. 目标稀释浓度 (%)</span>
+                        <span>2. {L('目标稀释浓度','Target dilution')} (%)</span>
                         <span className="text-white font-mono">{calcDilutionPercent}%</span>
                       </label>
                       {/* Presets */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                         {[
-                          { label: '0.5%', value: 0.5, desc: '敏弱肌/眼周' },
-                          { label: '1.0%', value: 1.0, desc: '日常面部' },
-                          { label: '2.0%', value: 2.0, desc: '身体舒压' },
-                          { label: '3.0%', value: 3.0, desc: '局部强效' },
+                          { label: '0.5%', value: 0.5, desc: L('敏弱肌/眼周','Sensitive / eye') },
+                          { label: '1.0%', value: 1.0, desc: L('日常面部','Daily facial') },
+                          { label: '2.0%', value: 2.0, desc: L('身体舒压','Body unwind') },
+                          { label: '3.0%', value: 3.0, desc: L('局部强效','Spot intensive') },
                         ].map((preset) => (
                           <button
                             key={preset.value}
@@ -1622,7 +1636,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     {synergyRecommendations.length > 0 && (
                       <div className="space-y-1.5 pt-2 border-t border-white/10">
                         <label className="text-xs font-serif font-bold text-[#C5B49A]">
-                          3. 选择协同复配搭档 (自动分拆滴数)
+                          3. {L('选择协同复配搭档 (自动分拆滴数)','Choose a synergy partner (drops split automatically)')}
                         </label>
                         <select
                           value={selectedPartnerIndex}
@@ -1631,7 +1645,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         >
                           {synergyRecommendations.map((rec, idx) => (
                             <option key={idx} value={idx} className="bg-[#1C2E20] text-[#E8DAC8]">
-                              与【{rec.product.cn}】协同复配 ({rec.synergyType})
+                              {L(`与【${rec.product.cn}】协同复配`,`Pair with ${pname(rec.product)}`)} ({dv(rec.synergyType,'Synergy pairing')})
                             </option>
                           ))}
                         </select>
@@ -1645,19 +1659,19 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="flex items-center justify-between text-xs text-[#C5B49A] font-mono border-b border-white/10 pb-2">
                         <span className="flex items-center gap-1 font-bold">
                           <FlaskConical className="w-3.5 h-3.5" />
-                          配比换算结果
+                          {L('配比换算结果','Your blend')}
                         </span>
-                        <span>换算基准: 1ml = 20滴</span>
+                        <span>{L('换算基准','Basis')}: 1 ml = 20 {L('滴','drops')}</span>
                       </div>
 
                       {/* Big Drops Display */}
                       <div className="my-3 text-center p-3 rounded-xl bg-black/30 border border-white/5">
                         <div className="text-[10px] text-[#E8DAC8]/70 font-mono">
-                          {calcCarrierMl}ml 基础油 + {calcDilutionPercent}% 浓度需要精油总量
+                          {calcCarrierMl} ml {L('基础油','carrier')} + {calcDilutionPercent}% {L('浓度需要精油总量','dilution needs')}
                         </div>
                         <div className="text-3xl font-serif font-bold text-[#C5B49A] mt-1 flex items-center justify-center gap-1">
                           <Droplet className="w-7 h-7 text-[#C5B49A] animate-pulse" />
-                          <span>{calcTotalDrops} 滴</span>
+                          <span>{calcTotalDrops} {L('滴','drops')}</span>
                         </div>
                       </div>
 
@@ -1665,15 +1679,15 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       {partnerProduct && (
                         <div className="space-y-2 text-xs">
                           <div className="text-[11px] font-serif font-bold text-[#C5B49A]">
-                            【推荐分拆复配比例】:
+                            {L('【推荐分拆复配比例】','Suggested split')}:
                           </div>
                           <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
                             <div className="flex justify-between items-center">
                               <span className="font-serif text-[#E8DAC8] flex items-center gap-1">
-                                <span>主调: 【{product.cn}】</span>
+                                <span>{L('主调','Main')}: 【{pname(product)}】</span>
                               </span>
                               <span className="font-mono font-bold text-[#C5B49A]">
-                                {dropsProductA} 滴
+                                {dropsProductA} {L('滴','drops')}
                               </span>
                             </div>
                             <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
@@ -1685,10 +1699,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
 
                             <div className="flex justify-between items-center pt-1">
                               <span className="font-serif text-[#E8DAC8] flex items-center gap-1">
-                                <span>协同: 【{partnerProduct.cn}】</span>
+                                <span>{L('协同','Partner')}: 【{pname(partnerProduct)}】</span>
                               </span>
                               <span className="font-mono font-bold text-[#C5B49A]">
-                                {dropsProductB} 滴
+                                {dropsProductB} {L('滴','drops')}
                               </span>
                             </div>
                             <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
@@ -1706,10 +1720,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     <div className="p-2.5 rounded-xl bg-black/40 border border-amber-500/30 text-[10px] text-[#E8DAC8]/80 space-y-1">
                       <div className="flex items-center gap-1 text-amber-400 font-bold">
                         <ShieldAlert className="w-3.5 h-3.5" />
-                        <span>专业芳疗调配安全提示</span>
+                        <span>{L('专业芳疗调配安全提示','Blending safety')}</span>
                       </div>
                       <p className="leading-relaxed">
-                        高纯度单方精油切勿未经稀释直接接触黏膜。初次调配建议于手臂内侧进行 24 小时皮试。敏感肌、眼周及婴幼儿调配浓度请保持在 0.5% 以下。
+                        {L('高纯度单方精油切勿未经稀释直接接触黏膜。初次调配建议于手臂内侧进行 24 小时皮试。敏感肌、眼周及婴幼儿调配浓度请保持在 0.5% 以下。','Never apply undiluted essential oil to mucous membranes. Patch test on the inner arm for 24 hours first. Keep dilution at or below 0.5% for sensitive skin, eye area and children.')}
                       </p>
                     </div>
                   </div>
@@ -1720,30 +1734,30 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   <div className="flex items-center justify-between text-xs font-serif font-bold text-[#C5B49A]">
                     <span className="flex items-center gap-1.5">
                       <Sparkles className="w-4 h-4 text-[#C5B49A]" />
-                      <span>配方卡专属典藏印记（自定义寄语与调配纪念日）</span>
+                      <span>{L('配方卡专属典藏印记（自定义寄语与调配纪念日）','Recipe card keepsake (note & date)')}</span>
                     </span>
                     <span className="text-[10px] text-[#E8DAC8]/60 font-sans font-normal hidden sm:inline">
-                      将高清印刻于生成的 PNG 卡片上
+                      {L('将高清印刻于生成的 PNG 卡片上','Printed on your PNG recipe card')}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div className="sm:col-span-2 space-y-1">
                       <label className="text-[10px] text-[#E8DAC8]/80 block font-serif">
-                        调配人寄语 / 个人备注
+                        {L('调配人寄语 / 个人备注','Your note')}
                       </label>
                       <input
                         type="text"
                         value={customCardNote}
                         onChange={(e) => setCustomCardNote(e.target.value)}
-                        placeholder="例如：赠予挚友Alice·晚安舒压特调"
+                        placeholder={L("例如：赠予挚友Alice·晚安舒压特调","e.g. A bedtime blend for a dear friend")}
                         className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-[#E8DAC8] placeholder-[#E8DAC8]/30 focus:outline-none focus:border-[#C5B49A] transition-all"
                       />
                     </div>
 
                     <div className="space-y-1">
                       <label className="text-[10px] text-[#E8DAC8]/80 block font-serif">
-                        调配 / 纪念日期
+                        {L('调配 / 纪念日期','Blend date')}
                       </label>
                       <input
                         type="date"
@@ -1759,7 +1773,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                 <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
                   <div className="text-[11px] text-[#E8DAC8]/70 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-[#C5B49A] shrink-0" />
-                    <span>自动将配比滴数、调配建议与安全指南整合为带有品牌水印的高清 PNG 配方卡</span>
+                    <span>{L('自动将配比滴数、调配建议与安全指南整合为带有品牌水印的高清 PNG 配方卡','Exports drops, directions and safety notes as a branded PNG recipe card')}</span>
                   </div>
                   <button
                     type="button"
@@ -1768,7 +1782,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#C5B49A] hover:bg-[#E8DAC8] text-[#1C2E20] text-xs font-bold transition-all shadow-md active:scale-95 flex items-center justify-center gap-2 shrink-0 disabled:opacity-50 cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
-                    <span>{isExportingCard ? '配方卡片生成中...' : '导出专属调配配方卡片 (PNG)'}</span>
+                    <span>{isExportingCard ? L('配方卡片生成中...','Generating card...') : L('导出专属调配配方卡片 (PNG)','Export Recipe Card (PNG)')}</span>
                   </button>
                 </div>
 
@@ -1789,13 +1803,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     </div>
                     <div>
                       <h4 className="font-serif text-base font-bold text-[#E8DAC8] flex items-center gap-2">
-                        <span>精油多维疗效与身心作用图谱</span>
+                        <span>{L('精油多维疗效与身心作用图谱','Efficacy Spectrum')}</span>
                         <span className="px-2 py-0.5 rounded-full bg-[#C5B49A] text-[#1C2E20] text-[10px] font-mono font-bold">
                           EFFICACY SPECTRUM
                         </span>
                       </h4>
                       <p className="text-xs text-[#E8DAC8]/70 font-sans mt-0.5">
-                        基于【{product.cn}】核心芳香分子结构，量化呈现五大身心疗愈维度效能
+                        {lang === 'en' ? `Five wellness dimensions for ${pname(product)}, based on its aromatic profile.` : `基于【${product.cn}】核心芳香分子结构，量化呈现五大身心疗愈维度效能`}
                       </p>
                     </div>
                   </div>
@@ -1812,10 +1826,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-serif font-bold text-[#E8DAC8] flex items-center gap-2">
                             <IconComp className="w-4 h-4 text-[#C5B49A]" />
-                            {item.label}
+                            {dv(item.label,['Emotional calm','Deep sleep','Skin barrier','Clear breathing','Focus'][idx] || 'Wellness')}
                           </span>
                           <div className="flex items-center gap-1.5 font-mono">
-                            <span className="text-[10px] text-[#E8DAC8]/60">效能指数</span>
+                            <span className="text-[10px] text-[#E8DAC8]/60">{L('效能指数','Index')}</span>
                             <span className="text-sm font-bold text-[#C5B49A]">{item.score}%</span>
                           </div>
                         </div>
@@ -1829,7 +1843,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         </div>
 
                         <p className="text-[11px] text-[#E8DAC8]/80 leading-relaxed font-sans pl-6">
-                          {item.desc}
+                          {dv(item.desc,['Eases tension and restores emotional balance.','Supports a slower, deeper wind-down.','Comforts and supports the skin barrier.','Freshens the air and open breathing space.','Sharpens focus with a calm, clear mind.'][idx] || '')}
                         </p>
                       </div>
                     );
@@ -1847,13 +1861,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       </div>
                       <div>
                         <h4 className="font-serif text-base font-bold text-amber-100 flex items-center gap-2">
-                          <span>{typeNotice?.typeName || '芳疗'}专属安全提示与禁忌预警</span>
+                          <span>{lang === 'en' ? 'Safety & Cautions' : `${typeNotice?.typeName || '芳疗'}专属安全提示与禁忌预警`}</span>
                           <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-mono font-bold border border-amber-500/30">
                             SAFETY ADVISORY
                           </span>
                         </h4>
                         <p className="text-xs text-[#E8DAC8]/70 font-sans mt-0.5">
-                          针对【{product.cn}】活性成分与理化属性，为您提供严谨专业的临床芳疗指引
+                          {lang === 'en' ? `Professional safety guidance for ${pname(product)}.` : `针对【${product.cn}】活性成分与理化属性，为您提供严谨专业的临床芳疗指引`}
                         </p>
                       </div>
                     </div>
@@ -1865,19 +1879,19 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="flex items-center justify-between">
                         <span className="font-serif text-xs font-bold text-amber-200 flex items-center gap-1.5">
                           <ShieldCheck className="w-4 h-4 text-amber-400" />
-                          <span>配方应用要点与安全指引</span>
+                          <span>{L('配方应用要点与安全指引','Application & Safety')}</span>
                         </span>
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-900/60 text-amber-300 border border-amber-700/40 font-bold">
                           SAFETY ADVISORY
                         </span>
                       </div>
                       <p className="text-xs text-[#E8DAC8]/90 leading-relaxed font-sans">
-                        {typeNotice.statement}
+                        {dv(typeNotice.statement,'Dilute before skin use, patch test first, and follow the cautions below.')}
                       </p>
                       <div className="flex flex-wrap gap-1.5 pt-1.5 border-t border-amber-800/30">
                         {typeNotice.highlights.map((hl, idx) => (
                           <span key={idx} className="px-2 py-0.5 rounded bg-black/40 text-[10px] font-mono text-amber-200/90 border border-amber-800/40">
-                            ✓ {hl}
+                            ✓ {dv(hl,'Dilute before use')}
                           </span>
                         ))}
                       </div>
@@ -1890,14 +1904,14 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="flex items-center justify-between">
                         <span className="font-serif text-xs font-bold text-amber-200 flex items-center gap-1.5">
                           <Baby className="w-4 h-4 text-amber-400" />
-                          孕期及哺乳期使用禁忌
+                          {L('孕期及哺乳期使用禁忌','Pregnancy & Breastfeeding')}
                         </span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${safetyProfile.pregnancyBadgeColor}`}>
-                          {safetyProfile.pregnancyStatus}
+                          {lang === 'en' ? safetyProfile.pregnancyStatusEn : safetyProfile.pregnancyStatus}
                         </span>
                       </div>
                       <p className="text-[11px] text-[#E8DAC8]/80 leading-relaxed">
-                        {safetyProfile.pregnancyDesc}
+                        {lang === 'en' ? safetyProfile.pregnancyDescEn : safetyProfile.pregnancyDesc}
                       </p>
                     </div>
 
@@ -1906,18 +1920,18 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="flex items-center justify-between">
                         <span className="font-serif text-xs font-bold text-amber-200 flex items-center gap-1.5">
                           <Sun className="w-4 h-4 text-amber-400" />
-                          光敏性反应预警
+                          {L('光敏性反应预警','Photosensitivity')}
                         </span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
                           safetyProfile.isPhotosensitive
                             ? 'bg-red-500/20 text-red-300 border-red-500/40'
                             : 'bg-[#C5B49A]/20 text-[#C5B49A] border-[#C5B49A]/30'
                         }`}>
-                          {safetyProfile.isPhotosensitive ? '含冷压光敏成分' : '无日光光敏风险'}
+                          {safetyProfile.isPhotosensitive ? L('含冷压光敏成分','Photosensitive') : L('无日光光敏风险','No sun risk')}
                         </span>
                       </div>
                       <p className="text-[11px] text-[#E8DAC8]/80 leading-relaxed">
-                        {safetyProfile.photosensitivityText}
+                        {lang === 'en' ? safetyProfile.photosensitivityTextEn : safetyProfile.photosensitivityText}
                       </p>
                     </div>
 
@@ -1926,10 +1940,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="flex items-center justify-between">
                         <span className="font-serif text-xs font-bold text-amber-200 flex items-center gap-1.5">
                           <AlertTriangle className="w-4 h-4 text-amber-400" />
-                          天然芳香过敏源披露
+                          {L('天然芳香过敏源披露','Natural Allergens')}
                         </span>
                         <span className="text-[10px] text-amber-300/70 font-mono">
-                          EU 标准过敏源
+                          {L('EU 标准过敏源','EU allergens')}
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -1938,7 +1952,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                             key={idx}
                             className="px-2 py-0.5 rounded-lg bg-amber-900/40 text-amber-200 text-[10px] font-mono border border-amber-700/40"
                           >
-                            {item}
+                            {lang === 'en' ? (item.match(/\(([^)]+)\)/)?.[1] || item) : item}
                           </span>
                         ))}
                       </div>
@@ -1949,14 +1963,14 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="flex items-center justify-between">
                         <span className="font-serif text-xs font-bold text-amber-200 flex items-center gap-1.5">
                           <ShieldCheck className="w-4 h-4 text-amber-400" />
-                          过敏斑贴测试与面部浓度
+                          {L('过敏斑贴测试与面部浓度','Patch Test & Facial Dilution')}
                         </span>
                         <span className="text-[10px] font-mono text-amber-300 font-bold">
-                          面部推荐: {safetyProfile.maxFacialConc}
+                          {L('面部推荐','Facial')}: {safetyProfile.maxFacialConc}
                         </span>
                       </div>
                       <p className="text-[11px] text-[#E8DAC8]/80 leading-relaxed">
-                        {safetyProfile.skinPatchDirective}
+                        {lang === 'en' ? safetyProfile.skinPatchDirectiveEn : safetyProfile.skinPatchDirective}
                       </p>
                     </div>
                   </div>
@@ -1981,10 +1995,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                         <Star key={i} className="w-4 h-4 fill-current" />
                       ))}
                     </div>
-                    <span className="text-xs text-[#E8DAC8]/70 font-mono">/ 5.0 满分好评</span>
+                    <span className="text-xs text-[#E8DAC8]/70 font-mono">/ 5.0 {L('满分好评','rating')}</span>
                   </div>
                   <p className="text-xs text-[#E8DAC8]/80">
-                    基于 {reviewsList.length + 86} 位 UNIO 会员与资深芳疗试用者的真实反馈与复配印证。
+                    {lang === 'en' ? `Based on ${reviewsList.length + 86} UNIO members and experienced aromatherapy users.` : `基于 ${reviewsList.length + 86} 位 UNIO 会员与资深芳疗试用者的真实反馈与复配印证。`}
                   </p>
                 </div>
 
@@ -1993,7 +2007,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   className="px-4 py-2 rounded-full bg-[#C5B49A] hover:bg-[#E8DAC8] text-[#1C2E20] font-bold text-xs transition-all flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0"
                 >
                   <MessageSquareQuote className="w-4 h-4" />
-                  <span>{showForm ? '收起评价表单' : '写下我的用香点评'}</span>
+                  <span>{showForm ? L('收起评价表单','Close form') : L('写下我的用香点评','Write a review')}</span>
                 </button>
               </div>
 
@@ -2001,7 +2015,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
               {reviewSubmitted && (
                 <div className="p-3.5 rounded-2xl bg-[#1C2E20]/90 text-[#E8DAC8] text-xs flex items-center gap-2 animate-fade-in">
                   <CheckCircle2 className="w-4 h-4 text-[#C5B49A]" />
-                  <span>感念分享！您的真实用香心得已成功载入该产品档案库。</span>
+                  <span>{L('感念分享！您的真实用香心得已成功载入该产品档案库。','Thank you — your review has been added to this dossier.')}</span>
                 </div>
               )}
 
@@ -2014,10 +2028,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   <div className="flex items-center justify-between">
                     <span className="font-serif font-bold text-xs text-[#1C2E20] flex items-center gap-1.5">
                       <Send className="w-3.5 h-3.5 text-[#8C7E6A]" />
-                      <span>添加您的真实植萃试用点评</span>
+                      <span>{L('添加您的真实植萃试用点评','Share your experience')}</span>
                     </span>
                     <div className="flex items-center gap-1">
-                      <span className="text-[11px] text-[#8C7E6A] font-medium mr-1">给出星级:</span>
+                      <span className="text-[11px] text-[#8C7E6A] font-medium mr-1">{L('给出星级','Your rating')}: </span>
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           type="button"
@@ -2033,10 +2047,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
 
                   <div className="grid sm:grid-cols-2 gap-3 text-xs">
                     <div>
-                      <label className="block text-[10px] text-[#8C7E6A] font-bold mb-1">您的昵称或称呼</label>
+                      <label className="block text-[10px] text-[#8C7E6A] font-bold mb-1">{L('您的昵称或称呼','Your name')}</label>
                       <input
                         type="text"
-                        placeholder="如: 林女士 / 芳香小白"
+                        placeholder={L("如: 林女士 / 芳香小白","e.g. Sarah / first-time user")}
                         value={newUserName}
                         onChange={(e) => setNewUserName(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#8C7E6A]/25 text-[#1C2E20] focus:outline-none focus:border-[#1C2E20]"
@@ -2044,10 +2058,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     </div>
 
                     <div>
-                      <label className="block text-[10px] text-[#8C7E6A] font-bold mb-1">身份或体验标签</label>
+                      <label className="block text-[10px] text-[#8C7E6A] font-bold mb-1">{L('身份或体验标签','About you')}</label>
                       <input
                         type="text"
-                        placeholder="如: 程序员/高压睡眠调理 / 瑜伽爱好者"
+                        placeholder={L("如: 程序员/高压睡眠调理 / 瑜伽爱好者","e.g. Designer / yoga lover")}
                         value={newUserTag}
                         onChange={(e) => setNewUserTag(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#8C7E6A]/25 text-[#1C2E20] focus:outline-none focus:border-[#1C2E20]"
@@ -2056,10 +2070,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   </div>
 
                   <div>
-                    <label className="block text-[10px] text-[#8C7E6A] font-bold mb-1">使用方式与配方场景</label>
+                    <label className="block text-[10px] text-[#8C7E6A] font-bold mb-1">{L('使用方式与配方场景','How you used it')}</label>
                     <input
                       type="text"
-                      placeholder="如: 睡前香薰机扩香 3滴 + 荷荷巴油推拿"
+                      placeholder={L("如: 睡前香薰机扩香 3滴 + 荷荷巴油推拿","e.g. 3 drops in the diffuser before bed")}
                       value={newScenario}
                       onChange={(e) => setNewScenario(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#8C7E6A]/25 text-[#1C2E20] text-xs focus:outline-none focus:border-[#1C2E20]"
@@ -2067,11 +2081,11 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   </div>
 
                   <div>
-                    <label className="block text-[10px] text-[#8C7E6A] font-bold mb-1">使用感受与心得点评 *</label>
+                    <label className="block text-[10px] text-[#8C7E6A] font-bold mb-1">{L('使用感受与心得点评','Your review')} *</label>
                     <textarea
                       required
                       rows={3}
-                      placeholder="分享您在使用这款产品时的香气感受、身心变化或调香惊喜..."
+                      placeholder={L("分享您在使用这款产品时的香气感受、身心变化或调香惊喜...","Share the scent, how it made you feel, or a blending surprise...")}
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#8C7E6A]/25 text-[#1C2E20] text-xs focus:outline-none focus:border-[#1C2E20]"
@@ -2084,13 +2098,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       onClick={() => setShowForm(false)}
                       className="px-4 py-1.5 rounded-full bg-[#DED9D2] text-[#2D2D2A] text-xs font-medium hover:bg-[#8C7E6A] hover:text-[#FAF8F5] transition-colors"
                     >
-                      取消
+                      {L('取消','Cancel')}
                     </button>
                     <button
                       type="submit"
                       className="px-5 py-1.5 rounded-full bg-[#1C2E20] text-[#E8DAC8] text-xs font-bold hover:bg-[#8C7E6A] hover:text-[#1C2E20] transition-colors shadow-xs"
                     >
-                      提交体验点评
+                      {L('提交体验点评','Submit review')}
                     </button>
                   </div>
                 </form>
@@ -2115,10 +2129,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                           </span>
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-serif font-bold text-xs text-[#1C2E20]">{rev.userName}</span>
+                              <span className="font-serif font-bold text-xs text-[#1C2E20]">{dv(rev.userName,'UNIO member')}</span>
                               {rev.userTag && (
                                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#8C7E6A]/15 text-[#1C2E20] font-sans font-medium">
-                                  {rev.userTag}
+                                  {dv(rev.userTag,'Verified user')}
                                 </span>
                               )}
                             </div>
@@ -2136,13 +2150,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       {/* Usage Scenario tag if present */}
                       {rev.usageScenario && (
                         <div className="text-[10px] font-mono text-[#8C7E6A] bg-[#FAF8F5] px-2.5 py-1 rounded-lg border border-[#8C7E6A]/15 inline-block">
-                          💡 体验用法: {rev.usageScenario}
+                          💡 {L('体验用法','How used')}: {dv(rev.usageScenario,'Diffusion & massage')}
                         </div>
                       )}
 
                       {/* Comment text */}
                       <p className="text-xs text-[#2D2D2A] leading-relaxed font-sans pt-0.5">
-                        {rev.comment}
+                        {dv(rev.comment,'A beautiful, true-to-origin scent. Full English reviews are being added — thank you for your patience.')}
                       </p>
 
                       {/* Footer Like Action */}
@@ -2156,7 +2170,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                           }`}
                         >
                           <ThumbsUp className={`w-3 h-3 ${isLiked ? 'fill-current' : ''}`} />
-                          <span>有用 ({currentLikes})</span>
+                          <span>{L('有用','Helpful')} ({currentLikes})</span>
                         </button>
                       </div>
                     </div>
@@ -2172,15 +2186,15 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
             <div className="space-y-4 animate-fade-in">
               <div className="p-5 rounded-2xl bg-[#EFEDE7] border border-[#8C7E6A]/20 space-y-3">
                 <div className="flex items-center justify-between border-b border-[#8C7E6A]/20 pb-2">
-                  <span className="font-mono text-xs font-bold text-[#1C2E20]">COA 检验报告编号</span>
+                  <span className="font-mono text-xs font-bold text-[#1C2E20]">{L('COA 检验报告编号','COA Report No.')}</span>
                   <span className="font-mono text-xs text-[#8C7E6A]">{product.coaNumber}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-[#8C7E6A]/20 pb-2">
-                  <span className="font-mono text-xs font-bold text-[#1C2E20]">生产追溯批次号</span>
+                  <span className="font-mono text-xs font-bold text-[#1C2E20]">{L('生产追溯批次号','Batch No.')}</span>
                   <span className="font-mono text-xs text-[#8C7E6A]">{product.batchTrace}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-bold text-[#1C2E20]">检测标准认证</span>
+                  <span className="font-mono text-xs font-bold text-[#1C2E20]">{L('检测标准认证','Certification')}</span>
                   <span className="font-mono text-xs text-[#1C2E20] font-semibold">100% Pure Essential Oil / MSDS Verified</span>
                 </div>
               </div>
@@ -2188,10 +2202,10 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
               <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#8C7E6A]/20 text-xs text-[#8C7E6A] leading-relaxed space-y-2">
                 <div className="flex items-center gap-2 text-[#1C2E20] font-bold">
                   <ShieldCheck className="w-4 h-4 text-[#8C7E6A]" />
-                  <span>UNIO 纯正品质保证与溯源承诺</span>
+                  <span>{L('UNIO 纯正品质保证与溯源承诺','UNIO Purity & Traceability Promise')}</span>
                 </div>
                 <p>
-                  UNIO 元香坚持严选全球 105 处产地地标原生产地源头农场与第三代资深蒸馏专家。所有精油作品均不添加任何合成香精、防腐剂与重金属溶剂。如需调阅完整气相色谱 (GC-MS) 报告全文或 MSDS 安全技术数据表，请联系专属芳疗顾问。
+                  {L('UNIO 元香坚持严选全球 105 处产地地标原生产地源头农场与第三代资深蒸馏专家。所有精油作品均不添加任何合成香精、防腐剂与重金属溶剂。如需调阅完整气相色谱 (GC-MS) 报告全文或 MSDS 安全技术数据表，请联系专属芳疗顾问。','UNIO sources from origin farms across 105 landmarks worldwide, distilled by third-generation specialists. No synthetic fragrance, preservatives or heavy-metal solvents. For the full GC-MS report or MSDS, contact us at 2026unio@gmail.com.')}
                 </p>
               </div>
             </div>
@@ -2206,13 +2220,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
               {formatPrice(product.prices[selectedPriceIdx] || product.prices[0], currency)}
             </p>
             <p className={`text-[9px] font-semibold mt-1 ${getSaleMode(product.code) === 'direct' ? 'text-emerald-700' : 'text-amber-700'}`}>
-              {getStock(product.code) > 0 ? `现货 ${getStock(product.code)} 件 · 可直接下单` : '暂时无货 · 到货提醒'}
+              {getStock(product.code) > 0 ? L(`现货 ${getStock(product.code)} 件 · 可直接下单`,`In stock (${getStock(product.code)}) · Ready to order`) : L('暂时无货 · 到货提醒','Out of stock · Join waitlist')}
             </p>
           </div>
           <button
             onClick={handleCopyDossier}
             className="hidden sm:flex p-2.5 rounded-full bg-[#FAF8F5] border border-[#8C7E6A]/30 hover:bg-[#E8DAC8] text-[#1C2E20] transition-all shrink-0"
-            title="复制档案 Dossier"
+            title={L("复制档案","Copy dossier")}
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4 text-[#8C7E6A]" />}
           </button>
@@ -2223,7 +2237,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                 ? 'bg-[#A85852] border-[#A85852] text-white'
                 : 'bg-[#FAF8F5] border-[#8C7E6A]/30 text-[#1C2E20] hover:bg-[#E8DAC8]'
             }`}
-            title="加入心愿单"
+            title={L("加入心愿单","Add to wishlist")}
           >
             <Heart className={`w-4 h-4 ${isWishlisted(product.code) ? 'fill-current' : 'text-[#A85852]'}`} />
           </button>
@@ -2239,7 +2253,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                 : 'bg-white text-[#D75437] border-[#D75437]/50 hover:bg-[#D75437]/5'
             }`}
           >
-            {addedToast ? <><CheckCircle2 className="w-4 h-4" /> 已加入</> : <><ShoppingBag className="w-4 h-4" /> 加入购物车</>}
+            {addedToast ? <><CheckCircle2 className="w-4 h-4" /> {L('已加入','Added')}</> : <><ShoppingBag className="w-4 h-4" /> {L('加入购物车','Add to Cart')}</>}
           </button>
           <button
             onClick={() => {
