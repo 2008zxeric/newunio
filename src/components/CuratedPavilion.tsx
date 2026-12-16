@@ -13,7 +13,7 @@ import { useCurrency, formatPrice } from '../lib/useCurrency';
  * 面向欧美市场的成熟成品线：UNIO 策展选品、品控、讲产地，现货直付。
  * 与 225 款馆藏陈列（确认库存后付款）严格分开。
  */
-export function CuratedPavilion() {
+export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any) => void }) {
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
   const lang = useLang();
@@ -66,13 +66,17 @@ export function CuratedPavilion() {
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {picks.map((x, i) => (
-            <div key={x.code} className="bg-white rounded-2xl border border-[#8C7E6A]/20 p-3 space-y-2">
-              <div className="flex justify-between text-[10px] font-mono text-[#8C7E6A]"><span>NO.{i + 1}</span><span>{x.code}</span></div>
+            <div key={x.code} onClick={() => onSelectProduct?.(x)} className="bg-white rounded-2xl border border-[#8C7E6A]/20 p-3 space-y-2 cursor-pointer hover:shadow-lg hover:border-[#8C7E6A] transition-all">
+              <div className="relative aspect-square rounded-xl overflow-hidden bg-[#F5F1E8]">
+                <img loading="lazy" src={x.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={x.cn} className="w-full h-full object-cover" />
+                <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#1A2E1A]/85 text-[#E8E2D5] font-mono">NO.{i + 1}</span>
+              </div>
+              <div className="flex justify-between text-[10px] font-mono text-[#8C7E6A]"><span>{x.code}</span><span>详情 →</span></div>
               <p className="font-serif font-bold text-sm text-[#2D2D2A] leading-snug">{lang === 'en' ? (x.en || x.cn) : x.cn}</p>
               <p className="text-[11px] text-[#2D2D2A]/55">{x.origin}</p>
               <div className="flex items-center justify-between">
                 <span className="font-bold text-[#D75437] text-sm">{formatPrice(x.prices[0], currency)}</span>
-                <button onClick={() => { addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.prices[0], qty: 1, image: x.image }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-[11px] px-2.5 py-1 rounded-full bg-[#1A2E1A] text-[#E8E2D5]">{addedCode === x.code ? '✓' : (lang === 'en' ? 'Add' : '加购')}</button>
+                <button onClick={(e) => { e.stopPropagation(); addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.prices[0], qty: 1, image: x.image }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-[11px] px-2.5 py-1 rounded-full bg-[#1A2E1A] text-[#E8E2D5]">{addedCode === x.code ? '✓' : (lang === 'en' ? 'Add' : '加购')}</button>
               </div>
             </div>
           ))}

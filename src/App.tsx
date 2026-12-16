@@ -312,7 +312,7 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'pavilion' && <CuratedPavilion />}
+            {activeTab === 'pavilion' && <CuratedPavilion onSelectProduct={(p) => setSelectedProduct(p)} />}
 
             {activeTab === 'policies' && <PoliciesPage />}
 
