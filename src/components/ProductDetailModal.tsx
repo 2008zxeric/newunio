@@ -4,10 +4,11 @@ import {
   X, ShieldCheck, Copy, Check, MapPin, Sparkles, BookOpen, Layers, 
   Droplet, Feather, TestTube, Compass, Clock, HeartHandshake, Award, FileText,
   Star, MessageSquareQuote, ThumbsUp, UserCheck, Send, CheckCircle2, Heart,
-  Zap, Plus, ArrowRight, RotateCcw, Calculator, Sliders, ShieldAlert, FlaskConical, Scale,
+  Zap, Plus, Minus, ShoppingBag, ArrowRight, RotateCcw, Calculator, Sliders, ShieldAlert, FlaskConical, Scale,
   AlertTriangle, Sun, Baby, HeartPulse, Brain, Moon, Wind, Activity, Download, Image, Package
 } from 'lucide-react';
 import { useWishlist } from '../hooks/useWishlist';
+import { useCart } from '../context/CartContext';
 import { ALL_PRODUCTS, PRODUCT_DIARY_MAP } from '../data/catalogData';
 import { FormulaSynergyPredictor } from './FormulaSynergyPredictor';
 import { ProductJsonLd } from './ProductJsonLd';
@@ -22,6 +23,7 @@ interface ProductDetailModalProps {
   onClose: () => void;
   onAddToCustomBlend?: (product: ProductItem) => void;
   onSelectProduct?: (product: ProductItem) => void;
+  onOpenCart?: () => void;
 }
 
 type TabKey = 'overview' | 'scenarios' | 'chemistry' | 'reviews' | 'traceability';
@@ -30,7 +32,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   product: initialProduct,
   onClose,
   onAddToCustomBlend,
-  onSelectProduct
+  onSelectProduct,
+  onOpenCart
 }) => {
   const [activeProduct, setActiveProduct] = useState<ProductItem | null>(initialProduct);
   const [productHistory, setProductHistory] = useState<ProductItem[]>([]);
@@ -72,6 +75,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [customCardDate, setCustomCardDate] = useState<string>(new Date().toISOString().slice(0, 10));
 
   const { toggleWishlist, isWishlisted } = useWishlist();
+  const { addToCart } = useCart();
+  const [selectedPriceIdx, setSelectedPriceIdx] = useState(0);
+  const [buyQty, setBuyQty] = useState(1);
+  const [addedToast, setAddedToast] = useState(false);
+  useEffect(() => { setSelectedPriceIdx(0); setBuyQty(1); setAddedToast(false); }, [initialProduct]);
 
   useEffect(() => {
     if (product?.userReviews) {
@@ -997,17 +1005,71 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                     </div>
                   </div>
 
-                  {/* Price & Specs Tags */}
+                  {/* Price & Specs Tags（可点选规格） */}
                   <div className="p-3.5 rounded-2xl bg-[#EFEDE7] border border-[#8C7E6A]/20 flex items-center justify-between gap-2">
                     <span className="text-xs text-[#8C7E6A] font-medium">规格与价格 Specification</span>
                     <div className="flex flex-wrap gap-2 text-xs font-mono font-bold text-[#1C2E20]">
                       {product.prices.map((price, i) => (
-                        <span key={i} className="bg-[#FAF8F5] px-3 py-1 rounded-lg border border-[#8C7E6A]/20 shadow-xs">
+                        <button
+                          key={i}
+                          onClick={() => setSelectedPriceIdx(i)}
+                          className={`px-3 py-1 rounded-lg border shadow-xs transition-all ${
+                            selectedPriceIdx === i
+                              ? 'bg-[#D75437] text-white border-[#D75437]'
+                              : 'bg-[#FAF8F5] border-[#8C7E6A]/20 hover:border-[#D75437]/60'
+                          }`}
+                        >
                           {price}
-                        </span>
+                        </button>
                       ))}
                     </div>
                   </div>
+
+                  {/* 购买区：数量 + 加入购物车 + 立即购买 */}
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => setBuyQty((q) => Math.max(1, q - 1))}
+                        className="w-9 h-11 rounded-xl bg-[#EFEDE7] border border-[#8C7E6A]/25 flex items-center justify-center text-[#2D2D2A] hover:bg-[#E8DAC8] transition-colors"
+                        title="减少数量"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+                      <span className="w-8 text-center font-mono font-bold text-[#2D2D2A]">{buyQty}</span>
+                      <button
+                        onClick={() => setBuyQty((q) => Math.min(99, q + 1))}
+                        className="w-9 h-11 rounded-xl bg-[#EFEDE7] border border-[#8C7E6A]/25 flex items-center justify-center text-[#2D2D2A] hover:bg-[#E8DAC8] transition-colors"
+                        title="增加数量"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => {
+                        addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[selectedPriceIdx] || product.prices[0], qty: buyQty, image: product.image });
+                        setAddedToast(true);
+                        setTimeout(() => setAddedToast(false), 1800);
+                      }}
+                      className={`flex-1 h-11 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all border ${
+                        addedToast
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white text-[#D75437] border-[#D75437]/50 hover:bg-[#D75437]/5'
+                      }`}
+                    >
+                      {addedToast ? <><CheckCircle2 className="w-4 h-4" /> 已加入购物车</> : <><ShoppingBag className="w-4 h-4" /> 加入购物车 Add to Cart</>}
+                    </button>
+                    <button
+                      onClick={() => {
+                        addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[selectedPriceIdx] || product.prices[0], qty: buyQty, image: product.image });
+                        onClose();
+                        onOpenCart && onOpenCart();
+                      }}
+                      className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-semibold hover:shadow-lg hover:shadow-[#D75437]/25 transition-all"
+                    >
+                      立即购买 Buy Now
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-[#8C7E6A]">海外订单满 $49 包邮，未满运费 $12 · PayPal 美元结账</p>
 
   
 

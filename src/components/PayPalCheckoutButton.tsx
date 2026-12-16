@@ -10,6 +10,9 @@ const FALLBACK_CLIENT_ID =
   'BAAsHu1WEXHZptGpSqJf6-05q9Erh6PVeBcrB9f1dC6w_NFtdV0VAZ1Q_gVuUWAOMcgZR-2qU153vH4';
 
 export const CNY_PER_USD = 7.2;
+/** 海外运费规则：商品满 $49 包邮，未满收 $12 */
+export const FREE_SHIPPING_THRESHOLD_USD = 49;
+export const SHIPPING_FEE_USD = 12;
 
 export function cnyToUsd(cny: number): number {
   return Math.max(0.01, Math.round((cny / CNY_PER_USD) * 100) / 100);
@@ -52,10 +55,14 @@ function loadPayPalSdk(clientId: string): Promise<any> {
 export function PayPalCheckoutButton({ totalCny, description, onSuccess, onError }: PayPalCheckoutButtonProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const amountUsd = cnyToUsd(totalCny);
+  const goodsUsd = cnyToUsd(totalCny);
+  const shippingUsd = goodsUsd >= FREE_SHIPPING_THRESHOLD_USD ? 0 : SHIPPING_FEE_USD;
+  const amountUsd = Math.round((goodsUsd + shippingUsd) * 100) / 100;
   // 用 ref 保存最新金额与回调，避免按钮反复重渲染
   const amountRef = useRef(amountUsd);
   amountRef.current = amountUsd;
+  const goodsRef = useRef(goodsUsd);
+  goodsRef.current = goodsUsd;
   const callbacksRef = useRef({ onSuccess, onError, description });
   callbacksRef.current = { onSuccess, onError, description };
 
@@ -79,6 +86,16 @@ export function PayPalCheckoutButton({ totalCny, description, onSuccess, onError
                     amount: {
                       currency_code: 'USD',
                       value: amountRef.current.toFixed(2),
+                      breakdown: {
+                        item_total: {
+                          currency_code: 'USD',
+                          value: goodsRef.current.toFixed(2),
+                        },
+                        shipping: {
+                          currency_code: 'USD',
+                          value: (amountRef.current - goodsRef.current).toFixed(2),
+                        },
+                      },
                     },
                   },
                 ],
@@ -131,7 +148,9 @@ export function PayPalCheckoutButton({ totalCny, description, onSuccess, onError
       )}
       <div ref={containerRef} className="min-h-[45px]" />
       <p className="text-center text-[11px] text-slate-400 mt-1">
-        约 ${amountUsd.toFixed(2)} USD（按 ¥{CNY_PER_USD}/$ 折算）
+        商品 ${goodsUsd.toFixed(2)} + 运费 {shippingUsd === 0 ? '包邮' : `$${shippingUsd.toFixed(2)}`}
+        {' '}= <span className="font-semibold text-[#2D2D2A]">${amountUsd.toFixed(2)} USD</span>
+        （满 ${FREE_SHIPPING_THRESHOLD_USD} 包邮 · 按 ¥{CNY_PER_USD}/$ 折算）
       </p>
     </div>
   );

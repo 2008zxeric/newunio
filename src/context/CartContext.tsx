@@ -13,8 +13,8 @@ const ORDERS_KEY = 'unio_orders_v1';
 interface CartContextValue {
   cart: CartItem[];
   addToCart: (item: CartItem) => void;
-  removeFromCart: (code: string) => void;
-  updateQty: (code: string, qty: number) => void;
+  removeFromCart: (code: string, price?: string) => void;
+  updateQty: (code: string, qty: number, price?: string) => void;
   clearCart: () => void;
   cartTotal: number;
   orders: Order[];
@@ -84,21 +84,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = (item: CartItem) => {
     setCart((prev) => {
-      const existing = prev.find((i) => i.code === item.code);
+      // 同一产品不同规格（价格）视为不同条目
+      const existing = prev.find((i) => i.code === item.code && i.price === item.price);
       if (existing) {
-        return prev.map((i) => (i.code === item.code ? { ...i, qty: i.qty + item.qty } : i));
+        return prev.map((i) =>
+          i.code === item.code && i.price === item.price ? { ...i, qty: i.qty + item.qty } : i
+        );
       }
       return [...prev, item];
     });
   };
 
-  const removeFromCart = (code: string) => {
-    setCart((prev) => prev.filter((i) => i.code !== code));
+  const removeFromCart = (code: string, price?: string) => {
+    setCart((prev) => prev.filter((i) => !(i.code === code && (price === undefined || i.price === price))));
   };
 
-  const updateQty = (code: string, qty: number) => {
+  const updateQty = (code: string, qty: number, price?: string) => {
+    const match = (i: CartItem) => i.code === code && (price === undefined || i.price === price);
     setCart((prev) =>
-      qty <= 0 ? prev.filter((i) => i.code !== code) : prev.map((i) => (i.code === code ? { ...i, qty } : i))
+      qty <= 0 ? prev.filter((i) => !match(i)) : prev.map((i) => (match(i) ? { ...i, qty } : i))
     );
   };
 

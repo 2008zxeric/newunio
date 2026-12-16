@@ -422,6 +422,7 @@ export default function App() {
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
         onSelectProduct={(p) => setSelectedProduct(p)}
+        onOpenCart={() => setCartOpen(true)}
       />
 
       {/* 购物车抽屉 */}

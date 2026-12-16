@@ -3,7 +3,8 @@ import { SERIES_META } from '../data/catalogData';
 import { fetchProductsFromSupabase } from '../data/siteDataService';
 import { SeriesKey, ProductItem } from '../types';
 import { getPrimaryUsage } from '../utils/productUsage';
-import { Sparkles, ArrowRight, ShieldCheck, MapPin } from 'lucide-react';
+import { Sparkles, ArrowRight, ShieldCheck, MapPin, ShoppingBag, CheckCircle2 } from 'lucide-react';
+import { useCart } from '../context/CartContext';
 
 interface SeriesShowcaseProps {
   onSelectProduct: (product: ProductItem) => void;
@@ -16,6 +17,8 @@ export const SeriesShowcase: React.FC<SeriesShowcaseProps> = ({
 }) => {
   const [selectedSeries, setSelectedSeries] = useState<SeriesKey>('yuan');
   const [allProducts, setAllProducts] = useState<ProductItem[]>([]);
+  const { addToCart } = useCart();
+  const [addedCode, setAddedCode] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -169,9 +172,20 @@ export const SeriesShowcase: React.FC<SeriesShowcaseProps> = ({
                 <span className="text-[#2D2D2A] font-mono font-medium">
                   {product.prices[0]}
                 </span>
-                <span className="text-[10px] text-[#8C7E6A] group-hover:text-[#2D2D2A] flex items-center gap-0.5">
-                  查看 COA &gt;
-                </span>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[0], qty: 1, image: product.image });
+                    setAddedCode(product.code);
+                    setTimeout(() => setAddedCode((c) => (c === product.code ? null : c)), 1600);
+                  }}
+                  className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all ${
+                    addedCode === product.code ? 'bg-emerald-600 text-white' : 'bg-[#D75437] text-white hover:bg-[#c4452a]'
+                  }`}
+                  title="加入购物车 Add to Cart"
+                >
+                  {addedCode === product.code ? <><CheckCircle2 className="w-3.5 h-3.5" /> 已加入</> : <><ShoppingBag className="w-3.5 h-3.5" /> 加入购物车</>}
+                </button>
               </div>
             </div>
           ))}

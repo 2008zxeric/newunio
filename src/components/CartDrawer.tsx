@@ -153,7 +153,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     </div>
                   ) : (
                     cart.map((item) => (
-                      <div key={item.code} className="flex items-center gap-3 bg-white rounded-xl p-3 border border-[#d2c4ad]/15 shadow-sm">
+                      <div key={`${item.code}-${item.price}`} className="flex items-center gap-3 bg-white rounded-xl p-3 border border-[#d2c4ad]/15 shadow-sm">
                         <div className="flex-1 min-w-0">
                           <p className="text-[10px] font-mono text-[#8C7E6A]">{item.code}</p>
                           <p className="font-semibold text-[#2D2D2A] text-sm truncate">{item.cn}</p>
@@ -161,15 +161,15 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                           <p className="text-[#D75437] font-bold text-sm mt-0.5">{item.price}</p>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <button onClick={() => updateQty(item.code, item.qty - 1)} className="w-6 h-6 rounded-md bg-[#EFEDE7] flex items-center justify-center text-slate-500 hover:bg-[#d2c4ad]/30 transition-colors">
+                          <button onClick={() => updateQty(item.code, item.qty - 1, item.price)} className="w-6 h-6 rounded-md bg-[#EFEDE7] flex items-center justify-center text-slate-500 hover:bg-[#d2c4ad]/30 transition-colors">
                             <Minus size={12} />
                           </button>
                           <span className="w-7 text-center text-sm font-medium">{item.qty}</span>
-                          <button onClick={() => updateQty(item.code, item.qty + 1)} className="w-6 h-6 rounded-md bg-[#EFEDE7] flex items-center justify-center text-slate-500 hover:bg-[#d2c4ad]/30 transition-colors">
+                          <button onClick={() => updateQty(item.code, item.qty + 1, item.price)} className="w-6 h-6 rounded-md bg-[#EFEDE7] flex items-center justify-center text-slate-500 hover:bg-[#d2c4ad]/30 transition-colors">
                             <Plus size={12} />
                           </button>
                         </div>
-                        <button onClick={() => removeFromCart(item.code)} className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors">
+                        <button onClick={() => removeFromCart(item.code, item.price)} className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors">
                           <Trash2 size={14} />
                         </button>
                       </div>

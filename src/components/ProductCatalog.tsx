@@ -5,9 +5,10 @@ import { fetchProductsFromSupabase } from '../data/siteDataService';
 import { matchProductWithPinyin, getSearchRelevanceScore } from '../utils/pinyinSearch';
 import { getPrimaryUsage } from '../utils/productUsage';
 import { ProductItem, SeriesKey } from '../types';
-import { Search, Filter, ShieldCheck, CheckCircle2, ArrowUpDown, Star, MessageSquare, Heart, BookOpen, FlaskConical, Package, Sparkles , ChevronUp, ChevronDown } from 'lucide-react';
+import { Search, Filter, ShieldCheck, CheckCircle2, ArrowUpDown, Star, MessageSquare, Heart, BookOpen, FlaskConical, Package, Sparkles, ChevronUp, ChevronDown, ShoppingBag } from 'lucide-react';
 import { BilingualHeader } from '../utils/i18n';
 import { useWishlist } from '../hooks/useWishlist';
+import { useCart } from '../context/CartContext';
 
 interface ProductCatalogProps {
   onSelectProduct: (product: ProductItem) => void;
@@ -27,6 +28,14 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const [sortBy, setSortBy] = useState<'no' | 'code' | 'cn'>('no');
   const [onlyWishlist, setOnlyWishlist] = useState(false);
+  const { addToCart } = useCart();
+  const [addedCode, setAddedCode] = useState<string | null>(null);
+  const handleAddToCart = (e: React.MouseEvent, product: ProductItem) => {
+    e.stopPropagation();
+    addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[0], qty: 1, image: product.image });
+    setAddedCode(product.code);
+    setTimeout(() => setAddedCode((c) => (c === product.code ? null : c)), 1600);
+  };
 
   // Load real products from Supabase
   useEffect(() => {
@@ -409,13 +418,25 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                 </div>
               </div>
 
-              <div className="pt-2 sm:pt-3 mt-2 sm:mt-3 border-t border-[#2D2D2A]/10 flex items-center justify-between text-xs">
-                <span className="text-[#2c2a26] font-mono font-bold text-xs sm:text-sm">
+              <div className="pt-2 sm:pt-3 mt-2 sm:mt-3 border-t border-[#2D2D2A]/10 flex items-center justify-between gap-2 text-xs">
+                <span className="text-[#2c2a26] font-mono font-bold text-xs sm:text-sm shrink-0">
                   {product.prices[0]}
                 </span>
-                <span className="text-[9px] sm:text-[10px] text-[#8C7E6A] group-hover:text-[#2c2a26] font-medium transition-colors">
-                  档案 &gt;
-                </span>
+                <button
+                  onClick={(e) => handleAddToCart(e, product)}
+                  className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-semibold transition-all shrink-0 ${
+                    addedCode === product.code
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-[#D75437] text-white hover:bg-[#c4452a] hover:shadow-md hover:shadow-[#D75437]/25'
+                  }`}
+                  title="加入购物车 Add to Cart"
+                >
+                  {addedCode === product.code ? (
+                    <><CheckCircle2 className="w-3.5 h-3.5" /> 已加入</>
+                  ) : (
+                    <><ShoppingBag className="w-3.5 h-3.5" /> 加入购物车</>
+                  )}
+                </button>
               </div>
             </motion.div>
           ))}
