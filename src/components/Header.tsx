@@ -18,6 +18,8 @@ interface HeaderProps {
   onOpenCart?: () => void;
   lang?: 'bi' | 'zh' | 'en';
   onLangChange?: (l: 'bi' | 'zh' | 'en') => void;
+  currency?: 'USD' | 'CNY';
+  onCurrencyChange?: (c: 'USD' | 'CNY') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -29,8 +31,10 @@ export const Header: React.FC<HeaderProps> = ({
   isMobile = false,
   cartCount = 0,
   onOpenCart,
-  lang = 'bi',
-  onLangChange
+  lang = 'en',
+  onLangChange,
+  currency = 'USD',
+  onCurrencyChange
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -269,6 +273,19 @@ export const Header: React.FC<HeaderProps> = ({
                   className={`px-2.5 py-1.5 transition-colors ${lang === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
                 >
                   {t}
+                </button>
+              ))}
+            </div>
+
+            {/* 货币切换：USD 默认 / CNY */}
+            <div className="hidden sm:flex items-center rounded-full border border-[#8C7E6A]/40 overflow-hidden text-[11px] font-semibold shrink-0">
+              {(['USD', 'CNY'] as const).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => onCurrencyChange?.(v)}
+                  className={`px-2.5 py-1.5 transition-colors ${currency === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
+                >
+                  {v === 'USD' ? '$ USD' : '¥ CNY'}
                 </button>
               ))}
             </div>

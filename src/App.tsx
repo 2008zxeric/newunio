@@ -154,8 +154,15 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState<boolean>(false);
   // 语言模式：bi=中英同现（默认）/ zh=纯中文 / en=纯英文
   const [lang, setLang] = useState<'bi' | 'zh' | 'en'>(() => {
-    try { return (localStorage.getItem('unio_lang') as 'bi' | 'zh' | 'en') || 'bi'; } catch { return 'bi'; }
+    try { return (localStorage.getItem('unio_lang') as 'bi' | 'zh' | 'en') || 'en'; } catch { return 'en'; }
   });
+  const [currency, setCurrency] = useState<'USD' | 'CNY'>(() => {
+    try { return (localStorage.getItem('unio_currency') as 'USD' | 'CNY') || 'USD'; } catch { return 'USD'; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.currency = currency;
+    try { localStorage.setItem('unio_currency', currency); } catch { /* noop */ }
+  }, [currency]);
   useEffect(() => {
     document.documentElement.dataset.lang = lang;
     try { localStorage.setItem('unio_lang', lang); } catch { /* noop */ }
@@ -230,6 +237,8 @@ export default function App() {
         onOpenCart={() => setCartOpen(true)}
         lang={lang}
         onLangChange={setLang}
+        currency={currency}
+        onCurrencyChange={setCurrency}
       />
 
       {/* Floating Social & Fast Access Dock */}

@@ -11,6 +11,7 @@ import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../context/CartContext';
 import { getStock } from '../data/commerce';
 import { useLang, t } from '../lib/useLang';
+import { useCurrency, formatPrice } from '../lib/useCurrency';
 
 interface ProductCatalogProps {
   onSelectProduct: (product: ProductItem) => void;
@@ -29,6 +30,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
   const [selectedSubgroup, setSelectedSubgroup] = useState<string>('all');
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const lang = useLang();
+  const currency = useCurrency();
   const [sortBy, setSortBy] = useState<'no' | 'code' | 'cn' | 'priceAsc' | 'priceDesc'>('no');
   const [onlyWishlist, setOnlyWishlist] = useState(false);
   const { addToCart } = useCart();
@@ -386,7 +388,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
 
               <div className="pt-2 sm:pt-3 mt-2 sm:mt-3 border-t border-[#2D2D2A]/10 flex items-center justify-between gap-2 text-xs">
                 <span className="text-[#2c2a26] font-mono font-bold text-xs sm:text-sm shrink-0">
-                  {product.prices[0]}
+                  {formatPrice(product.prices[0], currency)}
                   <span className={`block text-[8px] font-sans font-semibold ${getStock(product.code) > 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
                     {getStock(product.code) > 0 ? t(lang, `现货 ${getStock(product.code)} 件 · 可直接下单`, `In stock (${getStock(product.code)})`) : t(lang, '暂时无货 · 可登记到货提醒', 'Waitlist open')}
                   </span>
