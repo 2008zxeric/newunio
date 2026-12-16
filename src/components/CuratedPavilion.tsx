@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ShoppingBag, CheckCircle2, ShieldCheck, Truck, Globe2, Sparkles } from 'lucide-react';
 import { CURATED_PRODUCTS, SHIPPING_POLICY } from '../data/commerce';
 import { useCart } from '../context/CartContext';
+import { useLang, t } from '../lib/useLang';
 
 /**
  * 严选展馆 Curated Pavilion
@@ -11,6 +12,7 @@ import { useCart } from '../context/CartContext';
 export function CuratedPavilion() {
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
+  const lang = useLang();
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
@@ -102,7 +104,18 @@ export function CuratedPavilion() {
                   )}
                 </button>
               ) : (
-                <span className="text-xs text-[#8C7E6A]">样品品控中，敬请期待</span>
+                <button
+                  onClick={() => {
+                    addToCart({ code: p.code, cn: p.cn, en: p.en, price: p.priceCny, qty: 1 });
+                    setAddedCode(p.code);
+                    setTimeout(() => setAddedCode((c) => (c === p.code ? null : c)), 1600);
+                  }}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+                    addedCode === p.code ? 'bg-emerald-600 text-white' : 'bg-[#2c2a26] text-[#d2c4ad] hover:bg-[#3a372f]'
+                  }`}
+                >
+                  {addedCode === p.code ? t(lang, '已加入', 'Added') : t(lang, '登记到货提醒', 'Join Waitlist')}
+                </button>
               )}
             </div>
           </div>
@@ -115,6 +128,44 @@ export function CuratedPavilion() {
             车载香膏 · 家居香氛 · 香囊<br />
             每一款先过 UNIO 品控，再与你见面
           </p>
+        </div>
+      </div>
+
+
+      {/* 线香礼盒详情与 FAQ（英文优先，海外客人落地内容） */}
+      <div className="bg-[#2c2a26] rounded-3xl p-6 sm:p-8 text-[#e8e2d5] space-y-5">
+        <div className="text-center space-y-2">
+          <p className="text-[10px] tracking-[0.35em] text-[#C5B49A] font-mono uppercase">First Curated Release</p>
+          <h3 className="font-serif text-2xl font-bold">{t(lang, '东方线香礼盒 · 三香', 'Oriental Incense Gift Set · Trio')}</h3>
+          <p className="text-xs text-[#b4aca2] max-w-xl mx-auto leading-relaxed">
+            {t(lang, '源自福建永春——中国制香重镇。檀香沉静、沉香深邃、桂花清甜，一盒尝遍东方香气的三种性格。',
+              'From Yongchun, Fujian — China\'s incense heartland. Calm sandalwood, deep agarwood, sweet osmanthus: three Oriental moods in one box.')}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+          {[
+            { cn: '檀香', en: 'Sandalwood', d: t(lang, '沉静木质，冥想与阅读', 'Calm woods for meditation & reading') },
+            { cn: '沉香', en: 'Agarwood', d: t(lang, '深邃树脂，夜晚放松', 'Deep resin for evening unwind') },
+            { cn: '桂花', en: 'Osmanthus', d: t(lang, '清甜花香，晨间唤醒', 'Sweet florals for slow mornings') },
+          ].map((x) => (
+            <div key={x.en} className="rounded-2xl bg-white/5 border border-[#C5B49A]/20 p-4">
+              <p className="font-serif font-bold">{lang === 'en' ? x.en : x.cn}</p>
+              <p className="text-[11px] text-[#b4aca2] italic">{lang === 'en' ? x.cn : x.en}</p>
+              <p className="text-xs text-[#d5cbb9] mt-2">{x.d}</p>
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs leading-relaxed text-[#d5cbb9]">
+          <div>
+            <p className="font-bold text-[#f6f2eb] mb-1">{t(lang, '怎么用', 'How to use')}</p>
+            <p>{t(lang, '点燃香头，轻扇熄明火，置于香插。通风处使用，每次一支，约燃 20–30 分钟。',
+              'Light the tip, fan out the flame, rest on the holder. Use in a ventilated space, one stick at a time, about 20–30 minutes.')}</p>
+          </div>
+          <div>
+            <p className="font-bold text-[#f6f2eb] mb-1">{t(lang, '什么时候能买', 'When can I buy')}</p>
+            <p>{t(lang, '样品品控中，首批限量。点「登记到货提醒」留下邮箱，上架第一时间通知你。',
+              'Now in quality testing, first batch limited. Join the waitlist and we will email you at launch.')}</p>
+          </div>
         </div>
       </div>
 
