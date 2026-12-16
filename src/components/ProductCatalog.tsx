@@ -10,6 +10,7 @@ import { BilingualHeader } from '../utils/i18n';
 import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../context/CartContext';
 import { getStock } from '../data/commerce';
+import { useLang, t } from '../lib/useLang';
 
 interface ProductCatalogProps {
   onSelectProduct: (product: ProductItem) => void;
@@ -27,6 +28,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
   const [selectedSeries, setSelectedSeries] = useState<SeriesKey | 'all'>(() => toSeriesFilter(initialSeries));
   const [selectedSubgroup, setSelectedSubgroup] = useState<string>('all');
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
+  const lang = useLang();
   const [sortBy, setSortBy] = useState<'no' | 'code' | 'cn' | 'priceAsc' | 'priceDesc'>('no');
   const [onlyWishlist, setOnlyWishlist] = useState(false);
   const { addToCart } = useCart();
@@ -369,11 +371,11 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                   </div>
 
                   <h3 className="font-serif text-sm sm:text-base text-[#2D2D2A] group-hover:text-[#8C7E6A] transition-colors font-medium pt-0.5 line-clamp-1">
-                    {product.cn}
+                    {lang === 'en' ? product.en : product.cn}
                   </h3>
 
                   <p className="text-[10px] sm:text-[11px] text-[#2D2D2A]/60 font-sans italic truncate">
-                    {product.en}
+                    {lang === 'en' ? product.cn : product.en}
                   </p>
 
                   <p className="text-[11px] sm:text-xs text-[#2D2D2A]/70 line-clamp-2 pt-0.5 font-sans font-light leading-relaxed">
@@ -386,7 +388,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                 <span className="text-[#2c2a26] font-mono font-bold text-xs sm:text-sm shrink-0">
                   {product.prices[0]}
                   <span className={`block text-[8px] font-sans font-semibold ${getStock(product.code) > 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                    {getStock(product.code) > 0 ? `现货 ${getStock(product.code)} 件 · 可直接下单` : '暂时无货 · 可登记到货提醒'}
+                    {getStock(product.code) > 0 ? t(lang, `现货 ${getStock(product.code)} 件 · 可直接下单`, `In stock (${getStock(product.code)})`) : t(lang, '暂时无货 · 可登记到货提醒', 'Waitlist open')}
                   </span>
                 </span>
                 <button
@@ -399,9 +401,9 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                   title="加入购物车 Add to Cart"
                 >
                   {addedCode === product.code ? (
-                    <><CheckCircle2 className="w-3.5 h-3.5" /> 已加入</>
+                    <><CheckCircle2 className="w-3.5 h-3.5" /> {t(lang, '已加入', 'Added')}</>
                   ) : (
-                    <><ShoppingBag className="w-3.5 h-3.5" /> 加入购物车</>
+                    <><ShoppingBag className="w-3.5 h-3.5" /> {t(lang, '加入购物车', 'Add to Cart')}</>
                   )}
                 </button>
               </div>

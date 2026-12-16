@@ -18,6 +18,7 @@ import { SynergyRadarComparison } from './SynergyRadarComparison';
 import { SpaceDiffusionCalculator } from './SpaceDiffusionCalculator';
 import { getProductTypeSafetyNotice } from '../utils/productSafetyUtils';
 import { CompoundIngredientsSynergy } from './CompoundIngredientsSynergy';
+import { useLang, t } from '../lib/useLang';
 
 interface ProductDetailModalProps {
   product: ProductItem | null;
@@ -40,6 +41,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [productHistory, setProductHistory] = useState<ProductItem[]>([]);
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const lang = useLang();
   const [blendAddedToast, setBlendAddedToast] = useState<string | null>(null);
 
   // Synchronize initial product when prop changes
@@ -732,7 +734,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
             }`}
           >
             <Compass className="w-3.5 h-3.5" />
-            <span>基本档案与规格</span>
+            <span>{t(lang, '基本档案与规格', 'Overview')}</span>
           </button>
 
           <button
@@ -744,7 +746,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
             }`}
           >
             <HeartHandshake className="w-3.5 h-3.5" />
-            <span>常见功效与场景</span>
+            <span>{t(lang, '常见功效与场景', 'Benefits & Use')}</span>
           </button>
 
           <button
@@ -756,7 +758,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
             }`}
           >
             <TestTube className="w-3.5 h-3.5" />
-            <span>成分与理化结构</span>
+            <span>{t(lang, '成分与理化结构', 'Ingredients')}</span>
           </button>
 
           <button
@@ -768,7 +770,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
             }`}
           >
             <MessageSquareQuote className="w-3.5 h-3.5 text-[#C5B49A]" />
-            <span>真实体验与点评</span>
+            <span>{t(lang, '真实体验与点评', 'Reviews')}</span>
             <span className="px-1.5 py-0.2 rounded-full bg-[#C5B49A] text-[#1C2E20] text-[10px] font-mono font-bold">
               {reviewsList.length}
             </span>
@@ -783,7 +785,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
             }`}
           >
             <Award className="w-3.5 h-3.5" />
-            <span>溯源与 COA 质检</span>
+            <span>{t(lang, '溯源与 COA 质检', 'Traceability & COA')}</span>
           </button>
         </div>
 
@@ -868,12 +870,17 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                 <div className="md:col-span-7 space-y-4">
                   <div>
                     <h2 className="font-serif text-2xl sm:text-3xl text-[#1C2E20] font-bold tracking-tight">
-                      {product.cn}
+                      {lang === 'en' ? product.en : product.cn}
                     </h2>
 
                     <p className="text-xs text-[#8C7E6A] font-sans italic mt-1 font-medium">
-                      {product.en} {product.latinName && `· [ ${product.latinName} ]`}
+                      {lang === 'en' ? product.cn : product.en} {product.latinName && `· [ ${product.latinName} ]`}
                     </p>
+                    {lang === 'en' && (
+                      <p className="text-[11px] text-[#8C7E6A] mt-2 leading-relaxed">
+                        Full English product notes are being added. For details in English, email 2026unio@gmail.com — we reply within 1–2 business days.
+                      </p>
+                    )}
                   </div>
 
                   {/* Dynamic Essential Specs & Formulation / Origin Layout (Based on isCompound or Series) */}
@@ -1057,7 +1064,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                           : 'bg-white text-[#D75437] border-[#D75437]/50 hover:bg-[#D75437]/5'
                       }`}
                     >
-                      {addedToast ? <><CheckCircle2 className="w-4 h-4" /> 已加入购物车</> : <><ShoppingBag className="w-4 h-4" /> 加入购物车 Add to Cart</>}
+                      {addedToast ? <><CheckCircle2 className="w-4 h-4" /> {t(lang, '已加入购物车', 'Added')}</> : <><ShoppingBag className="w-4 h-4" /> {t(lang, '加入购物车', 'Add to Cart')}</>}
                     </button>
                     <button
                       onClick={() => {
@@ -1067,13 +1074,13 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       }}
                       className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-semibold hover:shadow-lg hover:shadow-[#D75437]/25 transition-all"
                     >
-                      {getSaleMode(product.code) === 'direct' ? '立即购买 Buy Now' : '到货提醒 Notify Me'}
+                      {getSaleMode(product.code) === 'direct' ? t(lang, '立即购买', 'Buy Now') : t(lang, '到货提醒', 'Notify Me')}
                     </button>
                   </div>
                   <p className="text-[11px] text-[#8C7E6A]">
                     {getStock(product.code) > 0
-                      ? `现货 ${getStock(product.code)} 件，可直接下单付款 · 海外满 $49 包邮，未满运费 $12 · 超出库存部分可登记到货提醒`
-                      : '暂时无货：加入购物车登记到货提醒，补货后第一时间联系您'}
+                      ? t(lang, `现货 ${getStock(product.code)} 件，可直接下单付款 · 海外满 $49 包邮，未满运费 $12 · 超出库存部分可登记到货提醒`, `In stock (${getStock(product.code)}) · Free shipping over $49, otherwise $12 · Extra quantity can join the waitlist`)
+                      : t(lang, '暂时无货：加入购物车登记到货提醒，补货后第一时间联系您', 'Out of stock: add to cart to join the waitlist and we will contact you on restock')}
                   </p>
 
   
@@ -2234,7 +2241,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
             }}
             className="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-bold hover:shadow-lg hover:shadow-[#D75437]/25 transition-all"
           >
-            {getSaleMode(product.code) === 'direct' ? '立即购买' : '到货提醒'}
+            {getSaleMode(product.code) === 'direct' ? t(lang, '立即购买', 'Buy Now') : t(lang, '到货提醒', 'Notify Me')}
           </button>
         </div>
 
