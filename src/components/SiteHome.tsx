@@ -53,7 +53,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
   useEffect(() => {
     let mounted = true;
     fetchProductsFromSupabase().then((products) => {
-      if (mounted) setFeaturedProducts(MONTHLY_PICK_CODES.map((c) => products.find((x) => x.code === c)).filter(Boolean).slice(0, 8) as ProductItem[]);
+      if (mounted) setFeaturedProducts(MONTHLY_PICK_CODES.map((c) => products.find((x) => x.code === c)).filter(Boolean).slice(0, 5) as ProductItem[]);
     });
     return () => { mounted = false; };
   }, []);
@@ -201,7 +201,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
           {featuredProducts.map((product) => (
             <div
               key={product.code}
@@ -273,6 +273,13 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
           </div>
         </div>
       </section>
+
+      <div className="max-w-7xl mx-auto px-4">
+        <button onClick={() => onNavigateTab('pavilion')} className="w-full rounded-2xl bg-[#1A2E1A] text-[#E8E2D5] py-4 px-6 flex items-center justify-between hover:bg-[#223a22] transition-colors">
+          <span className="font-serif">本月严选好物完整榜单 · 10 款精油 + 好物首发</span>
+          <span className="text-[#D4AF37] font-bold text-sm shrink-0">进入频道 →</span>
+        </button>
+      </div>
 
       {/* 2. CORE FOUR SERIES SHOWCASE (四大系列: 元 · 合 · 生 · 香) */}
       <section className="max-w-7xl mx-auto px-4 space-y-8">
