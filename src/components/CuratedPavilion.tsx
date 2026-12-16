@@ -4,6 +4,8 @@ import { UnioLogo } from './UnioLogo';
 import { CURATED_PRODUCTS, SHIPPING_POLICY } from '../data/commerce';
 import { useCart } from '../context/CartContext';
 import { useLang, t } from '../lib/useLang';
+import { ALL_PRODUCTS } from '../data/catalogData';
+import { useCurrency, formatPrice } from '../lib/useCurrency';
 
 /**
  * 严选展馆 Curated Pavilion
@@ -14,6 +16,9 @@ export function CuratedPavilion() {
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
   const lang = useLang();
+  const currency = useCurrency();
+  const now = new Date();
+  const picks = ALL_PRODUCTS.filter((x) => x.isFeatured).slice(0, 10);
   const [detailOpen, setDetailOpen] = useState(false);
 
   return (
@@ -21,17 +26,17 @@ export function CuratedPavilion() {
       {/* 头部 */}
       <div className="text-center space-y-3">
         <p className="text-[11px] tracking-[0.35em] text-[#8C7E6A] font-mono uppercase">
-          The UNIO Collection · Curated Line
+          UNIO Monthly Picks · Updated around the 15th
         </p>
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#2D2D2A]">
           UNIO 严选好物
         </h2>
         <p className="text-sm text-[#2D2D2A]/70 max-w-2xl mx-auto leading-relaxed">
-          严选好物是 UNIO 馆藏的东方生活线：与 225 款精油作品同一品牌、同一品控标准，
-          每一款都经过选品、试香与验货后才进入馆藏。现货直付、国际配送，有货即发。
+          严选好物是 UNIO 的每月主推频道：每月 15 号左右，从元·合·生·香四大系列中挑出 10 款当月最好的作品，
+          新入藏的好物也先在这里首发。同一品牌、同一品控，现货直付、国际配送。
         </p>
         <p className="text-xs text-[#8C7E6A] italic">
-          One brand, one collection — Oriental fragrance for daily rituals, curated and quality-checked by UNIO since 2003.
+          Ten picks a month from the four UNIO series — new arrivals debut here first.
         </p>
       </div>
 
@@ -50,6 +55,27 @@ export function CuratedPavilion() {
             </div>
           </div>
         ))}
+      </div>
+
+      {/* 本月主推 10 款（来自四大系列） */}
+      <div className="space-y-4">
+        <div className="flex items-end justify-between">
+          <h3 className="font-serif text-xl font-bold text-[#2D2D2A]">{now.getMonth() + 1} 月主推 · Monthly Picks</h3>
+          <span className="text-xs text-[#8C7E6A]">每月 15 号更新 · Updated monthly</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {picks.map((x, i) => (
+            <div key={x.code} className="bg-white rounded-2xl border border-[#8C7E6A]/20 p-3 space-y-2">
+              <div className="flex justify-between text-[10px] font-mono text-[#8C7E6A]"><span>NO.{i + 1}</span><span>{x.code}</span></div>
+              <p className="font-serif font-bold text-sm text-[#2D2D2A] leading-snug">{lang === 'en' ? (x.en || x.cn) : x.cn}</p>
+              <p className="text-[11px] text-[#2D2D2A]/55">{x.origin}</p>
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-[#D75437] text-sm">{formatPrice(x.prices[0], currency)}</span>
+                <button onClick={() => { addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.prices[0], qty: 1, image: x.image }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-[11px] px-2.5 py-1 rounded-full bg-[#1A2E1A] text-[#E8E2D5]">{addedCode === x.code ? '✓' : (lang === 'en' ? 'Add' : '加购')}</button>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* 产品 */}
