@@ -27,7 +27,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
   const [selectedSeries, setSelectedSeries] = useState<SeriesKey | 'all'>(() => toSeriesFilter(initialSeries));
   const [selectedSubgroup, setSelectedSubgroup] = useState<string>('all');
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
-  const [sortBy, setSortBy] = useState<'no' | 'code' | 'cn'>('no');
+  const [sortBy, setSortBy] = useState<'no' | 'code' | 'cn' | 'priceAsc' | 'priceDesc'>('no');
   const [onlyWishlist, setOnlyWishlist] = useState(false);
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
@@ -91,6 +91,11 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
         const sb = getSearchRelevanceScore(b, searchQuery);
         if (sa !== sb) return sb - sa;
       }
+      if (sortBy === 'priceAsc' || sortBy === 'priceDesc') {
+        const pa = parseFloat(String(a.prices?.[0] || '0').replace(/[^0-9.]/g, '')) || 0;
+        const pb = parseFloat(String(b.prices?.[0] || '0').replace(/[^0-9.]/g, '')) || 0;
+        return sortBy === 'priceAsc' ? pa - pb : pb - pa;
+      }
       if (sortBy === 'code') return a.code.localeCompare(b.code);
       if (sortBy === 'cn') return a.cn.localeCompare(b.cn, 'zh-CN');
       return a.no - b.no;
@@ -149,6 +154,8 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
               <option value="no">按档案编号 (No.1-{allProducts.length})</option>
               <option value="code">按分类编码 (Code)</option>
               <option value="cn">按中文名称</option>
+              <option value="priceAsc">价格从低到高 Price ↑</option>
+              <option value="priceDesc">价格从高到低 Price ↓</option>
             </select>
           </div>
         </div>
