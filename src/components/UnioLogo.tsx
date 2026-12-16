@@ -45,6 +45,8 @@ export const UnioLogo: React.FC<UnioLogoProps> = ({
           className="inline-block flex-shrink-0 object-contain"
           style={{ width: size, height }}
           loading="eager"
+          fetchPriority="high"
+          decoding="sync"
         />
       </div>
     </div>
