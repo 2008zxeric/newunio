@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { SERIES_META } from '../data/catalogData';
+import { MONTHLY_PICK_CODES } from '../data/monthlyPicks';
 import { fetchProductsFromSupabase } from '../data/siteDataService';
 import { ProductItem } from '../types';
 import { UnioLogo } from './UnioLogo';
@@ -52,7 +53,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
   useEffect(() => {
     let mounted = true;
     fetchProductsFromSupabase().then((products) => {
-      if (mounted) setFeaturedProducts(products.slice(0, 8));
+      if (mounted) setFeaturedProducts(MONTHLY_PICK_CODES.map((c) => products.find((x) => x.code === c)).filter(Boolean).slice(0, 8) as ProductItem[]);
     });
     return () => { mounted = false; };
   }, []);

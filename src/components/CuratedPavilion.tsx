@@ -5,6 +5,7 @@ import { CURATED_PRODUCTS, SHIPPING_POLICY } from '../data/commerce';
 import { useCart } from '../context/CartContext';
 import { useLang, t } from '../lib/useLang';
 import { ALL_PRODUCTS } from '../data/catalogData';
+import { MONTHLY_PICK_CODES } from '../data/monthlyPicks';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
 
 /**
@@ -18,7 +19,7 @@ export function CuratedPavilion() {
   const lang = useLang();
   const currency = useCurrency();
   const now = new Date();
-  const picks = ALL_PRODUCTS.filter((x) => x.isFeatured).slice(0, 10);
+  const picks = MONTHLY_PICK_CODES.map((c) => ALL_PRODUCTS.find((x) => x.code === c)).filter(Boolean) as typeof ALL_PRODUCTS;
   const [detailOpen, setDetailOpen] = useState(false);
 
   return (
