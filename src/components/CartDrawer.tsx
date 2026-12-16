@@ -107,6 +107,12 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
         const orderedCodes = order.items.map((i) => i.code);
         onRemoveWishlist(orderedCodes.filter((c) => wishlistCodes.includes(c)));
       }
+      sendOrderEmail({
+        type: 'waitlist',
+        orderId: order.id,
+        items: order.items,
+        contact: `${contactChannel}: ${wechatId.trim()}`,
+      });
       setStep('done');
       setWechatId('');
       setNote('');
@@ -117,6 +123,17 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
   };
 
   const [paypalError, setPaypalError] = useState('');
+  // 订单自动邮件（买家确认信 + 后台提醒），失败不影响下单
+  const sendOrderEmail = (payload: Record<string, unknown>) => {
+    try {
+      fetch('/api/order-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    } catch (e) { /* ignore */ }
+  };
+
 
   const handlePayPalSuccess = (details: { orderId: string; payerEmail: string; amountUsd: number }) => {
     const order = submitOrder(
@@ -131,6 +148,13 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
         const orderedCodes = order.items.map((i) => i.code);
         onRemoveWishlist(orderedCodes.filter((c) => wishlistCodes.includes(c)));
       }
+      sendOrderEmail({
+        type: 'paid',
+        orderId: order.id,
+        items: order.items,
+        amountUsd: details.amountUsd,
+        buyerEmail: details.payerEmail,
+      });
       setStep('done');
       setNote('');
     }

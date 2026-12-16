@@ -1,0 +1,193 @@
+/**
+* Vercel Serverless — 订单自动邮件
+* 前端在 PayPal 付款成功 / 到货提醒登记后调用 POST /api/order-email
+* 发件：Gmail SMTP（2026unio@gmail.com），凭据走 Vercel 环境变量：
+* GMAIL_USER 发件 Gmail 地址
+* GMAIL_APP_PASSWORD Gmail 应用专用密码（需先开两步验证）
+* ORDER_NOTIFY_EMAIL 新订单提醒收件人（可选，缺省发给 GMAIL_USER）
+* 未配置环境变量时静默跳过（返回 skipped），不影响下单。
+*/
+import type { VercelRequest, VercelResponse} from '@vercel/node';
+import * as tls from 'tls';
+
+interface OrderEmailPayload {
+type: 'paid' | 'waitlist';
+orderId: string;
+items: { cn: string; en?: string; code: string; price: string; qty: number}[];
+totalCny?: number;
+amountUsd?: number;
+buyerEmail?: string;
+contact?: string;
+}
+
+function b64(s: string): string {
+return Buffer.from(s, 'utf-8').toString('base64');
+}
+
+/** 最小 SMTP 客户端（Gmail 465 TLS + AUTH LOGIN），无第三方依赖 */
+function sendGmail(opts: {
+user: string;
+appPassword: string;
+to: string;
+subject: string;
+text: string;
+}): Promise<void> {
+return new Promise((resolve, reject) => {
+const socket = tls.connect(465, 'smtp.gmail.com', { servername: 'smtp.gmail.com'});
+let buffer = '';
+let step = 0;
+const commands = [
+`EHLO unioaroma.com`,
+`AUTH LOGIN`,
+b64(opts.user),
+b64(opts.appPassword),
+`MAIL FROM:<${opts.user}>`,
+`RCPT TO:<${opts.to}>`,
+`DATA`,
+[
+`From: UNIO AROMA <${opts.user}>`,
+`To: <${opts.to}>`,
+`Subject: =?UTF-8?B?${b64(opts.subject)}?=`,
+`MIME-Version: 1.0`,
+`Content-Type: text/plain; charset=UTF-8`,
+`Content-Transfer-Encoding: base64`,
+``,
+b64(opts.text),
+`.`,
+].join('\r\n'),
+`QUIT`,
+];
+const timer = setTimeout(() => {
+socket.destroy();
+reject(new Error('SMTP timeout'));
+}, 15000);
+socket.on('data', (chunk) => {
+buffer += chunk.toString();
+if (!/\r\n$/.test(buffer)) return;
+const lines = buffer.trim().split('\r\n');
+const last = lines[lines.length - 1];
+buffer = '';
+const code = parseInt(last.slice(0, 3), 10);
+if (code >= 400) {
+clearTimeout(timer);
+socket.destroy();
+reject(new Error(`SMTP ${code}: ${last}`));
+return;
+}
+if (step < commands.length) {
+socket.write(commands[step] + '\r\n');
+step += 1;
+} else {
+clearTimeout(timer);
+socket.end();
+resolve();
+}
+});
+socket.on('error', (err) => {
+clearTimeout(timer);
+reject(err);
+});
+});
+}
+
+function itemsText(p: OrderEmailPayload): string {
+return p.items
+.map((i) => `- ${i.en || i.cn} (${i.code}) x${i.qty} ${i.price}`)
+.join('\n');
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+if (req.method!== 'POST') {
+res.status(405).json({ ok: false, error: 'method not allowed'});
+return;
+}
+const user = process.env.GMAIL_USER || '';
+const appPassword = process.env.GMAIL_APP_PASSWORD || '';
+if (!user ||!appPassword) {
+res.status(200).json({ ok: true, skipped: 'email env not configured'});
+return;
+}
+const p = (req.body || {}) as OrderEmailPayload;
+if (!p.orderId ||!Array.isArray(p.items) || p.items.length === 0) {
+res.status(400).json({ ok: false, error: 'invalid payload'});
+return;
+}
+const notifyTo = process.env.ORDER_NOTIFY_EMAIL || user;
+const jobs: Promise<void>[] = [];
+
+if (p.type === 'paid') {
+if (p.buyerEmail && /.+@.+\..+/.test(p.buyerEmail)) {
+jobs.push(
+sendGmail({
+user,
+appPassword,
+to: p.buyerEmail,
+subject: `UNIO AROMA order confirmed · ${p.orderId}`,
+text: [
+`Thank you for your order with UNIO AROMA.`,
+``,
+`Order: ${p.orderId}`,
+itemsText(p),
+p.amountUsd? `Paid: $${p.amountUsd.toFixed(2)} USD via PayPal`: '',
+``,
+`Shipping from China — please allow time for international delivery.`,
+`Processing: 2–3 business days after payment.`,
+`Delivery to the US: about 7–12 business days after dispatch.`,
+`We will email your tracking number once shipped. Track anytime at https://www.unioaroma.com/#/profile (My Orders).`,
+``,
+`Questions? Reply to this email.`,
+`UNIO AROMA · since 2003`,
+]
+.filter(Boolean)
+.join('\n'),
+})
+);
+}
+jobs.push(
+sendGmail({
+user,
+appPassword,
+to: notifyTo,
+subject: `已付款 ${p.orderId}`,
+text: [
+`新订单已付款，请及时配货发货。`,
+``,
+`订单号：${p.orderId}`,
+itemsText(p),
+p.amountUsd? `实付：$${p.amountUsd.toFixed(2)} USD（PayPal）`: '',
+p.buyerEmail? `买家邮箱：${p.buyerEmail}`: '',
+``,
+`发货后请在后台订单管理填物流单号，并把售罄产品库存改为 0。`,
+]
+.filter(Boolean)
+.join('\n'),
+})
+);
+} else {
+jobs.push(
+sendGmail({
+user,
+appPassword,
+to: notifyTo,
+subject: `${p.orderId}`,
+text: [
+`有客人登记到货提醒（超出库存），补货后请联系。`,
+``,
+`登记号：${p.orderId}`,
+itemsText(p),
+p.contact? `联系方式：${p.contact}`: '',
+]
+.filter(Boolean)
+.join('\n'),
+})
+);
+}
+
+const results = await Promise.allSettled(jobs);
+const failed = results.filter((r) => r.status === 'rejected');
+res.status(200).json({
+ok: failed.length === 0,
+sent: results.length - failed.length,
+failed: failed.length,
+});
+}
