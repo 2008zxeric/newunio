@@ -173,7 +173,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#D75437] text-white font-sans text-xs tracking-widest font-semibold hover:bg-[#c4452a] transition-all flex items-center justify-center gap-2 shadow-xl hover:scale-105"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>严选馆藏 · 现货直付 <span className="font-mono text-[10px] opacity-80 ml-0.5">/ Shop</span></span>
+              <span>严选好物 · 现货直付 <span className="font-mono text-[10px] opacity-80 ml-0.5">/ Shop</span></span>
             </button>
           </motion.div>
 

@@ -57,7 +57,7 @@ export const Header: React.FC<HeaderProps> = ({
   const navItems = [
     { id: 'home', label: '品牌首页', en: 'Home', icon: Home, badge: '始于2003', desc: '世界芳疗 · 东方一息' },
     { id: 'collection', label: '馆藏陈列', en: 'Collection', icon: Grid, badge: '225款作品', desc: '元/合/生/香 四大系列' },
-    { id: 'pavilion', label: '严选馆藏', en: 'Curated', icon: ShoppingBag, badge: '现货直付', desc: 'UNIO 东方生活线 · 海外直邮' },
+    { id: 'pavilion', label: '严选好物', en: 'Curated', icon: ShoppingBag, badge: '现货直付', desc: 'UNIO 东方生活线 · 海外直邮' },
     { id: 'atlas', label: '寻香地图', en: 'Atlas', icon: Globe, badge: '元境地标', desc: '105 处全球产地地标' },
     { id: 'ai-consult', label: '一人一方', en: 'AI Consult', icon: Bot, badge: '智能调配', desc: '临床案例量身高定' },
     { id: 'story', label: '品牌故事', en: 'Story', icon: BookOpen, badge: `${CHINESE_YEAR_JOURNEY}历程`, desc: 'Alice 创始人手记' },

@@ -24,10 +24,10 @@ export function CuratedPavilion() {
           The UNIO Collection · Curated Line
         </p>
         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#2D2D2A]">
-          UNIO 严选馆藏
+          UNIO 严选好物
         </h2>
         <p className="text-sm text-[#2D2D2A]/70 max-w-2xl mx-auto leading-relaxed">
-          严选馆藏是 UNIO 馆藏的东方生活线：与 225 款精油作品同一品牌、同一品控标准，
+          严选好物是 UNIO 馆藏的东方生活线：与 225 款精油作品同一品牌、同一品控标准，
           每一款都经过选品、试香与验货后才进入馆藏。现货直付、国际配送，有货即发。
         </p>
         <p className="text-xs text-[#8C7E6A] italic">
@@ -128,7 +128,7 @@ export function CuratedPavilion() {
           </div>
         ))}
 
-        {/* 东方生活四境：严选馆藏的场景结构 */}
+        {/* 东方生活四境：严选好物的场景结构 */}
         <div className="rounded-3xl border border-dashed border-[#8C7E6A]/40 p-5 flex flex-col items-center justify-center text-center min-h-[280px]">
           <p className="font-serif text-[#8C7E6A] font-bold">东方生活四境 · 陆续入藏</p>
           <p className="text-xs text-[#2D2D2A]/55 mt-2 leading-relaxed">
