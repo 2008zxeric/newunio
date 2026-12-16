@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ShoppingBag, CheckCircle2, ShieldCheck, Truck, Globe2, Sparkles } from 'lucide-react';
-import { CURATED_PRODUCTS } from '../data/commerce';
+import { CURATED_PRODUCTS, SHIPPING_POLICY } from '../data/commerce';
 import { useCart } from '../context/CartContext';
 
 /**
@@ -115,6 +115,29 @@ export function CuratedPavilion() {
             车载香膏 · 家居香氛 · 香囊<br />
             每一款先过 UNIO 品控，再与你见面
           </p>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-3xl border border-[#8C7E6A]/20 p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <p className="font-serif font-bold text-[#2D2D2A] mb-2">Shipping Policy</p>
+          {SHIPPING_POLICY.linesEn.map((l) => (
+            <p key={l} className="text-xs text-[#2D2D2A]/70 leading-relaxed">· {l}</p>
+          ))}
+          <p className="text-xs text-[#2D2D2A]/70 leading-relaxed mt-2">
+            · Free shipping on orders over $49; otherwise $12 flat.
+          </p>
+          <p className="text-xs text-[#2D2D2A]/70 leading-relaxed">
+            · If an item is out of stock after payment, we refund in full.
+          </p>
+        </div>
+        <div>
+          <p className="font-serif font-bold text-[#2D2D2A] mb-2">发货政策</p>
+          {SHIPPING_POLICY.linesCn.map((l) => (
+            <p key={l} className="text-xs text-[#2D2D2A]/70 leading-relaxed">· {l}</p>
+          ))}
+          <p className="text-xs text-[#2D2D2A]/70 leading-relaxed mt-2">· 满 $49 包邮，未满运费 $12。</p>
+          <p className="text-xs text-[#2D2D2A]/70 leading-relaxed">· 付款后如缺货，全额退款。</p>
         </div>
       </div>
 

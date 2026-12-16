@@ -575,7 +575,7 @@ const [profile, setProfile] = useState<UserHealthProfile>(() => {
                         </a>
                       </p>
                     ) : (
-                      <p className="text-[10px]">物流单号：发货后在此显示，可在线跟踪</p>
+                      <p className="text-[10px]">物流单号：发货后在此显示，可在线跟踪（从中国发出，付款后 2–3 个工作日发货，美国约 7–12 个工作日送达）</p>
                     )}
                   </div>
                   <div className="text-right font-serif">

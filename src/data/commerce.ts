@@ -70,3 +70,23 @@ export function getSaleMode(code: string): SaleMode {
 }
 
 export const WAITLIST_NOTE_PREFIX = '到货提醒';
+
+/** 海外发货政策（下单前明示，避免客人因时效投诉） */
+export const SHIPPING_POLICY = {
+  processing: '2–3 business days',
+  deliveryUs: '7–12 business days',
+  linesEn: [
+    'Ships from China — please allow time for international delivery.',
+    'Processing: 2–3 business days after payment.',
+    'Delivery to the US: about 7–12 business days after dispatch.',
+    'A tracking number is provided once shipped; track anytime under My Orders.',
+    'Import duties/taxes, if any, are the buyer’s responsibility.',
+  ],
+  linesCn: [
+    '从中国发出，国际配送需要时间，请预留时效。',
+    '付款后 2–3 个工作日内配货发出。',
+    '美国配送约 7–12 个工作日（发出后计）。',
+    '发货后提供物流单号，可在「我的订单」随时跟踪。',
+    '如产生进口关税，由买家承担。',
+  ],
+};

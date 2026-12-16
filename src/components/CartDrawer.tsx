@@ -6,7 +6,7 @@ import { useSettings } from '../context/SettingsContext';
 import { useWishlist } from '../hooks/useWishlist';
 import { Order, CartItem } from '../types';
 import { PayPalCheckoutButton } from './PayPalCheckoutButton';
-import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX } from '../data/commerce';
+import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX, SHIPPING_POLICY } from '../data/commerce';
 
 interface CartDrawerProps {
   open: boolean;
@@ -355,6 +355,11 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     <span className="text-[11px] text-slate-400">直接下单 · PayPal 美元结账</span>
                     <span className="flex-1 h-px bg-[#d2c4ad]/30" />
                   </div>
+                  <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-[11px] text-sky-900 leading-relaxed">
+                    <p className="font-semibold mb-1">Shipping from China · 从中国发货，请预留配送时间</p>
+                    {SHIPPING_POLICY.linesEn.map((l) => <p key={l}>· {l}</p>)}
+                    <p className="mt-1 text-sky-700">付款后 2–3 个工作日发出，美国约 7–12 个工作日送达，单号可在「我的订单」跟踪。</p>
+                  </div>
                   <PayPalCheckoutButton
                     totalCny={directTotal}
                     description={`UNIO AROMA - ${directItems.map((i) => i.en || i.cn).join(', ')}`.slice(0, 120)}
@@ -383,7 +388,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <p className="text-xs text-slate-400 mt-1">订单号 {lastOrder.id} · 状态：待处理</p>
                   <div className="mt-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-700 text-left leading-relaxed">
                     {lastOrder.note?.includes('PayPal 已付款')
-                      ? '付款已确认——我们将安排配货发货，物流单号会更新到「我的档案 → 我的订单」，可随时查看跟踪。'
+                      ? '付款已确认——订单从中国发出：2–3 个工作日内配货发货，美国约 7–12 个工作日送达。物流单号会更新到「我的档案 → 我的订单」，可随时跟踪进度。Thank you for your patience with international shipping.'
                       : '到货提醒已登记——补货后我们会第一时间联系您，确认后再付款。'}
                   </div>
                   <div className="mt-4 bg-white rounded-xl border border-[#d2c4ad]/20 p-3 text-left space-y-1.5">
