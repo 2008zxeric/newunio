@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, Volume2, VolumeX, Wind, Flame, CloudRain, BellRing, Droplets, Clock, Sparkles, Sliders } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useLang, t } from '../lib/useLang';
 
 interface AmbientSoundscapeProps {
   isPlaying: boolean;
@@ -15,17 +16,21 @@ interface SoundOption {
   subLabel: string;
   icon: React.ElementType;
   description: string;
+  labelEn: string;
+  subLabelEn: string;
+  descriptionEn: string;
 }
 
 const SOUND_OPTIONS: SoundOption[] = [
-  { id: 'bowl', label: '颂钵 Resonance', subLabel: '432Hz 磬音', icon: BellRing, description: '432Hz 正弦与泛音谐振，沉降杂念，深层平衡身心能量' },
-  { id: 'rain', label: '竹檐细雨 Rain', subLabel: '自然水相', icon: CloudRain, description: '深山竹叶落雨声，低频白噪音包裹，营造安稳睡眠气场' },
-  { id: 'wind', label: '深山松风 Wind', subLabel: '风吹松林', icon: Wind, description: '高山松针微风律动，自然频带呼吸起伏，清明思绪' },
-  { id: 'fire', label: '围炉听香 Fire', subLabel: '沉香炭火', icon: Flame, description: '暖心香炭爆裂与低频余温，唤醒内生温暖与安全感' },
-  { id: 'stream', label: '古溪水滴 Stream', subLabel: '幽谷清泉', icon: Droplets, description: '山涧竹管汲水与幽谷水滴，清冽通透，带走躁动情绪' },
+  { id: 'bowl', label: '颂钵 Resonance', subLabel: '432Hz 磬音', icon: BellRing, description: '432Hz 正弦与泛音谐振，沉降杂念，深层平衡身心能量', labelEn: 'Singing Bowl', subLabelEn: '432Hz resonance', descriptionEn: '432Hz fundamental with harmonic overtones to settle the mind and restore balance.' },
+  { id: 'rain', label: '竹檐细雨 Rain', subLabel: '自然水相', icon: CloudRain, description: '深山竹叶落雨声，低频白噪音包裹，营造安稳睡眠气场', labelEn: 'Rain', subLabelEn: 'Natural water', descriptionEn: 'Rain on bamboo leaves — soft low-frequency noise for deep, restful sleep.' },
+  { id: 'wind', label: '深山松风 Wind', subLabel: '风吹松林', icon: Wind, description: '高山松针微风律动，自然频带呼吸起伏，清明思绪', labelEn: 'Pine Wind', subLabelEn: 'Wind in pines', descriptionEn: 'A mountain breeze through pine needles, breathing in slow natural waves.' },
+  { id: 'fire', label: '围炉听香 Fire', subLabel: '沉香炭火', icon: Flame, description: '暖心香炭爆裂与低频余温，唤醒内生温暖与安全感', labelEn: 'Hearth Fire', subLabelEn: 'Incense charcoal', descriptionEn: 'Crackling charcoal and low warmth — a sense of safety and inner glow.' },
+  { id: 'stream', label: '古溪水滴 Stream', subLabel: '幽谷清泉', icon: Droplets, description: '山涧竹管汲水与幽谷水滴，清冽通透，带走躁动情绪', labelEn: 'Stream', subLabelEn: 'Valley spring', descriptionEn: 'Bamboo water drops in a quiet valley — clear, cool and calming.' },
 ];
 
 export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying, onTogglePlay }) => {
+  const lang = useLang();
   const [activeSound, setActiveSound] = useState<SoundType>('bowl');
   const [volume, setVolume] = useState<number>(0.7);
   const [isMuted, setIsMuted] = useState<boolean>(false);
@@ -352,14 +357,14 @@ export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying,
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] text-[#8C7E6A] font-mono tracking-[0.2em] uppercase font-semibold block">
-              ZEN SCENT SOUNDSCAPE / 禅意冥想与音疗
+              {t(lang, '禅意冥想与音疗', 'ZEN SCENT SOUNDSCAPE')}
             </span>
             <span className="text-[9px] bg-[#2c2a26] text-[#d2c4ad] px-2 py-0.5 rounded-full font-mono">
               Web Audio 432Hz
             </span>
           </div>
           <h3 className="font-serif text-lg sm:text-xl text-[#2D2D2A] font-semibold mt-1 flex items-center gap-2">
-            <span>4-7-8 调息律动与原音场疗愈</span>
+            <span>{t(lang, '4-7-8 调息律动与原音场疗愈', '4-7-8 Breathing & Soundscape')}</span>
             {isPlaying && (
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-[#8C7E6A] animate-ping" />
@@ -378,7 +383,7 @@ export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying,
             }`}
           >
             {isPlaying ? <Pause className="w-4 h-4 text-[#d2c4ad]" /> : <Play className="w-4 h-4" />}
-            <span className="font-serif tracking-wider">{isPlaying ? '暂停音疗' : '开启沉浸音效'}</span>
+            <span className="font-serif tracking-wider">{isPlaying ? t(lang, '暂停音疗', 'Pause') : t(lang, '开启沉浸音效', 'Start Soundscape')}</span>
           </button>
         </div>
       </div>
@@ -386,8 +391,8 @@ export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying,
       {/* Sound Scene Mode Selector (Horizontal Touch Slider for Mobile) */}
       <div className="space-y-2 relative z-10">
         <div className="flex items-center justify-between text-xs text-[#8C7E6A] font-sans">
-          <span>选择禅意音效场景:</span>
-          <span className="text-[11px] font-mono text-[#2D2D2A]">{currentOption.subLabel}</span>
+          <span>{t(lang, '选择禅意音效场景:', 'Choose a soundscape:')}</span>
+          <span className="text-[11px] font-mono text-[#2D2D2A]">{t(lang, currentOption.subLabel, currentOption.subLabelEn)}</span>
         </div>
 
         <div className="flex sm:grid sm:grid-cols-5 gap-2 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1">
@@ -407,9 +412,9 @@ export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying,
                 }`}
               >
                 <Icon className={`w-4 h-4 ${isActive ? 'text-[#d2c4ad]' : 'text-[#8C7E6A]'}`} />
-                <span className="text-xs font-serif whitespace-nowrap">{item.label.split(' ')[0]}</span>
+                <span className="text-xs font-serif whitespace-nowrap">{lang === 'en' ? item.labelEn : lang === 'zh' ? item.label.split(' ')[0] : item.label}</span>
                 <span className={`text-[9px] font-sans ${isActive ? 'text-[#d2c4ad]/80' : 'text-[#8C7E6A]'}`}>
-                  {item.subLabel}
+                  {t(lang, item.subLabel, item.subLabelEn)}
                 </span>
               </button>
             );
@@ -417,7 +422,7 @@ export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying,
         </div>
 
         <p className="text-xs text-[#8C7E6A] font-light font-sans bg-[#EFEDE7]/70 p-2.5 rounded-xl border border-[#2D2D2A]/10 mt-1">
-          {currentOption.description}
+          {t(lang, currentOption.description, currentOption.descriptionEn)}
         </p>
       </div>
 
@@ -450,14 +455,14 @@ export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying,
           >
             <Sparkles className="w-4 h-4 text-[#d2c4ad] opacity-80 mb-0.5" />
             <span className="font-serif text-xs font-semibold block text-[#d2c4ad]">
-              {isPlaying ? breathingPhase : '点击开启调息'}
+              {isPlaying ? t(lang, breathingPhase.split(' ')[0], breathingPhase.split(' ')[1]) : t(lang, '点击开启调息', 'Tap to breathe')}
             </span>
             <span className="font-mono text-2xl font-bold tracking-tight text-[#F9F7F2]">
               {isPlaying ? `${breathCount}s` : '4-7-8'}
             </span>
             {isPlaying && (
               <span className="text-[9px] font-sans text-[#d2c4ad]/70 mt-0.5">
-                {breathingPhase === '吸气 Inhale' ? '深长吸气' : breathingPhase === '屏息 Hold' ? '香气浸润' : '徐徐吐纳'}
+                {breathingPhase === '吸气 Inhale' ? t(lang, '深长吸气', 'Breathe in deeply') : breathingPhase === '屏息 Hold' ? t(lang, '香气浸润', 'Let the scent settle') : t(lang, '徐徐吐纳', 'Release slowly')}
               </span>
             )}
           </motion.div>
@@ -482,7 +487,7 @@ export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying,
         </div>
 
         <p className="text-xs text-[#2D2D2A]/80 max-w-sm font-light leading-relaxed">
-          搭配 UNIO 精油吸嗅或扩香，随 4 秒深吸、7 秒沉淀与 8 秒放空吐纳，释放全天深层紧绷。
+          {t(lang, '搭配 UNIO 精油吸嗅或扩香，随 4 秒深吸、7 秒沉淀与 8 秒放空吐纳，释放全天深层紧绷。', 'Pair with a UNIO oil: inhale for 4, hold for 7, release for 8 — and let the day go.')}
         </p>
       </div>
 
@@ -494,7 +499,7 @@ export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying,
           <button
             onClick={() => setIsMuted(!isMuted)}
             className="text-[#8C7E6A] hover:text-[#2D2D2A] transition-colors"
-            title={isMuted ? '取消静音' : '静音'}
+            title={isMuted ? t(lang, '取消静音', 'Unmute') : t(lang, '静音', 'Mute')}
           >
             {isMuted ? <VolumeX className="w-4 h-4 text-rose-500" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -519,7 +524,7 @@ export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying,
         <div className="flex items-center justify-between sm:justify-end gap-2">
           <div className="flex items-center gap-1 text-[#8C7E6A]">
             <Clock className="w-3.5 h-3.5" />
-            <span>定时关机:</span>
+            <span>{t(lang, '定时关机:', 'Sleep timer:')}</span>
           </div>
           <div className="flex items-center gap-1 font-mono text-[11px]">
             {[0, 15, 30, 45].map((mins) => (
@@ -532,7 +537,7 @@ export const AmbientSoundscape: React.FC<AmbientSoundscapeProps> = ({ isPlaying,
                     : 'bg-[#EFEDE7] text-[#8C7E6A] hover:bg-[#DED9D2]'
                 }`}
               >
-                {mins === 0 ? '关闭' : `${mins}m`}
+                {mins === 0 ? t(lang, '关闭', 'Off') : `${mins}m`}
               </button>
             ))}
           </div>

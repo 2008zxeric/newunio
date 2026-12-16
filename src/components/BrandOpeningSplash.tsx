@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UnioLogo } from './UnioLogo';
 import { FOUNDING_YEAR } from '../utils/brandConstants';
+import { useLang, t } from '../lib/useLang';
 
 interface BrandOpeningSplashProps {
   onComplete?: () => void;
@@ -10,6 +11,7 @@ interface BrandOpeningSplashProps {
 export const BrandOpeningSplash: React.FC<BrandOpeningSplashProps> = ({ onComplete }) => {
   const [isVisible, setIsVisible] = useState<boolean>(true);
   const [step, setStep] = useState<number>(0);
+  const lang = useLang();
 
   useEffect(() => {
     // Stage 1: Logo & text reveal
@@ -84,7 +86,7 @@ export const BrandOpeningSplash: React.FC<BrandOpeningSplashProps> = ({ onComple
               className="space-y-2"
             >
               <span className="text-[10px] sm:text-xs font-mono tracking-[0.4em] text-[#d2c4ad] uppercase font-light block">
-                UNIO AROMA · 始于 {FOUNDING_YEAR}
+                {t(lang, `UNIO AROMA · 始于 ${FOUNDING_YEAR}`, `UNIO AROMA · Since ${FOUNDING_YEAR}`)}
               </span>
               <h1 className="font-serif text-3xl sm:text-5xl font-normal tracking-tight text-[#f6f2eb]">
                 UNIO&nbsp;元香
@@ -99,7 +101,7 @@ export const BrandOpeningSplash: React.FC<BrandOpeningSplashProps> = ({ onComple
               className="space-y-3 pt-1"
             >
               <p className="font-serif italic text-sm sm:text-base text-[#d2c4ad]/90 tracking-wide">
-                “从极境撷取芳香，因世界元于一息”
+                {t(lang, '“从极境撷取芳香，因世界元于一息”', '“Gathered from the far reaches of the earth, for the world breathes as one.”')}
               </p>
               <p className="text-[10px] sm:text-xs text-[#b4aca2] font-light font-sans tracking-widest uppercase">
                 Original Harmony Sanctuary
@@ -113,7 +115,7 @@ export const BrandOpeningSplash: React.FC<BrandOpeningSplashProps> = ({ onComple
               className="pt-8 text-[10px] font-mono tracking-widest text-[#d2c4ad] flex items-center gap-2"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#d2c4ad] animate-ping" />
-              <span>轻触任意处入馆</span>
+              <span>{t(lang, '轻触任意处入馆', 'Tap anywhere to enter')}</span>
             </motion.div>
 
           </div>
