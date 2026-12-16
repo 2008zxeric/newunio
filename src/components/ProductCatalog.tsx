@@ -306,7 +306,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
               <div>
                 <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-[#EFEDE7] mb-2 sm:mb-3">
                   <img loading="lazy"
-                    src={product.image}
+                    src={product.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }}
                     alt={product.cn}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />

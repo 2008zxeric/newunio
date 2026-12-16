@@ -211,7 +211,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               <div className="space-y-2 sm:space-y-3">
                 <div className="relative aspect-square rounded-xl overflow-hidden bg-black/5">
                   <img loading="lazy"
-                    src={product.image}
+                    src={product.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }}
                     alt={product.cn}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />

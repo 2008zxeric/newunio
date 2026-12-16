@@ -840,7 +840,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                 <div className="md:col-span-5 relative group">
                   <div className="relative aspect-square rounded-2xl overflow-hidden bg-[#EFEDE7] border border-[#8C7E6A]/20 shadow-md">
                     <img
-                      src={product.image}
+                      src={product.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }}
                       alt={product.cn}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                     />
