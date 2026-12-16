@@ -21,6 +21,8 @@ export function cnyToUsd(cny: number): number {
 interface PayPalCheckoutButtonProps {
   /** 人民币合计 */
   totalCny: number;
+  /** 精确美元合计（严选 .99 定价时传入，避免整数化偏差） */
+  totalUsd?: number;
   /** 商品描述（英文，显示在 PayPal 结账页） */
   description?: string;
   onSuccess: (details: { orderId: string; payerEmail: string; amountUsd: number }) => void;
@@ -52,10 +54,10 @@ function loadPayPalSdk(clientId: string): Promise<any> {
   return sdkPromise;
 }
 
-export function PayPalCheckoutButton({ totalCny, description, onSuccess, onError }: PayPalCheckoutButtonProps) {
+export function PayPalCheckoutButton({ totalCny, totalUsd, description, onSuccess, onError }: PayPalCheckoutButtonProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const goodsUsd = cnyToUsd(totalCny);
+  const goodsUsd = totalUsd != null ? Math.round(totalUsd*100)/100 : cnyToUsd(totalCny);
   const shippingUsd = goodsUsd >= FREE_SHIPPING_THRESHOLD_USD ? 0 : SHIPPING_FEE_USD;
   const amountUsd = Math.round((goodsUsd + shippingUsd) * 100) / 100;
   // 用 ref 保存最新金额与回调，避免按钮反复重渲染

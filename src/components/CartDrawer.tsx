@@ -6,8 +6,8 @@ import { useSettings } from '../context/SettingsContext';
 import { useWishlist } from '../hooks/useWishlist';
 import { Order, CartItem } from '../types';
 import { PayPalCheckoutButton } from './PayPalCheckoutButton';
-import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX, SHIPPING_POLICY } from '../data/commerce';
-import { useCurrency, formatPrice, formatAmount } from '../lib/useCurrency';
+import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX, SHIPPING_POLICY, CURATED_PRODUCTS } from '../data/commerce';
+import { useCurrency, formatPrice, formatAmount, usdInt } from '../lib/useCurrency';
 import { useLang, t } from '../lib/useLang';
 
 interface CartDrawerProps {
@@ -80,6 +80,12 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
   const sumOf = (items: CartItem[]) =>
     items.reduce((sum, i) => sum + (parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0) * i.qty, 0);
   const directTotal = sumOf(directItems);
+  // 美元精确合计：严选好物按 .99 标价实收，馆藏按整数美元，杜绝 .23 类乱尾数
+  const directUsd = directItems.reduce((sum, i) => {
+    const curated = CURATED_PRODUCTS.find((c) => c.code === i.code);
+    const unit = curated ? curated.priceUsd : usdInt(parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0);
+    return sum + unit * i.qty;
+  }, 0);
   const inquiryTotal = sumOf(inquiryItems);
   const removeLines = (items: CartItem[]) => {
     if (!(checkoutItems && checkoutItems.length > 0)) {
@@ -389,6 +395,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   </div>
                   <PayPalCheckoutButton
                     totalCny={directTotal}
+                    totalUsd={directUsd}
                     description={`UNIO AROMA - ${directItems.map((i) => i.en || i.cn).join(', ')}`.slice(0, 120)}
                     onSuccess={handlePayPalSuccess}
                     onError={(msg) => setPaypalError(msg)}
