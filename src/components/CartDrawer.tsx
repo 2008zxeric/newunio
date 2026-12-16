@@ -8,6 +8,7 @@ import { Order, CartItem } from '../types';
 import { PayPalCheckoutButton } from './PayPalCheckoutButton';
 import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX, SHIPPING_POLICY } from '../data/commerce';
 import { useCurrency, formatPrice, formatAmount } from '../lib/useCurrency';
+import { useLang, t } from '../lib/useLang';
 
 interface CartDrawerProps {
   open: boolean;
@@ -26,6 +27,7 @@ interface CartDrawerProps {
  */
 export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist, autoCheckout = false, checkoutItems = null }: CartDrawerProps) {
   const currency = useCurrency();
+  const lang = useLang();
   // 直提模式：传入 checkoutItems → 打开即进入确认提交页
   const [prevOpen, setPrevOpen] = useState(false);
   React.useEffect(() => {
@@ -163,12 +165,12 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
   };
 
   const orderStatusLabel: Record<string, string> = {
-    pending: '待处理',
-    paid: '已核销',
-    prepared: '待配货',
-    shipped: '已发货',
-    delivered: '已收货',
-    cancelled: '已取消',
+    pending: t(lang, '待处理', 'Pending'),
+    paid: t(lang, '已核销', 'Paid'),
+    prepared: t(lang, '待配货', 'Preparing'),
+    shipped: t(lang, '已发货', 'Shipped'),
+    delivered: t(lang, '已收货', 'Delivered'),
+    cancelled: t(lang, '已取消', 'Cancelled'),
   };
 
   return (
@@ -193,7 +195,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#d2c4ad]/25 bg-gradient-to-r from-[#2c2a26] to-[#16211b]">
               <h3 className="font-serif text-lg font-bold text-[#d2c4ad] flex items-center gap-2">
                 <ShoppingBag size={18} />
-                {step === 'done' ? '订单已提交' : '购物车'}
+                {step === 'done' ? t(lang, '订单已提交', 'Order submitted') : t(lang, '购物车', 'Cart')}
               </h3>
               <button onClick={onClose} className="p-1.5 rounded-lg text-[#b4aca2] hover:text-white hover:bg-white/10 transition-colors">
                 <X size={18} />
@@ -207,18 +209,18 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   {cart.length === 0 ? (
                     <div className="text-center py-16 text-slate-400 text-sm">
                       <ShoppingBag className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                      购物车还是空的，去馆藏逛逛吧
+                      {t(lang, '购物车还是空的，去馆藏逛逛吧', 'Your cart is empty — explore the collection')}
                     </div>
                   ) : (
                     cart.map((item) => (
                       <div key={`${item.code}-${item.price}`} className="flex items-center gap-3 bg-white rounded-xl p-3 border border-[#d2c4ad]/15 shadow-sm">
                         <div className="flex-1 min-w-0">
                           <p className="text-[10px] font-mono text-[#8C7E6A]">{item.code}</p>
-                          <p className="font-semibold text-[#2D2D2A] text-sm truncate">{item.cn}</p>
-                          <p className="text-[11px] text-slate-400 truncate">{item.en}</p>
+                          <p className="font-semibold text-[#2D2D2A] text-sm truncate">{lang === 'en' ? (item.en || item.cn) : item.cn}</p>
+                          <p className="text-[11px] text-slate-400 truncate">{lang === 'en' ? item.code : item.en}</p>
                           <p className="text-[#D75437] font-bold text-sm mt-0.5">{formatPrice(item.price, currency)}
                             <span className={`ml-2 text-[9px] px-1.5 py-0.5 rounded-full font-semibold align-middle ${getSaleMode(item.code) === 'direct' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
-                              {getStock(item.code) > 0 ? `现货 ${getStock(item.code)} 件` : '暂时无货'}
+                              {getStock(item.code) > 0 ? t(lang, `现货 ${getStock(item.code)} 件`, `In stock (${getStock(item.code)})`) : t(lang, '暂时无货', 'Out of stock')}
                             </span>
                           </p>
                         </div>
@@ -243,7 +245,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                 {cart.length > 0 && (
                   <div className="px-5 py-4 border-t border-[#d2c4ad]/25 bg-white/60 backdrop-blur-sm space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span className="text-slate-500">合计</span>
+                      <span className="text-slate-500">{t(lang, '合计', 'Total')}</span>
                       <span className="font-bold text-lg text-[#D75437]">{formatAmount(cartTotal, currency)}</span>
                     </div>
                     <div className="flex gap-2">
@@ -251,13 +253,13 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                         onClick={clearCart}
                         className="flex-1 py-2.5 rounded-xl border border-[#d2c4ad]/40 text-[#8C7E6A] text-sm hover:bg-[#EFEDE7] transition-colors"
                       >
-                        清空
+                        {t(lang, '清空', 'Clear')}
                       </button>
                       <button
                         onClick={() => setStep('checkout')}
                         className="flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-semibold hover:shadow-lg hover:shadow-[#D75437]/25 transition-all"
                       >
-                        去结算
+                        {t(lang, '去结算', 'Checkout')}
                       </button>
                     </div>
                   </div>
@@ -270,21 +272,19 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                 <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
                   {inquiryItems.length > 0 && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-800 leading-relaxed">
-                    <span className="font-semibold">超出库存（{inquiryItems.reduce((n, i) => n + i.qty, 0)} 件）</span>
-                    ：这部分暂时无货，不收款。留下联系方式，到货后第一时间提醒您。
+                    {t(lang, `超出库存（${inquiryItems.reduce((n, i) => n + i.qty, 0)} 件）：这部分暂时无货，不收款。留下联系方式，到货后第一时间提醒您。`, `Beyond stock (${inquiryItems.reduce((n, i) => n + i.qty, 0)} item(s)): out of stock for now, no charge. Leave your contact and we will notify you first when it returns.`)}
                   </div>
                   )}
                   {directItems.length > 0 && (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-800 leading-relaxed">
-                    <span className="font-semibold">现货可下单（{directItems.reduce((n, i) => n + i.qty, 0)} 件 · {formatAmount(directTotal, currency)}）</span>
-                    ：每款默认库存 1 件，可直接付款下单；发货前我们会再次确认，如缺货全额退款。
+                    {t(lang, `现货可下单（${directItems.reduce((n, i) => n + i.qty, 0)} 件 · ${formatAmount(directTotal, currency)}）：每款默认库存 1 件，可直接付款下单；发货前我们会再次确认，如缺货全额退款。`, `In stock and ready to order (${directItems.reduce((n, i) => n + i.qty, 0)} item(s) · ${formatAmount(directTotal, currency)}): each work starts with 1 in stock. We reconfirm before shipping; full refund if unavailable.`)}
                   </div>
                   )}
                   {inquiryItems.length > 0 && (
                   <div className="rounded-xl border border-[#D75437]/25 bg-[#D75437]/5 p-3">
                     <p className="text-xs font-semibold text-[#D75437] mb-2 flex items-center gap-1.5">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
-                      留下联系方式，到货提醒您
+                      {t(lang, '留下联系方式，到货提醒您', 'Leave your contact for a restock alert')}
                     </p>
                     <div className="flex gap-1.5 mb-2">
                       {(['WhatsApp', '微信', 'Email'] as const).map((ch) => (
@@ -295,32 +295,32 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                             contactChannel === ch ? 'bg-[#D75437] text-white' : 'bg-white border border-[#d2c4ad]/50 text-slate-500'
                           }`}
                         >
-                          {ch}
+                          {ch === '微信' ? t(lang, '微信', 'WeChat') : ch}
                         </button>
                       ))}
                     </div>
-                    <label className="text-xs font-medium text-slate-500 block mb-1.5">{contactChannel}（到货后联系您）</label>
+                    <label className="text-xs font-medium text-slate-500 block mb-1.5">{contactChannel === '微信' ? t(lang, '微信', 'WeChat') : contactChannel}{t(lang, '（到货后联系您）', ' (we will contact you when restocked)')}</label>
                     <input
                       value={wechatId}
                       onChange={(e) => setWechatId(e.target.value)}
-                      placeholder={contactChannel === 'Email' ? 'you@example.com' : contactChannel === 'WhatsApp' ? '+1 555 000 1234' : '请输入微信 ID'}
+                      placeholder={contactChannel === 'Email' ? 'you@example.com' : contactChannel === 'WhatsApp' ? '+1 555 000 1234' : t(lang, '请输入微信 ID', 'Your WeChat ID')}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-[#d2c4ad]/40 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#D75437]/50"
                     />
-                    <p className="text-[11px] text-slate-400 mt-1.5">到货后我们通过该方式联系您，确认后再付款，请确保填写正确。</p>
+                    <p className="text-[11px] text-slate-400 mt-1.5">{t(lang, '到货后我们通过该方式联系您，确认后再付款，请确保填写正确。', 'We will reach out here when it is back; you pay only after confirming. Please double-check your details.')}</p>
                   </div>
                   )}
                   <div>
-                    <label className="text-xs font-medium text-slate-500 block mb-1.5">备注（可选）</label>
+                    <label className="text-xs font-medium text-slate-500 block mb-1.5">{t(lang, '备注（可选）', 'Note (optional)')}</label>
                     <input
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="如：希望顺丰发货 / 需要发票"
+                      placeholder={t(lang, '如：希望顺丰发货 / 需要发票', 'e.g. gift wrap / invoice needed')}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-[#d2c4ad]/40 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#d2c4ad]/50"
                     />
                   </div>
                   <div className="bg-white rounded-xl border border-[#d2c4ad]/20 p-3 space-y-1.5">
                     <p className="text-xs font-semibold text-[#8C7E6A] flex items-center gap-1.5">
-                      <MapPin size={12} /> 线下体验店（快捷咨询）
+                      <MapPin size={12} /> {t(lang, '线下体验店（快捷咨询）', 'Visit us in store')}
                     </p>
                     {offlineLocations.map((loc) => (
                       <button
@@ -343,19 +343,19 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                 <div className="px-5 py-4 border-t border-[#d2c4ad]/25 bg-white/60 space-y-2">
                   {inquiryItems.length > 0 && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">到货提醒（{inquiryItems.reduce((n, i) => n + i.qty, 0)} 件 · 不收款）</span>
+                    <span className="text-slate-500">{t(lang, `到货提醒（${inquiryItems.reduce((n, i) => n + i.qty, 0)} 件 · 不收款）`, `Waitlist (${inquiryItems.reduce((n, i) => n + i.qty, 0)} · no charge now)`)}</span>
                     <span className="font-bold text-[#D75437]">{formatAmount(inquiryTotal, currency)}</span>
                   </div>
                   )}
                   {directItems.length > 0 && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">现货合计（{directItems.reduce((n, i) => n + i.qty, 0)} 件 · 直接下单）</span>
+                    <span className="text-slate-500">{t(lang, `现货合计（${directItems.reduce((n, i) => n + i.qty, 0)} 件 · 直接下单）`, `In-stock total (${directItems.reduce((n, i) => n + i.qty, 0)} · order now)`)}</span>
                     <span className="font-bold text-emerald-700">{formatAmount(directTotal, currency)}</span>
                   </div>
                   )}
                   <div className="flex gap-2">
                     <button onClick={() => (checkoutItems && checkoutItems.length > 0 ? onClose() : setStep('cart'))} className="flex-1 py-2.5 rounded-xl border border-[#d2c4ad]/40 text-[#8C7E6A] text-sm hover:bg-[#EFEDE7] transition-colors">
-                      {checkoutItems && checkoutItems.length > 0 ? '取消' : '返回'}
+                      {checkoutItems && checkoutItems.length > 0 ? t(lang, '取消', 'Cancel') : t(lang, '返回', 'Back')}
                     </button>
                     {inquiryItems.length > 0 && (
                     <button
@@ -366,10 +366,10 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                       {isSubmitting ? (
                         <>
                           <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" /></svg>
-                          正在提交...
+                          {t(lang, '正在提交...', 'Submitting...')}
                         </>
                       ) : (
-                        '提交到货提醒'
+                        t(lang, '提交到货提醒', 'Join the waitlist')
                       )}
                     </button>
                     )}
@@ -378,13 +378,14 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <>
                   <div className="flex items-center gap-3 pt-1">
                     <span className="flex-1 h-px bg-[#d2c4ad]/30" />
-                    <span className="text-[11px] text-slate-400">直接下单 · PayPal 美元结账</span>
+                    <span className="text-[11px] text-slate-400">{t(lang, '直接下单 · PayPal 美元结账', 'Order now · PayPal checkout (USD)')}</span>
                     <span className="flex-1 h-px bg-[#d2c4ad]/30" />
                   </div>
                   <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-[11px] text-sky-900 leading-relaxed">
-                    <p className="font-semibold mb-1">Shipping from China · 从中国发货，请预留配送时间</p>
-                    {SHIPPING_POLICY.linesEn.map((l) => <p key={l}>· {l}</p>)}
-                    <p className="mt-1 text-sky-700">付款后 2–3 个工作日发出，美国约 7–12 个工作日送达，单号可在「我的订单」跟踪。</p>
+                    <p className="font-semibold mb-1">{t(lang, '从中国发货，请预留配送时间', 'Shipping from China — please allow delivery time')}</p>
+                    {(lang === 'zh' ? SHIPPING_POLICY.linesCn : SHIPPING_POLICY.linesEn).map((l) => <p key={l}>· {l}</p>)}
+                    {lang === 'bi' && SHIPPING_POLICY.linesCn.map((l) => <p key={l}>· {l}</p>)}
+                    <p className="mt-1 text-sky-700">{t(lang, '付款后 2–3 个工作日发出，美国约 7–12 个工作日送达，单号可在「我的订单」跟踪。', 'Ships in 2–3 business days; US delivery in about 7–12 business days. Track anytime under My Orders.')}</p>
                   </div>
                   <PayPalCheckoutButton
                     totalCny={directTotal}
@@ -410,22 +411,22 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto mb-4">
                     <CheckCircle2 size={32} className="text-emerald-500" />
                   </div>
-                  <h4 className="font-serif text-xl font-bold text-[#2D2D2A]">订单提交成功</h4>
-                  <p className="text-xs text-slate-400 mt-1">订单号 {lastOrder.id} · 状态：待处理</p>
+                  <h4 className="font-serif text-xl font-bold text-[#2D2D2A]">{t(lang, '订单提交成功', 'Order confirmed')}</h4>
+                  <p className="text-xs text-slate-400 mt-1">{t(lang, `订单号 ${lastOrder.id} · 状态：${orderStatusLabel[lastOrder.status] || '待处理'}`, `Order ${lastOrder.id} · Status: ${orderStatusLabel[lastOrder.status] || 'Pending'}`)}</p>
                   <div className="mt-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-700 text-left leading-relaxed">
                     {lastOrder.note?.includes('PayPal 已付款')
-                      ? '付款已确认——订单从中国发出：2–3 个工作日内配货发货，美国约 7–12 个工作日送达。物流单号会更新到「我的档案 → 我的订单」，可随时跟踪进度。Thank you for your patience with international shipping.'
-                      : '到货提醒已登记——补货后我们会第一时间联系您，确认后再付款。'}
+                      ? t(lang, '付款已确认——订单从中国发出：2–3 个工作日内配货发货，美国约 7–12 个工作日送达。物流单号会更新到「我的档案 → 我的订单」，可随时跟踪进度。', 'Payment confirmed — your order ships from China in 2–3 business days, with US delivery in about 7–12 business days. Tracking will appear under My Profile → My Orders. Thank you for your patience with international shipping.')
+                      : t(lang, '到货提醒已登记——补货后我们会第一时间联系您，确认后再付款。', 'Waitlist confirmed — we will contact you first when it is back in stock; you pay only after confirming.')}
                   </div>
                   <div className="mt-4 bg-white rounded-xl border border-[#d2c4ad]/20 p-3 text-left space-y-1.5">
                     {lastOrder.items.map((i) => (
                       <div key={i.code} className="flex justify-between text-xs">
-                        <span className="text-slate-500">{i.cn} × {i.qty}</span>
+                        <span className="text-slate-500">{lang === 'en' ? (i.en || i.cn) : i.cn} × {i.qty}</span>
                         <span className="font-medium">{i.price}</span>
                       </div>
                     ))}
                     <div className="flex justify-between text-sm pt-1.5 border-t border-[#d2c4ad]/15">
-                      <span className="text-slate-500">合计</span>
+                      <span className="text-slate-500">{t(lang, '合计', 'Total')}</span>
                       <span className="font-bold text-[#D75437]">{formatAmount(lastOrder.totalPrice, currency)}</span>
                     </div>
                   </div>
@@ -439,13 +440,13 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                         onChange={(e) => setRemoveFromWishlist(e.target.checked)}
                         className="accent-[#D75437]"
                       />
-                      同时从心愿单移除已下单产品
+                      {t(lang, '同时从心愿单移除已下单产品', 'Also remove ordered items from my wishlist')}
                     </label>
                   )}
 
                   <div className="mt-4 rounded-xl bg-gradient-to-r from-[#2c2a26] to-[#16211b] p-4 text-left">
                     <p className="text-xs font-semibold text-[#d2c4ad] flex items-center gap-1.5 mb-2">
-                      <MessageCircle size={13} /> 快捷咨询 · 线下体验店
+                      <MessageCircle size={13} /> {t(lang, '快捷咨询 · 线下体验店', 'Questions? Visit us in store')}
                     </p>
                     {offlineLocations.map((loc) => (
                       <button
@@ -469,7 +470,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     onClick={() => { setStep('cart'); onClose(); }}
                     className="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-semibold hover:shadow-lg transition-all"
                   >
-                    完成
+                    {t(lang, '完成', 'Done')}
                   </button>
                 </motion.div>
               </div>

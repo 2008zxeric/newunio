@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Mail, Sparkles, CheckCircle2, Feather, Send, BookOpen, Heart } from 'lucide-react';
+import { useLang, t } from '../lib/useLang';
 
 export const MonthlyScentJournal: React.FC = () => {
+  const lang = useLang();
   const [email, setEmail] = useState('');
   const [selectedTopics, setSelectedTopics] = useState<string[]>([
     '时令植物调香',
@@ -11,10 +13,10 @@ export const MonthlyScentJournal: React.FC = () => {
   const [subscribedEmail, setSubscribedEmail] = useState('');
 
   const TOPICS = [
-    { id: '时令植物调香', label: '🌿 时令植物调香' },
-    { id: 'Alice 芳疗手记', label: '📖 Alice 芳疗手记' },
-    { id: '原料 COA 溯源', label: '🧪 原料 COA 溯源简报' },
-    { id: '会员试香配方', label: '🎁 会员专享配方灵感' },
+    { id: '时令植物调香', label: '🌿 时令植物调香', labelEn: '🌿 Seasonal Botanical Blending' },
+    { id: 'Alice 芳疗手记', label: '📖 Alice 芳疗手记', labelEn: '📖 Alice’s Aromatherapy Notes' },
+    { id: '原料 COA 溯源', label: '🧪 原料 COA 溯源简报', labelEn: '🧪 COA Traceability Briefings' },
+    { id: '会员试香配方', label: '🎁 会员专享配方灵感', labelEn: '🎁 Member Formula Inspiration' },
   ];
 
   useEffect(() => {
@@ -76,26 +78,26 @@ export const MonthlyScentJournal: React.FC = () => {
             <div className="space-y-2 text-center md:text-left">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1C2E20] text-[#E8DAC8] text-xs font-mono font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#C5B49A]" />
-                <span>已成功订阅《月度寻香期刊》</span></div><p className="text-sm"><a href="/whitepaper.html" target="_blank" rel="noreferrer" className="underline text-[#D75437] font-semibold">领取白皮书 · Get your whitepaper →</a></p><div className="hidden">
+                <span>{t(lang, '已成功订阅《月度寻香期刊》', 'You’re subscribed to the Monthly Scent Journal')}</span></div><p className="text-sm"><a href="/whitepaper.html" target="_blank" rel="noreferrer" className="underline text-[#D75437] font-semibold">{t(lang, '领取白皮书', 'Get your whitepaper')} →</a></p><div className="hidden">
               </div>
               <h3 className="font-serif font-bold text-lg sm:text-xl text-[#1C2E20]">
-                感念陪伴 · 寻香便笺将投递至 {subscribedEmail}
+                {t(lang, '感念陪伴 · 寻香便笺将投递至', 'Thank you for joining us — your scent letter is on its way to')} {subscribedEmail}
               </h3>
               <p className="text-xs text-[#8C7E6A] max-w-xl leading-relaxed">
-                我们将在每月初为您呈送 Alice 团队撰写的节气芳疗调配指南、全球溯源新批次动向与纯露芳香养生手记。
+                {t(lang, '我们将在每月初为您呈送 Alice 团队撰写的节气芳疗调配指南、全球溯源新批次动向与纯露芳香养生手记。', 'At the start of each month, we’ll send seasonal blending guides from Alice’s team, new traceable-batch updates, and hydrosol wellness notes.')}
               </p>
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
               <div className="px-4 py-2 rounded-2xl bg-[#FAF8F5] border border-[#8C7E6A]/20 text-xs font-mono text-[#1C2E20] flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-[#8C7E6A]" />
-                <span>投递频率: 1期/月</span>
+                <span>{t(lang, '投递频率: 1期/月', 'Frequency: once a month')}</span>
               </div>
               <button
                 onClick={handleUnsubscribe}
                 className="text-xs text-[#8C7E6A] hover:text-[#1C2E20] underline transition-colors"
               >
-                修改或退订
+                {t(lang, '修改或退订', 'Change or unsubscribe')}
               </button>
             </div>
           </div>
@@ -105,21 +107,21 @@ export const MonthlyScentJournal: React.FC = () => {
             <div className="lg:col-span-6 space-y-3">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1C2E20]/10 border border-[#1C2E20]/15 text-[#1C2E20] text-xs font-mono">
                 <Mail className="w-3.5 h-3.5 text-[#8C7E6A]" />
-                <span>UNIO 月度寻香期刊 · Scent Journal</span>
+                <span>{t(lang, 'UNIO 月度寻香期刊', 'UNIO Monthly Scent Journal')}</span>
               </div>
 
               <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#1C2E20] tracking-tight">
-                将自然节气与植物芳香，装进每月一封的书信里
+                {t(lang, '将自然节气与植物芳香，装进每月一封的书信里', 'The seasons and their scents, in one letter a month')}
               </h3>
 
               <p className="text-xs sm:text-sm text-[#2D2D2A]/80 leading-relaxed font-sans">
-                无营销干扰，仅静心分享。每月初精心整理 Alice 的芳疗日记、105 处产地地标季候动向、纯油协同复方手记与会员专属试香礼。
+                {t(lang, '无营销干扰，仅静心分享。每月初精心整理 Alice 的芳疗日记、105 处产地地标季候动向、纯油协同复方手记与会员专属试香礼。', 'No marketing noise — just quiet sharing. Each month: Alice’s aromatherapy diary, seasonal notes from 105 places of origin, blend formulas, and member scent gifts.')}
               </p>
 
               {/* Topic Selectors */}
               <div className="pt-1">
                 <span className="text-[10px] font-mono uppercase text-[#8C7E6A] block mb-2 font-bold tracking-wider">
-                  定制感兴趣的期刊主题 (可多选):
+                  {t(lang, '定制感兴趣的期刊主题 (可多选):', 'Choose your topics (pick any):')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {TOPICS.map((topic) => {
@@ -135,7 +137,7 @@ export const MonthlyScentJournal: React.FC = () => {
                             : 'bg-[#FAF8F5] text-[#2D2D2A]/70 hover:bg-[#DED9D2] hover:text-[#1C2E20] border border-[#8C7E6A]/20'
                         }`}
                       >
-                        {topic.label}
+                        {t(lang, topic.label, topic.labelEn)}
                       </button>
                     );
                   })}
@@ -148,7 +150,7 @@ export const MonthlyScentJournal: React.FC = () => {
               <div className="flex items-center justify-between border-b border-[#8C7E6A]/15 pb-3">
                 <span className="font-serif font-bold text-xs text-[#1C2E20] flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#C5B49A]" />
-                  <span>加入 UNIO 寻香网络 · Join the Scent Letter</span>
+                  <span>{t(lang, '加入 UNIO 寻香网络', 'Join the UNIO Scent Letter')}</span>
                 </span>
                 <span className="font-mono text-[10px] text-[#8C7E6A]">No Spam · Zero Ad</span>
               </div>
@@ -158,7 +160,7 @@ export const MonthlyScentJournal: React.FC = () => {
                   <input
                     type="email"
                     required
-                    placeholder="输入您的常用电子邮箱 (如 user@example.com)"
+                    placeholder={t(lang, "输入您的常用电子邮箱 (如 user@example.com)", "Your email address (e.g. user@example.com)")}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full px-4 py-3 rounded-xl bg-[#EFEDE7] border border-[#8C7E6A]/30 text-xs text-[#1C2E20] placeholder-[#8C7E6A]/60 focus:outline-none focus:border-[#1C2E20] focus:ring-1 focus:ring-[#1C2E20] transition-all font-mono"
@@ -167,7 +169,7 @@ export const MonthlyScentJournal: React.FC = () => {
                     type="submit"
                     className="absolute right-1.5 top-1.5 bottom-1.5 px-4 rounded-lg bg-[#1C2E20] hover:bg-[#8C7E6A] text-[#E8DAC8] hover:text-[#1C2E20] text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs active:scale-95"
                   >
-                    <span>订阅期刊</span>
+                    <span>{t(lang, '订阅期刊', 'Subscribe')}</span>
                     <Send className="w-3 h-3" />
                   </button>
                 </div>
@@ -175,9 +177,9 @@ export const MonthlyScentJournal: React.FC = () => {
                 <div className="flex items-center justify-between text-[10px] text-[#8C7E6A] font-mono pt-1">
                   <span className="flex items-center gap-1">
                     <Feather className="w-3 h-3 text-[#C5B49A]" />
-                    <span>首期即赠《2026 全球精油产地与化学型溯源白皮书》电子版</span>
+                    <span>{t(lang, '首期即赠《2026 全球精油产地与化学型溯源白皮书》电子版', 'Free with your first issue: the 2026 Global Essential Oil Origin & Chemotype Whitepaper (e-edition)')}</span>
                   </span>
-                  <span>随时一键退订</span>
+                  <span>{t(lang, '随时一键退订', 'Unsubscribe anytime')}</span>
                 </div>
               </form>
             </div>

@@ -5,7 +5,8 @@ import { UnioLogo } from './UnioLogo';
 import { GlobalHeaderSearch } from './GlobalHeaderSearch';
 import { SeriesCardHandoverDocModal } from './SeriesCardHandoverDocModal';
 import { ProductItem } from '../types';
-import { YEAR_RANGE_TEXT, CHINESE_YEAR_JOURNEY } from '../utils/brandConstants';
+import { YEAR_RANGE_TEXT, CHINESE_YEAR_JOURNEY, YEARS_OF_JOURNEY } from '../utils/brandConstants';
+import { t } from '../lib/useLang';
 
 interface HeaderProps {
   activeTab: string;
@@ -55,13 +56,13 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   const navItems = [
-    { id: 'home', label: '品牌首页', en: 'Home', icon: Home, badge: '始于2003', desc: '世界芳疗 · 东方一息' },
-    { id: 'pavilion', label: '严选好物', en: 'Curated', icon: ShoppingBag, badge: '本月主推', desc: '每月15号更新 · 10款精选' },
-    { id: 'collection', label: '馆藏陈列', en: 'Collection', icon: Grid, badge: '225款作品', desc: '元/合/生/香 四大系列' },
-    { id: 'atlas', label: '寻香地图', en: 'Atlas', icon: Globe, badge: '元境地标', desc: '105 处全球产地地标' },
-    { id: 'ai-consult', label: '一人一方', en: 'AI Consult', icon: Bot, badge: '智能调配', desc: '临床案例量身高定' },
-    { id: 'story', label: '品牌故事', en: 'Story', icon: BookOpen, badge: `${CHINESE_YEAR_JOURNEY}历程`, desc: 'Alice 创始人手记' },
-    { id: 'profile', label: '我的档案', en: 'My Account', icon: User, badge: '个人档案', desc: '问诊记录与香藏' },
+    { id: 'home', label: '品牌首页', en: 'Home', icon: Home, badge: '始于2003', badgeEn: 'Since 2003', desc: '世界芳疗 · 东方一息', descEn: 'World aromatherapy, one Oriental breath' },
+    { id: 'pavilion', label: '严选好物', en: 'Curated Picks', icon: ShoppingBag, badge: '本月主推', badgeEn: 'Monthly Picks', desc: '每月15号更新 · 10款精选', descEn: 'Updated around the 15th · 10 picks' },
+    { id: 'collection', label: '馆藏陈列', en: 'Collection', icon: Grid, badge: '225款作品', badgeEn: '225 Works', desc: '元/合/生/香 四大系列', descEn: 'Four series: Yuan · He · Sheng · Xiang' },
+    { id: 'atlas', label: '寻香地图', en: 'Scent Atlas', icon: Globe, badge: '元境地标', badgeEn: 'Origin Landmarks', desc: '105 处全球产地地标', descEn: '105 places of origin worldwide' },
+    { id: 'ai-consult', label: '一人一方', en: 'AI Consult', icon: Bot, badge: '智能调配', badgeEn: 'Smart Blending', desc: '临床案例量身高定', descEn: 'Personalized from clinical cases' },
+    { id: 'story', label: '品牌故事', en: 'Our Story', icon: BookOpen, badge: `${CHINESE_YEAR_JOURNEY}历程`, badgeEn: `${YEARS_OF_JOURNEY} Years`, desc: 'Alice 创始人手记', descEn: 'Notes from founder Alice' },
+    { id: 'profile', label: '我的档案', en: 'My Account', icon: User, badge: '个人档案', badgeEn: 'Profile', desc: '问诊记录与香藏', descEn: 'Consults & your scent collection' },
   ];
 
   const handleSelectTab = (tabId: string) => {
@@ -118,18 +119,18 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#C5B49A] animate-ping shrink-0" />
-            <span className="tracking-[0.18em] font-light">“UNIO 撷取芳香，元于一息 2003-2026”</span>
+            <span className="tracking-[0.18em] font-light">{t(lang, "“UNIO 撷取芳香，元于一息 2003-2026”", "“UNIO — scent gathered from the farthest places, the world breathing as one, 2003–2026”")}</span>
           </div>
 
           <div className="hidden md:flex items-center gap-3 text-[10px] font-mono text-[#C5B49A]/80">
             <span className="flex items-center gap-1">
               <Compass className="w-3 h-3 text-[#C5B49A]" />
-              <span>105 处全球产地地标</span>
+              <span>{t(lang, '105 处全球产地地标', '105 places of origin')}</span>
             </span>
             <span className="w-1 h-1 rounded-full bg-[#C5B49A]/40" />
             <span className="flex items-center gap-1">
               <Award className="w-3 h-3 text-[#C5B49A]" />
-              <span>23年临床积累</span>
+              <span>{t(lang, '23年临床积累', '23 years of clinical practice')}</span>
             </span>
             <span className="text-[9px] uppercase font-mono tracking-widest px-2 py-0.2 rounded bg-white/10 text-[#FAF8F5] border border-white/10 ml-1">
               Est. 2003
@@ -232,7 +233,7 @@ export const Header: React.FC<HeaderProps> = ({
                     }`} />
                     
                     {/* Main Label */}
-                    <span className="font-serif text-xs tracking-wider whitespace-nowrap">{lang === 'en' ? item.en : item.label}</span>
+                    <span className="font-serif text-xs tracking-wider whitespace-nowrap">{t(lang, item.label, item.en)}</span>
 
                     {/* Multi-layered Sub-Badge (225款作品 / 元境地标 / 智能调配 etc) */}
                     {item.badge && (
@@ -245,7 +246,7 @@ export const Header: React.FC<HeaderProps> = ({
                             ? 'bg-[#C5B49A]/15 text-[#E8DAC8] border-[#C5B49A]/30 group-hover:border-[#C5B49A]' 
                             : 'bg-[#8C7E6A]/12 text-[#8C7E6A] border-[#8C7E6A]/25 group-hover:border-[#8C7E6A]'
                       }`}>
-                        {item.badge}
+                        {t(lang, item.badge, item.badgeEn)}
                       </span>
                     )}
                   </span>
@@ -266,13 +267,13 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* 语言切换：中英同现 / 纯中文 / 纯英文 */}
             <div className="flex items-center rounded-full border border-[#8C7E6A]/40 overflow-hidden text-[11px] font-semibold shrink-0">
-              {([['bi', '中英'], ['zh', '中文'], ['en', 'EN']] as const).map(([v, t]) => (
+              {([['bi', '中英'], ['zh', '中文'], ['en', 'EN']] as const).map(([v, label]) => (
                 <button
                   key={v}
                   onClick={() => onLangChange?.(v)}
                   className={`px-2.5 py-1.5 transition-colors ${lang === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
                 >
-                  {t}
+                  {label}
                 </button>
               ))}
             </div>
@@ -298,10 +299,10 @@ export const Header: React.FC<HeaderProps> = ({
                   ? 'bg-[#1C2E20] border-[#C5B49A]/50 text-[#E8DAC8]'
                   : 'bg-[#EFEDE7] border-[#2D2D2A]/15 text-[#2D2D2A]'
               }`}
-              aria-label="打开购物车"
+              aria-label={t(lang, "打开购物车", "Open cart")}
             >
               <ShoppingBag className="w-5 h-5" />
-              <span className="hidden sm:inline text-xs font-semibold ml-1">{lang === 'en' ? 'Cart' : '购物车'}</span>
+              <span className="hidden sm:inline text-xs font-semibold ml-1">{t(lang, '购物车', 'Cart')}</span>
               {cartCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-4.5 h-4.5 min-w-[18px] px-1 rounded-full bg-[#D75437] text-white text-[10px] font-bold flex items-center justify-center shadow-md">
                   {cartCount > 99 ? '99+' : cartCount}
@@ -400,14 +401,14 @@ export const Header: React.FC<HeaderProps> = ({
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-serif text-sm font-bold">{lang === 'en' ? item.en : item.label}</span>
+                              <span className="font-serif text-sm font-bold">{t(lang, item.label, item.en)}</span>
                               {item.badge && (
                                 <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-[#C5B49A]/20 text-[#E8DAC8] border border-[#C5B49A]/30">
-                                  {item.badge}
+                                  {t(lang, item.badge, item.badgeEn)}
                                 </span>
                               )}
                             </div>
-                            <p className="text-[10px] text-[#C5B49A]/70 font-sans mt-0.5">{item.desc}</p>
+                            <p className="text-[10px] text-[#C5B49A]/70 font-sans mt-0.5">{t(lang, item.desc, item.descEn)}</p>
                           </div>
                         </div>
                         <ChevronRight className={`w-4 h-4 transition-transform ${isActive ? 'text-[#E8DAC8] translate-x-1' : 'text-[#C5B49A]/40'}`} />
@@ -420,7 +421,7 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     <span className="flex items-center gap-3">
                       <ShoppingBag className="w-4 h-4 text-[#D75437]" />
-                      <span className="text-sm font-semibold">购物车</span>
+                      <span className="text-sm font-semibold">{t(lang, '购物车', 'Cart')}</span>
                     </span>
                     <span className="flex items-center gap-2">
                       {cartCount > 0 && (
@@ -440,13 +441,13 @@ export const Header: React.FC<HeaderProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <Music className="w-4 h-4 text-[#C5B49A]" />
-                    <span>禅意冥想音效</span>
+                    <span>{t(lang, '禅意冥想音效', 'Zen meditation soundscape')}</span>
                   </div>
-                  <span className="text-[10px] text-[#C5B49A]">{soundscapePlaying ? '● 播放中' : '已暂停'}</span>
+                  <span className="text-[10px] text-[#C5B49A]">{soundscapePlaying ? t(lang, '● 播放中', '● Playing') : t(lang, '已暂停', 'Paused')}</span>
                 </button>
 
                 <div className="text-center text-[10px] text-[#C5B49A]/60 font-mono tracking-wider pt-1">
-                  UNIO AROMA · 始于2003 · 世界芳疗
+                  {t(lang, 'UNIO AROMA · 始于2003 · 世界芳疗', 'UNIO AROMA · Since 2003 · World Aromatherapy')}
                 </div>
               </div>
             </motion.div>
@@ -477,7 +478,7 @@ export const Header: React.FC<HeaderProps> = ({
                 )}
               </div>
               <span className={`text-[9px] tracking-tight mt-1 ${isActive ? 'font-bold text-[#FAF8F5]' : ''}`}>
-                {lang === 'en' ? item.en : item.label}
+                {t(lang, item.label, item.en)}
               </span>
             </button>
           );

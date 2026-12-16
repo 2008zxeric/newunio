@@ -374,14 +374,14 @@ export default function App() {
                 </div>
               </div>
               <p className="text-[11px] leading-relaxed font-light text-[#2D2D2A]/75 max-w-sm">
-                始于 2003 年。一套从真实芳疗记录、全球 105 处产地地标原料与长期配方中生长出来的精品香气体系。
+                {lang==='en'?'Since 2003. A fine fragrance house grown from real aromatherapy records, 105 places of origin and decades of formulas.':'始于 2003 年。一套从真实芳疗记录、全球 105 处产地地标原料与长期配方中生长出来的精品香气体系。'}
               </p>
               <div className="pt-1">
                 <button 
                   onClick={() => setActiveTab('profile')}
                   className="px-3.5 py-1.5 rounded-full bg-[#2D2D2A] text-[#d2c4ad] text-[10px] font-mono tracking-wider hover:bg-[#2c2a26] transition-all inline-flex items-center gap-1.5 shadow-xs"
                 >
-                  <span>我的健康与订单档案</span>
+                  <span>{lang==='en'?'My Orders & Profile':'我的健康与订单档案'}</span>
                   <span className="opacity-60 text-[9px]">/ Profile</span>
                 </button>
               </div>
@@ -391,17 +391,17 @@ export default function App() {
             <div className="space-y-2.5">
               <div className="border-b border-[#2D2D2A]/10 pb-1.5">
                 <span className="text-[#2D2D2A] font-serif font-semibold block text-[12px] tracking-wide">
-                  馆藏陈列
+                  {lang==='en'?'Collections':'馆藏陈列'}
                 </span>
                 <span className="text-[9px] font-mono text-[#8C7E6A] uppercase tracking-widest block">
                   Collections
                 </span>
               </div>
               <ul className="space-y-1.5 text-[11px] text-[#2D2D2A]/75">
-                <li><button onClick={() => goCollectionSeries('yuan')} className="hover:text-[#8C7E6A] transition-colors text-left">元 · 单方精油与基础油</button></li>
-                <li><button onClick={() => goCollectionSeries('he')} className="hover:text-[#8C7E6A] transition-colors text-left">合 · 身心灵协同复方</button></li>
-                <li><button onClick={() => goCollectionSeries('sheng')} className="hover:text-[#8C7E6A] transition-colors text-left">生 · 有机植物纯露水相</button></li>
-                <li><button onClick={() => goCollectionSeries('jing')} className="hover:text-[#8C7E6A] transition-colors text-left">香 · 空间黑岩扩香器物</button></li>
+                <li><button onClick={() => goCollectionSeries('yuan')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Yuan · Single Oils & Carriers':'元 · 单方精油与基础油'}</button></li>
+                <li><button onClick={() => goCollectionSeries('he')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'He · Synergy Blends':'合 · 身心灵协同复方'}</button></li>
+                <li><button onClick={() => goCollectionSeries('sheng')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Sheng · Botanical Hydrosols':'生 · 有机植物纯露水相'}</button></li>
+                <li><button onClick={() => goCollectionSeries('jing')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Xiang · Space & Objects':'香 · 空间黑岩扩香器物'}</button></li>
               </ul>
             </div>
 
@@ -409,19 +409,19 @@ export default function App() {
             <div className="space-y-2.5">
               <div className="border-b border-[#2D2D2A]/10 pb-1.5">
                 <span className="text-[#2D2D2A] font-serif font-semibold block text-[12px] tracking-wide">
-                  品牌体验
+                  {lang==='en'?'Experience':'品牌体验'}
                 </span>
                 <span className="text-[9px] font-mono text-[#8C7E6A] uppercase tracking-widest block">
                   Experience
                 </span>
               </div>
               <ul className="space-y-1.5 text-[11px] text-[#2D2D2A]/75">
-                <li><button onClick={() => setActiveTab('story')} className="hover:text-[#8C7E6A] transition-colors text-left">品牌故事与品牌画册</button></li>
-                <li><button onClick={() => setActiveTab('atlas')} className="hover:text-[#8C7E6A] transition-colors text-left">寻香地图 (全球元境地标)</button></li>
-                <li><button onClick={() => setActiveTab('ai-consult')} className="hover:text-[#8C7E6A] transition-colors text-left">一人一方智能调配与节气指南</button></li>
-                <li><button onClick={() => setActiveTab('pavilion')} className="hover:text-[#8C7E6A] transition-colors text-left">严选好物 · 现货直付 Curated</button></li>
-                <li><button onClick={() => setActiveTab('profile')} className="hover:text-[#8C7E6A] transition-colors text-left">我的订单与档案 My Orders</button></li>
-                <li><button onClick={() => setActiveTab('policies')} className="hover:text-[#8C7E6A] transition-colors text-left">发货 / 退换 / 隐私政策 Policies</button></li>
+                <li><button onClick={() => setActiveTab('story')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Our Story & Brand Book':'品牌故事与品牌画册'}</button></li>
+                <li><button onClick={() => setActiveTab('atlas')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Origin Atlas (105 Landmarks)':'寻香地图 (全球元境地标)'}</button></li>
+                <li><button onClick={() => setActiveTab('ai-consult')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Personal Scent Consultation':'一人一方智能调配与节气指南'}</button></li>
+                <li><button onClick={() => setActiveTab('pavilion')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Monthly Picks · Curated':'严选好物 · 现货直付 Curated'}</button></li>
+                <li><button onClick={() => setActiveTab('profile')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'My Orders & Profile':'我的订单与档案 My Orders'}</button></li>
+                <li><button onClick={() => setActiveTab('policies')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Shipping / Returns / Privacy':'发货 / 退换 / 隐私政策 Policies'}</button></li>
               </ul>
             </div>
 
@@ -429,17 +429,17 @@ export default function App() {
             <div className="col-span-2 sm:col-span-1 space-y-2.5">
               <div className="border-b border-[#2D2D2A]/10 pb-1.5">
                 <span className="text-[#2D2D2A] font-serif font-semibold block text-[12px] tracking-wide">
-                  工作室与联络
+                  {lang==='en'?'Atelier & Contact':'工作室与联络'}
                 </span>
                 <span className="text-[9px] font-mono text-[#8C7E6A] uppercase tracking-widest block">
                   Atelier & Contact
                 </span>
               </div>
               <div className="space-y-1.5 text-[11px] text-[#2D2D2A]/75">
-                <p>成都 · 西南起点 <span className="font-mono text-[9px] text-[#8C7E6A] ml-1">Chengdu</span></p>
-                <p>宁波 · 海风据点 <span className="font-mono text-[9px] text-[#8C7E6A] ml-1">Ningbo</span></p>
-                <p className="pt-0.5">小红书: <span className="font-medium text-[#2D2D2A]">UNIO元香</span> <span className="font-mono text-[9px] text-[#8C7E6A] block sm:inline">(UNIO_AROMA)</span></p>
-                <p className="pt-0.5">邮箱: <a href="mailto:2026unio@gmail.com" className="font-medium text-[#2D2D2A] hover:text-[#D75437]">2026unio@gmail.com</a></p>
+                <p>{lang==='en'?'Chengdu · Southwest Atelier':'成都 · 西南起点'} <span className="font-mono text-[9px] text-[#8C7E6A] ml-1">Chengdu</span></p>
+                <p>{lang==='en'?'Ningbo · Coastal Atelier':'宁波 · 海风据点'} <span className="font-mono text-[9px] text-[#8C7E6A] ml-1">Ningbo</span></p>
+                <p className="pt-0.5">{lang==='en'?'Xiaohongshu:':'小红书:'} <span className="font-medium text-[#2D2D2A]">UNIO元香</span> <span className="font-mono text-[9px] text-[#8C7E6A] block sm:inline">(UNIO_AROMA)</span></p>
+                <p className="pt-0.5">{lang==='en'?'Email:':'邮箱:'} <a href="mailto:2026unio@gmail.com" className="font-medium text-[#2D2D2A] hover:text-[#D75437]">2026unio@gmail.com</a></p>
                 <p className="font-mono text-[10px] text-[#8C7E6A] font-medium pt-1 tracking-wider">unioaroma.com</p>
               </div>
             </div>
@@ -450,7 +450,7 @@ export default function App() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#2D2D2A]/60 font-sans pt-2">
             <div className="flex items-center gap-2 text-center sm:text-left">
               <ShieldCheck className="w-4 h-4 text-[#8C7E6A] shrink-0" />
-              <span>COA & MSDS 全系检验报告归档 | Pure · Harmony · Life · Scent</span>
+              <span>{lang==='en'?'COA & MSDS reports on file |':'COA & MSDS 全系检验报告归档 |'} Pure · Harmony · Life · Scent</span>
             </div>
 
             <div className="flex items-center gap-4">
@@ -489,15 +489,15 @@ export default function App() {
               {cartCount > 99 ? '99+' : cartCount}
             </span>
           </span>
-          <span className="text-sm font-bold">购物车 · ¥{cartTotal.toFixed(0)}</span>
-          <span className="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-full">去结算</span>
+          <span className="text-sm font-bold">{lang==='en'?'Cart · ¥':'购物车 · ¥'}{cartTotal.toFixed(0)}</span>
+          <span className="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-full">{lang==='en'?'Checkout':'去结算'}</span>
         </button>
       )}
 
       {/* 加购成功提示 */}
       {cartToast && !cartOpen && (
         <div className="fixed z-[115] left-1/2 -translate-x-1/2 bottom-40 lg:bottom-24 flex items-center gap-3 pl-4 pr-2 py-2.5 rounded-full bg-[#2c2a26] text-[#f6f2eb] shadow-2xl no-print">
-          <span className="text-sm">已加入购物车（共 {cartCount} 件）</span>
+          <span className="text-sm">{lang==='en'?`Added to cart (${cartCount} items)`:`已加入购物车（共 ${cartCount} 件）`}</span>
           <button
             onClick={() => { setCartToast(false); setCartOpen(true); }}
             className="px-3.5 py-1.5 rounded-full bg-[#D75437] text-white text-sm font-bold hover:bg-[#c4452a] transition-colors"

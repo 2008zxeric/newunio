@@ -12,6 +12,7 @@ import { useCart } from '../context/CartContext';
 import { getStock } from '../data/commerce';
 import { useLang, t } from '../lib/useLang';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
+import { PRODUCT_EN_NOTES } from '../data/productEn';
 
 interface ProductCatalogProps {
   onSelectProduct: (product: ProductItem) => void;
@@ -111,15 +112,15 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
       
       {/* Catalog Title & Header */}
       <BilingualHeader
-        categoryEn={`COMPLETE ARCHIVE / ${allProducts.length} BOTANICAL FORMULATION RECORDS`}
-        titleZh="UNIO 元香 调配档案索引"
-        titleEn="Aroma Formulation Directory"
-        descZh="实时检索单方精油、协同复方、植物纯露与空间器物，全部配备 COA & MSDS 实验室批次检验码。"
-        descEn="Comprehensive directory for single essential oils, synergistic blends, hydrosols and diffuser apparatus with batch verification."
+        categoryEn={t(lang, `完整馆藏 / ${allProducts.length} 份植物调配档案`, `COMPLETE ARCHIVE / ${allProducts.length} BOTANICAL FORMULATION RECORDS`)}
+        titleZh={lang === 'en' ? 'UNIO Aroma Formulation Index' : 'UNIO 元香 调配档案索引'}
+        titleEn={lang === 'bi' ? 'Aroma Formulation Directory' : ''}
+        descZh={lang === 'en' ? 'Search single essential oils, synergistic blends, hydrosols and space objects — every item carries a COA & MSDS batch verification code.' : '实时检索单方精油、协同复方、植物纯露与空间器物，全部配备 COA & MSDS 实验室批次检验码。'}
+        descEn={lang === 'bi' ? 'Search single essential oils, synergistic blends, hydrosols and space objects — every item carries a COA & MSDS batch verification code.' : undefined}
         extraRight={
           <div className="flex items-center gap-2 text-xs text-[#d2c4ad] bg-[#2c2a26] border border-[#d2c4ad]/30 px-4 py-2 rounded-full w-fit font-sans shadow-xs">
             <ShieldCheck className="w-4 h-4 text-[#d2c4ad]" />
-            <span>100% COA 批次验证档案 <span className="font-mono text-[9px] text-[#b4aca2] uppercase ml-1">Verified</span></span>
+            <span>{t(lang, '100% COA 批次验证档案', '100% COA batch-verified records')} <span className="font-mono text-[9px] text-[#b4aca2] uppercase ml-1">Verified</span></span>
           </div>
         }
       />
@@ -135,7 +136,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索产品中文、拼音 (如 n / ni / ning 匹配 柠檬)、编号、产地、COA码..."
+              placeholder={t(lang, '搜索产品中文、拼音 (如 n / ni / ning 匹配 柠檬)、编号、产地、COA码...', 'Search by name, pinyin, code, origin, or COA...')}
               className="w-full bg-[#F9F7F2] border border-[#2D2D2A]/15 rounded-full pl-10 pr-4 py-2 text-xs text-[#2D2D2A] placeholder-[#8C7E6A]/70 focus:outline-none focus:border-[#8C7E6A] focus:ring-1 focus:ring-[#8C7E6A] transition-all font-sans shadow-inner"
             />
             {searchQuery && (
@@ -143,7 +144,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                 onClick={() => setSearchQuery('')}
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-[#8C7E6A] hover:text-[#2D2D2A]"
               >
-                清除
+                {t(lang, '清除', 'Clear')}
               </button>
             )}
           </div>
@@ -155,11 +156,11 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
               onChange={(e: any) => setSortBy(e.target.value)}
               className="bg-[#F9F7F2] border border-[#2D2D2A]/15 rounded-full px-3 py-2 text-xs text-[#2D2D2A] focus:outline-none focus:border-[#8C7E6A] font-sans cursor-pointer transition-all"
             >
-              <option value="no">按档案编号 (No.1-{allProducts.length})</option>
-              <option value="code">按分类编码 (Code)</option>
-              <option value="cn">按中文名称</option>
-              <option value="priceAsc">价格从低到高 Price ↑</option>
-              <option value="priceDesc">价格从高到低 Price ↓</option>
+              <option value="no">{t(lang, `按档案编号 (No.1-${allProducts.length})`, `By archive no. (1-${allProducts.length})`)}</option>
+              <option value="code">{t(lang, '按分类编码', 'By code')}</option>
+              <option value="cn">{t(lang, '按中文名称', 'By Chinese name')}</option>
+              <option value="priceAsc">{t(lang, '价格从低到高', 'Price: low to high')} ↑</option>
+              <option value="priceDesc">{t(lang, '价格从高到低', 'Price: high to low')} ↓</option>
             </select>
           </div>
         </div>
@@ -169,7 +170,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
           onClick={() => setIsFilterExpanded(!isFilterExpanded)}
           className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#F9F7F2] border border-[#2D2D2A]/15 text-xs font-serif text-[#2D2D2A] hover:border-[#8C7E6A] transition-all"
         >
-          <span>筛选{selectedSeries !== 'all' ? `: ${selectedSeries === 'yuan' ? '元 · 单方' : selectedSeries === 'he' ? '合 · 复方' : selectedSeries === 'sheng' ? '生 · 纯露' : selectedSeries === 'jing' ? '香 · 空间' : selectedSeries}` : ''}{onlyWishlist ? ' · 心愿单' : ''}</span>
+          <span>{t(lang, '筛选', 'Filters')}{selectedSeries !== 'all' ? `: ${selectedSeries === 'yuan' ? t(lang, '元 · 单方', 'Yuan · Singles') : selectedSeries === 'he' ? t(lang, '合 · 复方', 'He · Blends') : selectedSeries === 'sheng' ? t(lang, '生 · 纯露', 'Sheng · Hydrosols') : selectedSeries === 'jing' ? t(lang, '香 · 空间', 'Xiang · Space') : selectedSeries}` : ''}{onlyWishlist ? ` · ${t(lang, '心愿单', 'Wishlist')}` : ''}</span>
           {isFilterExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
         </button>
 
@@ -181,7 +182,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
           transition={{ duration: 0.3, ease: 'easeInOut' }}
           className="flex flex-wrap gap-2 pt-2 border-t border-[#2D2D2A]/10 overflow-hidden text-xs font-sans"
         >
-          <span className="text-[#8C7E6A] text-[11px] whitespace-nowrap self-center">筛选:</span>
+          <span className="text-[#8C7E6A] text-[11px] whitespace-nowrap self-center">{t(lang, '筛选:', 'Filter:')}</span>
           
           <button
             onClick={() => {
@@ -195,7 +196,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                 : 'bg-[#F9F7F2] text-[#2D2D2A]/70 hover:bg-[#DED9D2] hover:text-[#2D2D2A]'
             }`}
           >
-            全部 ({allProducts.length})
+            {t(lang, '全部', 'All')} ({allProducts.length})
           </button>
 
           {/* Wishlist Filter Button */}
@@ -211,7 +212,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                 }`}
               >
                 <Heart className={`w-3.5 h-3.5 ${onlyWishlist || wishlistCount > 0 ? 'fill-current text-[#A85852]' : ''} ${onlyWishlist ? 'text-white' : ''}`} />
-                <span>心愿单 ({wishlistCount})</span>
+                <span>{t(lang, '心愿单', 'Wishlist')} ({wishlistCount})</span>
               </button>
             );
           })()}
@@ -234,7 +235,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                     : 'bg-[#F9F7F2] text-[#2D2D2A]/70 hover:bg-[#DED9D2] hover:text-[#2D2D2A]'
                 }`}
               >
-                {meta.title} ({seriesCount})
+                {lang === 'en' ? meta.enTitle : lang === 'zh' ? meta.title : `${meta.title} ${meta.enTitle}`} ({seriesCount})
               </button>
             );
           })}
@@ -244,7 +245,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
         {/* Subgroup Filter Tabs (Conditional) */}
         {selectedSeries !== 'all' && availableSubgroups.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#2D2D2A]/10 text-xs font-sans">
-            <span className="text-[#8C7E6A] text-[11px] whitespace-nowrap self-center">子类:</span>
+            <span className="text-[#8C7E6A] text-[11px] whitespace-nowrap self-center">{t(lang, '子类:', 'Category:')}</span>
             {(() => {
               const currentSeriesProducts = allProducts.filter((p) => p.series === selectedSeries);
               return (
@@ -257,7 +258,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                         : 'bg-[#F9F7F2] text-[#2D2D2A]/70 hover:bg-[#DED9D2]'
                     }`}
                   >
-                    全部子类 ({currentSeriesProducts.length})
+                    {t(lang, '全部子类', 'All categories')} ({currentSeriesProducts.length})
                   </button>
                   {availableSubgroups.map((sub, idx) => {
                     const subCount = currentSeriesProducts.filter((p) => p.subgroup === sub.label).length;
@@ -271,7 +272,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                             : 'bg-[#F9F7F2] text-[#2D2D2A]/70 hover:bg-[#DED9D2]'
                         }`}
                       >
-                        {sub.label} · {sub.en} ({subCount})
+                        {lang === 'en' ? sub.en : lang === 'zh' ? sub.label : `${sub.label} · ${sub.en}`} ({subCount})
                       </button>
                     );
                   })}
@@ -285,9 +286,9 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
 
       {/* Catalog Results Count */}
       <div className="flex justify-between items-center text-xs text-[#8C7E6A] px-1 font-sans">
-        <span>已为您筛选出 <strong className="text-[#2c2a26] font-semibold">{filteredProducts.length}</strong> 款经典作品</span>
+        <span>{t(lang, '已为您筛选出', 'Showing')} <strong className="text-[#2c2a26] font-semibold">{filteredProducts.length}</strong> {t(lang, '款经典作品', 'works')}</span>
         {searchQuery && (
-          <span>当前搜索: "<span className="text-[#2D2D2A] font-medium">{searchQuery}</span>"</span>
+          <span>{t(lang, '当前搜索:', 'Search:')} "<span className="text-[#2D2D2A] font-medium">{searchQuery}</span>"</span>
         )}
       </div>
 
@@ -334,7 +335,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                         ? 'bg-[#A85852] text-white scale-110'
                         : 'bg-[#2D2D2A]/60 text-white/80 hover:bg-[#A85852] hover:text-white'
                     }`}
-                    title={isWishlisted(product.code) ? "从心愿单移出" : "加入我的心愿单"}
+                    title={isWishlisted(product.code) ? t(lang, '从心愿单移出', 'Remove from wishlist') : t(lang, '加入我的心愿单', 'Add to wishlist')}
                   >
                     <Heart className={`w-3.5 h-3.5 ${isWishlisted(product.code) ? 'fill-current text-white' : ''}`} />
                   </button>
@@ -348,20 +349,20 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[9px] sm:text-[10px] text-[#8C7E6A] font-semibold uppercase tracking-wider font-sans bg-[#F9F7F2] px-1.5 sm:px-2 py-0.5 rounded-full border border-[#8C7E6A]/20 truncate max-w-[70%]">
-                      {product.subgroup} · {product.origin}
+                      {lang === 'en' ? (SERIES_META[product.series as SeriesKey]?.subgroups.find((x) => x.label === product.subgroup)?.en || product.subgroup) : product.subgroup} · {product.origin}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
                       {product.series === 'he' ? (
                         <span className="text-[9px] sm:text-[10px] text-[#3A2B1D] font-semibold tracking-wider font-sans bg-[#E8DAC8] px-2 py-0.5 rounded-full border border-[#B08968]/30 flex items-center gap-1">
                           <FlaskConical className="w-2.5 h-2.5 text-[#B08968]" />
-                          <span className="hidden sm:inline">合 · 多国地标协同</span>
-                          <span className="sm:hidden">合</span>
+                          <span className="hidden sm:inline">{t(lang, '合 · 多国地标协同', 'He · Multi-origin synergy')}</span>
+                          <span className="sm:hidden">{t(lang, '合', 'He')}</span>
                         </span>
                       ) : product.series === 'jing' ? (
                         <span className="text-[9px] sm:text-[10px] text-[#2F1D3A] font-semibold tracking-wider font-sans bg-[#EAE2EF] px-2 py-0.5 rounded-full border border-[#7B5294]/30 flex items-center gap-1">
                           <Package className="w-2.5 h-2.5 text-[#7B5294]" />
-                          <span className="hidden sm:inline">境 · {product.subgroup}器物</span>
-                          <span className="sm:hidden">境</span>
+                          <span className="hidden sm:inline">{t(lang, `境 · ${product.subgroup}器物`, 'Space object')}</span>
+                          <span className="sm:hidden">{t(lang, '境', 'Space')}</span>
                         </span>
                       ) : null}
                       {product.plantPart && (
@@ -377,11 +378,11 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                   </h3>
 
                   <p className="text-[10px] sm:text-[11px] text-[#2D2D2A]/60 font-sans italic truncate">
-                    {lang === 'en' ? product.cn : product.en}
+                    {lang === 'en' ? (product.latinName || product.en) : lang === 'zh' ? product.en : `${product.cn} · ${product.en}`}
                   </p>
 
                   <p className="text-[11px] sm:text-xs text-[#2D2D2A]/70 line-clamp-2 pt-0.5 font-sans font-light leading-relaxed">
-                    {product.shortDesc}
+                    {lang === 'en' ? (PRODUCT_EN_NOTES[product.code] || product.shortDesc) : product.shortDesc}
                   </p>
                 </div>
               </div>
@@ -400,7 +401,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                       ? 'bg-emerald-600 text-white'
                       : 'bg-[#D75437] text-white hover:bg-[#c4452a] hover:shadow-md hover:shadow-[#D75437]/25'
                   }`}
-                  title="加入购物车 Add to Cart"
+                  title={t(lang, '加入购物车', 'Add to Cart')}
                 >
                   {addedCode === product.code ? (
                     <><CheckCircle2 className="w-3.5 h-3.5" /> {t(lang, '已加入', 'Added')}</>
@@ -414,7 +415,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
         </div>
       ) : (
         <div className="text-center py-16 bg-[#FFFFFF] border border-[#2D2D2A]/12 rounded-2xl space-y-3 shadow-xs">
-          <p className="text-sm text-[#8C7E6A] font-sans">未找到符合条件的香气作品</p>
+          <p className="text-sm text-[#8C7E6A] font-sans">{t(lang, '未找到符合条件的香气作品', 'No works match your search')}</p>
           <button
             onClick={() => {
               setSearchQuery('');
@@ -423,7 +424,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
             }}
             className="px-4 py-1.5 rounded-full bg-[#2D2D2A] text-[#F9F7F2] text-xs font-sans font-medium hover:bg-[#8C7E6A] transition-colors"
           >
-            重置搜索与筛选
+            {t(lang, '重置搜索与筛选', 'Reset search & filters')}
           </button>
         </div>
       )}

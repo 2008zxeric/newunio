@@ -1,32 +1,34 @@
 import React, { useState } from 'react';
 import { Truck, RotateCcw, ShieldCheck, Mail } from 'lucide-react';
 import { SHIPPING_POLICY } from '../data/commerce';
+import { useLang, t } from '../lib/useLang';
 
 /**
  * 独立站政策页：发货 / 退换 / 隐私 / 联系（中英双语）
  * 海外买家下单前最常查的四件事，页脚与结算页均可达。
  */
 const TABS = [
-  { id: 'shipping', label: '发货政策 Shipping', icon: Truck },
-  { id: 'returns', label: '退换政策 Returns', icon: RotateCcw },
-  { id: 'privacy', label: '隐私政策 Privacy', icon: ShieldCheck },
-  { id: 'contact', label: '联系我们 Contact', icon: Mail },
+  { id: 'shipping', zh: '发货政策', en: 'Shipping', icon: Truck },
+  { id: 'returns', zh: '退换政策', en: 'Returns', icon: RotateCcw },
+  { id: 'privacy', zh: '隐私政策', en: 'Privacy', icon: ShieldCheck },
+  { id: 'contact', zh: '联系我们', en: 'Contact', icon: Mail },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
 
 export function PoliciesPage({ initialTab = 'shipping' }: { initialTab?: TabId }) {
   const [tab, setTab] = useState<TabId>(initialTab);
+  const lang = useLang();
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
       <p className="text-[11px] tracking-[0.35em] text-[#8C7E6A] font-mono uppercase text-center">
         UNIO AROMA · Policies
       </p>
-      <h2 className="font-serif text-3xl font-bold text-[#2D2D2A] text-center mt-2">购物须知</h2>
+      <h2 className="font-serif text-3xl font-bold text-[#2D2D2A] text-center mt-2">{t(lang, '购物须知', 'Shopping Guide')}</h2>
 
       <div className="flex flex-wrap justify-center gap-2 mt-8">
-        {TABS.map(({ id, label, icon: Icon }) => (
+        {TABS.map(({ id, zh, en, icon: Icon }) => (
           <button
             key={id}
             onClick={() => setTab(id)}
@@ -36,7 +38,7 @@ export function PoliciesPage({ initialTab = 'shipping' }: { initialTab?: TabId }
                 : 'bg-white border border-[#8C7E6A]/30 text-[#2D2D2A]/70 hover:border-[#8C7E6A]'
             }`}
           >
-            <Icon className="w-3.5 h-3.5" /> {label}
+            <Icon className="w-3.5 h-3.5" /> {t(lang, zh, en)}
           </button>
         ))}
       </div>

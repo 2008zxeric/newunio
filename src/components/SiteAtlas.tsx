@@ -6,12 +6,14 @@ import { fetchCountriesFromSupabase, fetchProductsFromSupabase, COUNTRY_COORDS }
 import { UnioLogo } from './UnioLogo';
 import { matchPinyinOrText } from '../utils/pinyinSearch';
 import { LogoWatermark } from './LogoWatermark';
+import { useLang, t } from '../lib/useLang';
 
 interface SiteAtlasProps {
   onSelectProduct?: (product: ProductItem) => void;
 }
 
 export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
+  const lang = useLang();
   const [countries, setCountries] = useState<Country[]>([]);
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -158,6 +160,14 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
     ? ['all', '欧洲', '亚洲', '非洲', '美洲', '大洋洲', '南极洲'] 
     : ['all', '华东', '西南', '华南', '华中', '西北', '华北', '东北'];
 
+  const REGION_EN: Record<string, string> = {
+    '欧洲': 'Europe', '亚洲': 'Asia', '非洲': 'Africa', '美洲': 'Americas', '大洋洲': 'Oceania', '南极洲': 'Antarctica',
+    '华东': 'East China', '西南': 'Southwest', '华南': 'South China', '华中': 'Central China', '西北': 'Northwest', '华北': 'North China', '东北': 'Northeast',
+    '中国': 'China', '神州': 'China', '北美洲': 'North America', '南美洲': 'South America', '南极': 'Antarctica',
+  };
+  const regionLabel = (r?: string) => (r ? t(lang, r, REGION_EN[r] || r) : '');
+  const countryName = (c: Country) => lang === 'en' ? (c.name_en || c.name_cn) : lang === 'zh' ? c.name_cn : `${c.name_cn}${c.name_en ? ` / ${c.name_en}` : ''}`;
+
   // 加载完成前计数显示省略号，避免 Supabase 数据到达前“0”闪现误导访客
   const globalCountLabel = loading ? '…' : globalCountriesList.length;
   const chinaCountLabel = loading ? '…' : chinaCountriesList.length;
@@ -176,13 +186,13 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d2c4ad]/20 border border-[#d2c4ad]/30 text-[#d2c4ad] text-xs font-serif">
               <Compass className="w-3.5 h-3.5" />
-              <span>ORIGINS · 涵盖 {globalCountLabel} 个全球元境国家与 {chinaCountLabel} 个中国原生产地地标</span>
+              <span>{t(lang, `ORIGINS · 涵盖 ${globalCountLabel} 个全球元境国家与 ${chinaCountLabel} 个中国原生产地地标`, `ORIGINS · ${globalCountLabel} countries and ${chinaCountLabel} Chinese origin landmarks`)}</span>
             </div>
             <h1 className="font-serif text-3xl md:text-5xl text-white font-normal leading-tight">
-              寻香世界 Global Botanicals Atlas
+              {t(lang, "寻香世界", "Global Botanicals Atlas")}
             </h1>
             <p className="text-xs md:text-sm text-[#b4aca2] leading-relaxed">
-              从极境撷取芳香，因世界元于一息。涵盖保加利亚、法国、埃及、马达加斯加、西班牙、海地、墨西哥、肯尼亚、阿根廷、巴西、柬埔寨、古巴、伊朗、哈萨克斯坦、卢森堡、马来西亚、毛里求斯、摩纳哥、波兰、葡萄牙、新加坡、南非、津巴布韦、冰岛、印度、印度尼西亚、约旦、荷兰、菲律宾、泰国、土耳其、阿联酋、越南、澳大利亚、新西兰等 {globalCountLabel} 个全球元境国家与 {chinaCountLabel} 个中国原生产地元境地标。每一款精油均精确标记原产地纬度、海拔与气候基因。
+              {t(lang, `从极境撷取芳香，因世界元于一息。涵盖保加利亚、法国、埃及、马达加斯加、西班牙、海地、墨西哥、肯尼亚、阿根廷、巴西、柬埔寨、古巴、伊朗、哈萨克斯坦、卢森堡、马来西亚、毛里求斯、摩纳哥、波兰、葡萄牙、新加坡、南非、津巴布韦、冰岛、印度、印度尼西亚、约旦、荷兰、菲律宾、泰国、土耳其、阿联酋、越南、澳大利亚、新西兰等 ${globalCountLabel} 个全球元境国家与 ${chinaCountLabel} 个中国原生产地元境地标。每一款精油均精确标记原产地纬度、海拔与气候基因。`, `Gathered from the far reaches of the earth, for the world breathes as one. From Bulgaria, France and Egypt to Madagascar, Spain, Haiti and beyond — ${globalCountLabel} countries and ${chinaCountLabel} Chinese origin landmarks, each oil traced to its latitude, altitude and climate.`)}
             </p>
           </div>
 
@@ -197,7 +207,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
-              <span>全球寻香地图</span>
+              <span>{t(lang, "全球寻香地图", "World Atlas")}</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20 font-mono">({globalCountLabel})</span>
             </button>
             <button
@@ -209,7 +219,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
               }`}
             >
               <Navigation className="w-3.5 h-3.5" />
-              <span>中国寻香地图</span>
+              <span>{t(lang, "中国寻香地图", "China Atlas")}</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20 font-mono">({chinaCountLabel})</span>
             </button>
           </div>
@@ -223,14 +233,14 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
             onClick={() => setIsFilterExpanded(!isFilterExpanded)}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#2D2D2A]/15 text-xs font-serif text-[#2D2D2A] hover:border-[#8C7E6A] transition-all whitespace-nowrap"
           >
-            <span>筛选: {selectedRegion === 'all' ? (activeTab === 'global' ? '全部国家' : '全部地标') : selectedRegion}</span>
+            <span>{t(lang, '筛选', 'Filter')}: {selectedRegion === 'all' ? t(lang, activeTab === 'global' ? '全部国家' : '全部地标', activeTab === 'global' ? 'All Countries' : 'All Landmarks') : regionLabel(selectedRegion)}</span>
             {isFilterExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
           <div className="relative w-full md:w-72">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8C7E6A]" />
             <input
               type="text"
-              placeholder="搜索产地、植物、或寻香笔记..."
+              placeholder={t(lang, "搜索产地、植物、或寻香笔记...", "Search origins, plants, or field notes...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-[#2D2D2A]/15 text-xs text-[#2D2D2A] focus:outline-none focus:border-[#8C7E6A]"
@@ -257,7 +267,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                     : 'bg-white text-[#8C7E6A] hover:bg-[#DED9D2]'
                 }`}
               >
-                <span>{r === 'all' ? (activeTab === 'global' ? '全部国家' : '全部地标') : r}</span>
+                <span>{r === 'all' ? t(lang, activeTab === 'global' ? '全部国家' : '全部地标', activeTab === 'global' ? 'All Countries' : 'All Landmarks') : regionLabel(r)}</span>
                 <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${selectedRegion === r ? 'bg-white/20 text-[#d2c4ad]' : 'bg-[#2D2D2A]/5 text-[#8C7E6A]'}`}>
                   {count}
                 </span>
@@ -274,17 +284,17 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
         {/* Left List of Destinations */}
         <div className="lg:col-span-5 space-y-4 max-h-[780px] overflow-y-auto pr-1">
           <div className="text-xs text-[#8C7E6A] font-mono flex items-center justify-between">
-            <span>SHOWING {showingLabel} ORIGIN DESTINATIONS</span>
-            <span>CLICK TO VIEW DETAILS</span>
+            <span>{t(lang, `共 ${showingLabel} 处产地`, `SHOWING ${showingLabel} ORIGIN DESTINATIONS`)}</span>
+            <span>{t(lang, "点击查看详情", "CLICK TO VIEW DETAILS")}</span>
           </div>
 
           {loading ? (
             <div className="py-20 text-center text-xs text-[#8C7E6A] animate-pulse">
-              加载寻香地图档案中...
+              {t(lang, "加载寻香地图档案中...", "Loading the atlas...")}
             </div>
           ) : filteredCountries.length === 0 ? (
             <div className="py-16 text-center text-xs text-[#8C7E6A] bg-[#F9F7F2] rounded-2xl p-6">
-              未搜索到匹配的寻香地标，请尝试切换关键字。
+              {t(lang, "未搜索到匹配的寻香地标，请尝试切换关键字。", "No matching origins found. Try a different keyword.")}
             </div>
           ) : (
             filteredCountries.map((c) => {
@@ -314,11 +324,10 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center justify-between">
                         <h3 className={`font-serif font-medium text-base truncate ${isSelected ? 'text-[#d2c4ad]' : 'text-[#2D2D2A]'}`}>
-                          {c.name_cn}
-                          {c.name_en && <span className="text-xs opacity-60 font-sans ml-2">/ {c.name_en}</span>}
+                          {countryName(c)}
                         </h3>
                         <span className={`text-[10px] px-2 py-0.5 rounded ${isSelected ? 'bg-white/10 text-[#d2c4ad]' : 'bg-[#2D2D2A]/5 text-[#8C7E6A]'}`}>
-                          {c.sub_region || c.region}
+                          {regionLabel(c.sub_region || c.region)}
                         </span>
                       </div>
                       {/* 原产地到访次数（0 次 → UNLOCKED 待解锁） */}
@@ -326,12 +335,12 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                         {c.visit_count > 0 ? (
                           <span className={`inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border ${isSelected ? 'bg-[#d2c4ad]/20 text-[#d2c4ad] border-[#d2c4ad]/40' : 'bg-[#F7F3EA] text-[#8C6D3F] border-[#d2c4ad]/60 shadow-sm'}`}>
                             <Footprints className="w-3 h-3" />
-                            <span>原产地到访 {c.visit_count} 次</span>
+                            <span>{t(lang, `原产地到访 ${c.visit_count} 次`, `Visited ${c.visit_count} ${c.visit_count === 1 ? "time" : "times"}`)}</span>
                           </span>
                         ) : (
                           <span className={`inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border ${isSelected ? 'bg-white/5 text-[#8a857a] border-white/15' : 'bg-[#F1EFEA] text-[#A39D93] border-[#2D2D2A]/15'}`}>
                             <Lock className="w-3 h-3" />
-                            <span>UNLOCKED · 待探访</span>
+                            <span>{t(lang, "待探访", "TO BE EXPLORED")}</span>
                           </span>
                         )}
                       </div>
@@ -348,7 +357,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                     <div className={`pt-3 border-t ${isSelected ? 'border-[#d2c4ad]/20' : 'border-[#2D2D2A]/10'}`}>
                       <div className={`flex items-center gap-1.5 text-[10px] font-serif font-semibold tracking-wide ${isSelected ? 'text-[#d2c4ad]' : 'text-[#B08968]'}`}>
                         <Compass className="w-3 h-3" />
-                        <span>寻香人 ERIC 寻香旅记</span>
+                        <span>{t(lang, "寻香人 ERIC 寻香旅记", "ERIC\u2019S FIELD NOTES")}</span>
                       </div>
                       <p className={`mt-1.5 text-[11px] leading-relaxed font-serif italic ${isSelected ? 'text-[#b4aca2]' : 'text-[#8C7E6A]'}`}>
                         “{c.eric_diary}”
@@ -380,10 +389,10 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                     <span>LAT/LON: {selectedCountry.coordinates ? `${selectedCountry.coordinates[1]}°N, ${selectedCountry.coordinates[0]}°E` : 'LOCAL COORD'}</span>
                   </div>
                   <h2 className="font-serif text-2xl md:text-4xl text-white font-semibold">
-                    {selectedCountry.name_cn} {selectedCountry.name_en && `/ ${selectedCountry.name_en}`}
+                    {countryName(selectedCountry)}
                   </h2>
                   <p className="text-xs text-[#d2c4ad] font-light">
-                    地质及气候特质：{selectedCountry.sub_region || selectedCountry.region}
+                    {t(lang, "地质及气候特质", "Geology & climate")}：{regionLabel(selectedCountry.sub_region || selectedCountry.region)}
                   </p>
                 </div>
               </div>
@@ -392,14 +401,14 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
               <div className="space-y-3">
                 <h4 className="text-xs uppercase tracking-widest text-[#8C7E6A] font-semibold flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#8C7E6A]" />
-                  <span>元境地理与蒸馏环境</span>
+                  <span>{t(lang, "元境地理与蒸馏环境", "Terroir & Distillation")}</span>
                 </h4>
                 <p className="text-xs md:text-sm text-[#2D2D2A] leading-relaxed">
                   {selectedCountry.description}
                 </p>
                 {selectedCountry.technical_info && (
                   <div className="p-3 rounded-xl bg-[#F9F7F2] border border-[#2D2D2A]/10 text-xs text-[#8C7E6A] font-mono">
-                    ⚙️ 萃取指标: {selectedCountry.technical_info}
+                    ⚙️ {t(lang, "萃取指标", "Extraction notes")}: {selectedCountry.technical_info}
                   </div>
                 )}
               </div>
@@ -409,7 +418,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                 <div className="p-4 rounded-2xl bg-[#2c2a26] text-[#f6f2eb] border border-[#d2c4ad]/30 space-y-2">
                   <div className="flex items-center gap-2 text-xs text-[#d2c4ad] font-serif">
                     <Compass className="w-4 h-4 text-[#d2c4ad]" />
-                    <span className="font-semibold tracking-wide">寻香人 ERIC 寻香日记</span>
+                    <span className="font-semibold tracking-wide">{t(lang, "寻香人 ERIC 寻香日记", "ERIC\u2019S FIELD JOURNAL")}</span>
                   </div>
                   <p className="text-xs text-[#b4aca2] leading-relaxed italic">
                     “{selectedCountry.eric_diary}”
@@ -422,7 +431,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                 <div className="p-4 rounded-2xl bg-[#16211a] text-[#f6f2eb] border border-[#d2c4ad]/30 space-y-2">
                   <div className="flex items-center gap-2 text-xs text-[#d2c4ad] font-serif">
                     <BookOpen className="w-4 h-4 text-[#d2c4ad]" />
-                    <span className="font-semibold tracking-wide">创始人 ALICE 芳疗师日记</span>
+                    <span className="font-semibold tracking-wide">{t(lang, "创始人 ALICE 芳疗师日记", "FOUNDER ALICE\u2019S AROMATHERAPY JOURNAL")}</span>
                   </div>
                   <p className="text-xs text-[#b4aca2] leading-relaxed italic">
                     “{selectedCountry.alice_diary}”
@@ -433,12 +442,12 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
               {/* Connected Products */}
               <div className="space-y-3 pt-2">
                 <h4 className="text-xs uppercase tracking-widest text-[#2D2D2A] font-semibold flex items-center justify-between">
-                  <span>来自该地标的 UNIO 元香作品 ({relatedProducts.length})</span>
-                  <span className="text-[10px] text-[#8C7E6A]">ORIGIN LINKED</span>
+                  <span>{t(lang, `来自该地标的 UNIO 元香作品 (${relatedProducts.length})`, `UNIO Works From This Origin (${relatedProducts.length})`)}</span>
+                  <span className="text-[10px] text-[#8C7E6A]">{t(lang, "产地关联", "ORIGIN LINKED")}</span>
                 </h4>
 
                 {relatedProducts.length === 0 ? (
-                  <p className="text-xs text-[#8C7E6A] italic">暂无直接标注作品，可通过主目录查看该产地定制配方。</p>
+                  <p className="text-xs text-[#8C7E6A] italic">{t(lang, "暂无直接标注作品，可通过主目录查看该产地定制配方。", "No works are tagged to this origin yet. Browse the catalog for blends from this region.")}</p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {relatedProducts.map((p) => (
@@ -454,7 +463,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="font-serif text-xs font-semibold text-[#2D2D2A] group-hover:text-[#8C7E6A] truncate">
-                            {p.cn}
+                            {lang === 'en' ? (p.en || p.cn) : p.cn}
                           </div>
                           <div className="text-[10px] text-[#8C7E6A] font-mono truncate">
                             {p.code} · {p.prices[0]}
@@ -469,7 +478,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
             </div>
           ) : (
             <div className="h-full min-h-[400px] flex items-center justify-center border border-dashed border-[#2D2D2A]/20 rounded-3xl p-8 text-center text-xs text-[#8C7E6A]">
-              请从左侧列表选择寻香地标以查看元境档案与寻香笔记
+              {t(lang, "请从左侧列表选择寻香地标以查看元境档案与寻香笔记", "Select an origin on the left to view its profile and field notes.")}
             </div>
           )}
         </div>
