@@ -3,6 +3,40 @@ import { ProductItem, Country, Banner, Review, InventoryItem, DictItem } from '.
 import { ALL_PRODUCTS, PRODUCT_DIARY_MAP } from './catalogData';
 import { DB_IMAGE_MAP } from './catalogData';
 
+// 规范化产地显示：Supabase origin 原始值写法混杂（France(法国普罗旺斯)、澳洲、印尼、
+// 中国蕲春、'-' 等 137 种），合并时统一为与本地目录一致的写法（国家·地区、' / ' 分隔）。
+// 只改前台显示，不动数据库；后台仍见原始值。
+const ORIGIN_SYNONYMS: Record<string, string> = {
+  '澳洲': '澳大利亚', '澳州': '澳大利亚', '印尼': '印度尼西亚',
+  '印度迈索尔': '印度·迈索尔', '普罗旺斯': '法国·普罗旺斯',
+  '科西嘉': '法国·科西嘉', '科西嘉岛': '法国·科西嘉', '留尼旺': '法国·留尼旺',
+  '苏格兰': '英国·苏格兰', '阿拉斯加': '美国·阿拉斯加',
+  '中国蕲春': '中国·蕲春', '中国湖北': '中国·湖北', '中国云南': '中国·云南',
+  '中国四川': '中国·四川', '中国湖北蕲春': '中国·湖北蕲春',
+  '法国普罗旺斯': '法国·普罗旺斯', '法国留尼旺': '法国·留尼旺', '法国科西嘉': '法国·科西嘉',
+  '印尼苏门答腊': '印度尼西亚·苏门答腊', '台湾': '中国台湾',
+  '浙江': '中国·浙江', '河南': '中国·河南',
+};
+function normalizeOriginPart(part: string): string {
+  let s = part.trim();
+  // 英文(中文) → 取中文；中文(地区) → 国家·地区；中国(出口级) → 中国
+  const m = s.match(/^(.+?)\((.+?)\)$/) || s.match(/^(.+?)（(.+?)）$/);
+  if (m) {
+    const [, head, inner] = m;
+    if (/^[\x00-\x7F .]+$/.test(head)) s = inner.trim();
+    else if (inner === '出口级') s = head.trim();
+    else if (head === '苏门答腊') s = '印度尼西亚·苏门答腊';
+    else s = `${head.trim()}·${inner.trim().replace(/岛$/, '')}`;
+  }
+  return ORIGIN_SYNONYMS[s] || s;
+}
+export function normalizeOrigin(raw: string | null | undefined, fallback: string): string {
+  const s = (raw || '').trim();
+  if (!s || s === '-') return fallback;
+  if (s === 'Sumatra(苏门答腊/印尼)') return '印度尼西亚·苏门答腊';
+  return s.split(/\s*\/\s*/).map(normalizeOriginPart).filter(Boolean).join(' / ') || fallback;
+}
+
 // 规范化 subgroup：数据库 element 全是五行值（基底油也被标成土/金/水），
 // 直接用会破坏「基础/身体/心智/灵魂/清净/润养/舒缓/香境/禅思」等语义分组。
 // 优先级：code 前缀(基底油) > 五行(element, 元系单方) > category > group_name
@@ -366,7 +400,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         subgroup: normalizeSubgroup(p),
         cn: p.name_cn,
         en: p.name_en || '',
-        origin: p.origin || p.country_id || '全球原产地',
+        origin: normalizeOrigin(p.origin, ALL_PRODUCTS.find((cp) => cp.code === p.code)?.origin || '全球原产地'),
         latinName: p.scientific_name,
         prices: [
           p.price_5ml ? `5ml: ¥${p.price_5ml}` : null,
@@ -391,7 +425,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         // ERIC 寻香旅记（narrative/eric_diary 为产品目录真实旅记，优先使用；无则回退模板）
         ericNotes: (p.narrative || p.eric_diary)
           ? (p.narrative || p.eric_diary)
-          : `${p.origin || '元境原产地'}风土考察手记：亲赴实地评估土壤、海拔与蒸馏工艺。`,
+          : `${normalizeOrigin(p.origin, '元境原产地')}风土考察手记：亲赴实地评估土壤、海拔与蒸馏工艺。`,
         // Alice 芳疗日记（实验室临床观察 alice_lab；为空回退 catalogData 生成值——合系列配方试验日记等）
         aliceDiary: (p.alice_lab || p.alice_lab_diary)
           ? {
