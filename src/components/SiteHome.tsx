@@ -632,44 +632,6 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
         </>
       )}
 
-      {/* 8. EMAIL SUBSCRIBE（邮件订阅，沉淀海外流量） */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="rounded-3xl bg-[#2c2a26] text-center px-6 py-10 space-y-4">
-          <p className="text-[10px] tracking-[0.35em] text-[#C5B49A] font-mono uppercase">Join the Scent Letter</p>
-          <h3 className="font-serif text-2xl text-[#FAF8F5]">订阅东方香气信</h3>
-          <p className="text-xs text-[#D5CBB9] max-w-md mx-auto leading-relaxed">
-            新品首发、严选上架与产地故事，每月一封，不打扰。Subscribe for new arrivals and origin stories.
-          </p>
-          {subscribed ? (
-            <p className="text-sm text-emerald-300 font-semibold">订阅成功，欢迎加入。Welcome aboard. <a href="/whitepaper.html" target="_blank" rel="noreferrer" className="underline text-[#D4AF37]">领取白皮书 · Get your whitepaper →</a></p>
-          ) : (
-            <form
-              className="flex max-w-md mx-auto gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!/.+@.+\..+/.test(subEmail)) return;
-                fetch('/api/order-email', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ type: 'subscribe', orderId: 'UO-00000001', items: [{ cn: '邮件订阅', code: 'SUB', price: '¥0', qty: 1 }], buyerEmail: subEmail }),
-                }).catch(() => {});
-                setSubscribed(true);
-              }}
-            >
-              <input
-                value={subEmail}
-                onChange={(e) => setSubEmail(e.target.value)}
-                placeholder="your@email.com"
-                className="flex-1 px-4 py-3 rounded-full bg-white/10 border border-[#C5B49A]/40 text-[#FAF8F5] placeholder:text-[#b4aca2] text-sm focus:outline-none focus:ring-2 focus:ring-[#D75437]/60"
-              />
-              <button type="submit" className="px-6 py-3 rounded-full bg-[#D75437] text-white text-sm font-bold hover:bg-[#c4452a] transition-colors shrink-0">
-                订阅
-              </button>
-            </form>
-          )}
-        </div>
-      </section>
-
     </div>
   );
 };

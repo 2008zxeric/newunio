@@ -51,6 +51,8 @@ export const MonthlyScentJournal: React.FC = () => {
     };
 
     localStorage.setItem('unio_scent_journal_subscription', JSON.stringify(subscriptionData));
+    fetch('/api/order-email', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'subscribe', orderId: 'UO-00000001', items: [{ cn: '月度寻香期刊订阅', code: 'SUB', price: '¥0', qty: 1 }], buyerEmail: email.trim() }) }).catch(() => {});
     setSubscribedEmail(email.trim());
     setIsSubscribed(true);
   };
@@ -74,7 +76,7 @@ export const MonthlyScentJournal: React.FC = () => {
             <div className="space-y-2 text-center md:text-left">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1C2E20] text-[#E8DAC8] text-xs font-mono font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#C5B49A]" />
-                <span>已成功订阅《月度寻香期刊》</span>
+                <span>已成功订阅《月度寻香期刊》</span></div><p className="text-sm"><a href="/whitepaper.html" target="_blank" rel="noreferrer" className="underline text-[#D75437] font-semibold">领取白皮书 · Get your whitepaper →</a></p><div className="hidden">
               </div>
               <h3 className="font-serif font-bold text-lg sm:text-xl text-[#1C2E20]">
                 感念陪伴 · 寻香便笺将投递至 {subscribedEmail}
@@ -146,7 +148,7 @@ export const MonthlyScentJournal: React.FC = () => {
               <div className="flex items-center justify-between border-b border-[#8C7E6A]/15 pb-3">
                 <span className="font-serif font-bold text-xs text-[#1C2E20] flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#C5B49A]" />
-                  <span>加入全球 12,000+ 位芳疗爱好者的寻香网络</span>
+                  <span>加入 UNIO 寻香网络 · Join the Scent Letter</span>
                 </span>
                 <span className="font-mono text-[10px] text-[#8C7E6A]">No Spam · Zero Ad</span>
               </div>
