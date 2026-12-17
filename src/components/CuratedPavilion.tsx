@@ -4,6 +4,7 @@ import { UnioLogo } from './UnioLogo';
 import { CURATED_PRODUCTS, SHIPPING_POLICY } from '../data/commerce';
 import { useCart } from '../context/CartContext';
 import { useLang, t } from '../lib/useLang';
+import { originEn } from '../lib/originEn';
 import { usePicks, resolvePicks } from '../data/picksConfig';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
 import { DetailShell, Tagline, InfoTrio, RitualSteps, Accordion } from './ProductDetailV2';
@@ -105,7 +106,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
               </div>
               <div className="flex justify-between text-[10px] font-mono text-[#8C7E6A]"><span>{x.code}</span><span>{t(lang,'详情 →','Details →')}</span></div>
               <p className="font-serif font-bold text-sm text-[#2D2D2A] leading-snug">{lang === 'en' ? (x.en || x.cn) : x.cn}</p>
-              <p className="text-xs text-[#2D2D2A]/55">{x.origin}</p>
+              <p className="text-xs text-[#2D2D2A]/55">{lang === 'en' ? originEn(x.origin) : x.origin}</p>
               <div className="flex items-center justify-between">
                 <span className="font-bold text-[#D75437] text-sm">{formatPrice(x.prices[0], currency)}</span>
                 <button onClick={(e) => { e.stopPropagation(); addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.prices[0], qty: 1, image: x.image }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-xs px-3.5 min-h-[44px] rounded-full bg-[#1A2E1A] text-[#E8E2D5] font-semibold">{addedCode === x.code ? '✓' : (lang === 'en' ? 'Add' : '加购')}</button>
@@ -120,7 +121,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
               </div>
               <div className="flex justify-between text-[10px] font-mono text-[#C5B49A]"><span>{x.code}</span><span>{t(lang,'详情 →','Details →')}</span></div>
               <p className="font-serif font-bold text-sm text-[#E8E2D5] leading-snug">{lang === 'en' ? x.en : x.cn}</p>
-              <p className="text-xs text-[#C5B49A]">{x.origin} · {x.status === 'live' ? t(lang,'现货','In Stock') : t(lang,'品控中','In QC')}</p>
+              <p className="text-xs text-[#C5B49A]">{lang === 'en' ? originEn(x.origin) : x.origin} · {x.status === 'live' ? t(lang,'现货','In Stock') : t(lang,'品控中','In QC')}</p>
               <div className="flex items-center justify-between">
                 <span className="font-bold text-[#D4AF37] text-sm">${x.priceUsd.toFixed(2)}</span>
                 <button onClick={(e) => { e.stopPropagation(); addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.priceCny, qty: 1 }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-xs px-3.5 min-h-[44px] rounded-full bg-[#D75437] text-white font-semibold">{addedCode === x.code ? '✓' : (x.status === 'live' ? (lang === 'en' ? 'Add' : '加购') : t(lang,'到货提醒','Waitlist'))}</button>
@@ -139,7 +140,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-[#8C7E6A]">{p.code} · {p.origin}</span>
+                <span className="text-[10px] font-mono text-[#8C7E6A]">{p.code} · {lang === 'en' ? originEn(p.origin) : p.origin}</span>
                 {p.status === 'live' ? (
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
                     {t(lang,'现货','In Stock')}

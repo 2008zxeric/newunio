@@ -35,6 +35,7 @@ import {
 import { getPrimaryUsage } from '../utils/productUsage';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
 import { useLang, t } from '../lib/useLang';
+import { originEn } from '../lib/originEn';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
 
 interface SiteHomeProps {
@@ -217,7 +218,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 </div>
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-[9px] sm:text-[10px] text-[#C5B49A] font-mono uppercase truncate max-w-[70%]">{product.origin}</span>
+                    <span className="text-[9px] sm:text-[10px] text-[#C5B49A] font-mono uppercase truncate max-w-[70%]">{lang === 'en' ? originEn(product.origin) : product.origin}</span>
                     <span className="text-[9px] sm:text-[10px] text-[#D4AF37] font-mono">${product.priceUsd.toFixed(2)}</span>
                   </div>
                   <h4 className="font-serif text-sm sm:text-lg text-[#E8E2D5] font-semibold truncate">{lang === 'en' ? product.en : product.cn}</h4>

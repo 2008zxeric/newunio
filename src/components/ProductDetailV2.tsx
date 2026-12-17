@@ -6,6 +6,7 @@ import { useWishlist } from '../hooks/useWishlist';
 import { getSaleMode, getStock } from '../data/commerce';
 import { useStockVersion } from '../data/stockConfig';
 import { useLang, t } from '../lib/useLang';
+import { originEn } from '../lib/originEn';
 import { useProductCopy } from '../data/productCopy';
 import { ALL_PRODUCTS } from '../data/catalogData';
 import { ProductJsonLd } from './ProductJsonLd';
@@ -284,7 +285,6 @@ const SERIES_LABEL: Record<string, { zh: string; en: string }> = {
  */
 const COPY_ALIAS: Record<string, string> = { 'Y-T-083': 'Y-T-082' };
 
-const hasCjk = (s?: string) => /[一-鿿]/.test(s || '');
 
 export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featured, onClose, onSelectProduct, onOpenCart }) => {
   const lang = useLang();
@@ -306,7 +306,7 @@ export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featu
   const stock = getStock(product.code);
   const direct = getSaleMode(product.code) === 'direct';
   const seriesLabel = isEn ? SERIES_LABEL[product.series]?.en : SERIES_LABEL[product.series]?.zh;
-  const originText = isEn && hasCjk(product.origin) ? 'See sourcing notes' : product.origin;
+  const originText = isEn ? originEn(product.origin) : product.origin;
 
   const add = () => addToCart({ code: product.code, cn: product.cn, en: product.en, price: priceStr, qty: buyQty, image: product.image });
 
@@ -451,7 +451,7 @@ export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featu
         <Tagline text={copy?.intro || (isEn ? '' : product.shortDesc)} />
         <InfoTrio items={trio} />
         <AliceCard lang={lang} text={copy?.alice || ''} />
-        <EricNote lang={lang} origin={isEn ? undefined : product.origin} text={copy?.eric || ''} />
+        <EricNote lang={lang} origin={originText} text={copy?.eric || ''} />
         <RitualSteps lang={lang} text={copy?.usage || ''} />
         <Accordion
           items={[

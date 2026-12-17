@@ -25,6 +25,7 @@ import { matchPinyinOrText } from '../utils/pinyinSearch';
 import { getPrimaryUsage } from '../utils/productUsage';
 import { BOOK_PAGE_TITLES } from '../data/bookTitles';
 import { useLang, t } from '../lib/useLang';
+import { originEn } from '../lib/originEn';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
 
 interface SearchStoryItem {
@@ -541,7 +542,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
                                   </h4>
                                 </div>
                                 <p className="text-[10px] text-[#C5B49A]/80 font-mono truncate mt-0.5">
-                                  {lang === 'en' ? product.origin : `${product.en} · ${product.origin}`}
+                                  {lang === 'en' ? originEn(product.origin) : `${product.en} · ${product.origin}`}
                                 </p>
                                 <p className="text-[10px] text-[#D5CBB9]/70 truncate mt-1">
                                   {lang === 'en' ? (PRODUCT_EN_NOTES[product.code] || 'A UNIO signature work — open it for its story, origin and ritual.') : product.shortDesc}

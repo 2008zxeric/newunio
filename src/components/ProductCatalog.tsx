@@ -13,6 +13,7 @@ import { getStock } from '../data/commerce';
 import { useStockVersion } from '../data/stockConfig';
 import { useLang, t } from '../lib/useLang';
 import { useCurrency, formatPrice, parseCnyPrice } from '../lib/useCurrency';
+import { originEn } from '../lib/originEn';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
 
 interface ProductCatalogProps {
@@ -344,7 +345,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[9px] sm:text-[10px] text-[#8C7E6A] font-semibold uppercase tracking-wider font-sans bg-[#F9F7F2] px-1.5 sm:px-2 py-0.5 rounded-full border border-[#8C7E6A]/20 truncate max-w-[70%]">
-                      {lang === 'en' ? (SERIES_META[product.series as SeriesKey]?.subgroups.find((x) => x.label === product.subgroup)?.en || product.subgroup) : product.subgroup} · {product.origin}
+                      {lang === 'en' ? (SERIES_META[product.series as SeriesKey]?.subgroups.find((x) => x.label === product.subgroup)?.en || product.subgroup) : product.subgroup} · {lang === 'en' ? originEn(product.origin) : product.origin}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
                       {product.series === 'he' ? (
