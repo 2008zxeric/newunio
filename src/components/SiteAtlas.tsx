@@ -7,6 +7,7 @@ import { UnioLogo } from './UnioLogo';
 import { matchPinyinOrText } from '../utils/pinyinSearch';
 import { LogoWatermark } from './LogoWatermark';
 import { useLang, t } from '../lib/useLang';
+import { ATLAS_EN } from '../data/atlasEn';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
 
 interface SiteAtlasProps {
@@ -15,6 +16,9 @@ interface SiteAtlasProps {
 
 export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
   const lang = useLang();
+  // 图谱英文覆盖层：已译地标英文模式显示英文，未译回退中文原文（分批翻译中）
+  const atlasDesc = (c: any) => (lang === 'en' && ATLAS_EN[c.name_cn]?.description) || c.description;
+  const atlasDiary = (c: any) => (lang === 'en' && ATLAS_EN[c.name_cn]?.diary) || c.eric_diary;
   const currency = useCurrency();
   const [countries, setCountries] = useState<Country[]>([]);
   const [products, setProducts] = useState<ProductItem[]>([]);
@@ -347,7 +351,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                         )}
                       </div>
                       <p className={`text-xs line-clamp-1 ${isSelected ? 'text-[#b4aca2]' : 'text-[#8C7E6A]'}`}>
-                        {c.description}
+                        {atlasDesc(c)}
                       </p>
                     </div>
 
@@ -362,7 +366,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                         <span>{t(lang, "寻香人 ERIC 寻香旅记", "ERIC\u2019S FIELD NOTES")}</span>
                       </div>
                       <p className={`mt-1.5 text-[11px] leading-relaxed font-serif italic ${isSelected ? 'text-[#b4aca2]' : 'text-[#8C7E6A]'}`}>
-                        “{c.eric_diary}”
+                        “{atlasDiary(c)}”
                       </p>
                     </div>
                   )}
@@ -406,7 +410,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                   <span>{t(lang, "元境地理与蒸馏环境", "Terroir & Distillation")}</span>
                 </h4>
                 <p className="text-xs md:text-sm text-[#2D2D2A] leading-relaxed">
-                  {selectedCountry.description}
+                  {atlasDesc(selectedCountry)}
                 </p>
                 {selectedCountry.technical_info && (
                   <div className="p-3 rounded-xl bg-[#F9F7F2] border border-[#2D2D2A]/10 text-xs text-[#8C7E6A] font-mono">
@@ -423,7 +427,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                     <span className="font-semibold tracking-wide">{t(lang, "寻香人 ERIC 寻香日记", "ERIC\u2019S FIELD JOURNAL")}</span>
                   </div>
                   <p className="text-xs text-[#b4aca2] leading-relaxed italic">
-                    “{selectedCountry.eric_diary}”
+                    “{atlasDiary(selectedCountry)}”
                   </p>
                 </div>
               )}
