@@ -12,7 +12,7 @@ import { useCart } from '../context/CartContext';
 import { getStock } from '../data/commerce';
 import { useStockVersion } from '../data/stockConfig';
 import { useLang, t } from '../lib/useLang';
-import { useCurrency, formatPrice } from '../lib/useCurrency';
+import { useCurrency, formatPrice, parseCnyPrice } from '../lib/useCurrency';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
 
 interface ProductCatalogProps {
@@ -99,8 +99,8 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
         if (sa !== sb) return sb - sa;
       }
       if (sortBy === 'priceAsc' || sortBy === 'priceDesc') {
-        const pa = parseFloat(String(a.prices?.[0] || '0').replace(/[^0-9.]/g, '')) || 0;
-        const pb = parseFloat(String(b.prices?.[0] || '0').replace(/[^0-9.]/g, '')) || 0;
+        const pa = parseCnyPrice(a.prices?.[0]);
+        const pb = parseCnyPrice(b.prices?.[0]);
         return sortBy === 'priceAsc' ? pa - pb : pb - pa;
       }
       if (sortBy === 'code') return a.code.localeCompare(b.code);
@@ -317,13 +317,6 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                     <span>No.{product.no}</span>
                     <span className="text-[#d2c4ad] hidden xs:inline">|</span>
                     <span className="hidden xs:inline">{product.code}</span>
-                  </div>
-
-                  {/* Rating Badge */}
-                  <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex items-center gap-1 bg-[#1C2E20]/90 backdrop-blur-md px-2 py-0.5 rounded-full border border-[#C5B49A]/30 text-[9px] text-[#E8DAC8] font-mono shadow-xs">
-                    <Star className="w-2.5 h-2.5 fill-current text-[#C5B49A]" />
-                    <span className="font-bold">4.9</span>
-                    <span className="text-[8px] text-[#C5B49A] hidden xs:inline">({product.userReviews?.length || 2})</span>
                   </div>
 
                   {/* Wishlist Heart Toggle Button */}

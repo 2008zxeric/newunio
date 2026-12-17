@@ -514,54 +514,8 @@ import {
   FOUNDING_YEAR, 
   CURRENT_YEAR 
 } from '../utils/brandConstants';
+import { BOOK_PAGE_TITLES } from '../data/bookTitles';
 
-export const BOOK_PAGE_TITLES: string[] = [
-  "P.01 品牌封面 Cover (极简象征)",
-  "P.02 扉页：元境生境纯粹之美 Flyleaf",
-  "P.03 品牌起源与 Alice 档案 Origin & Alice Archive",
-  "P.04 全册 45 页目录指南 Master Contents",
-  "P.05 芳香哲学与五行相生 Philosophy",
-  "P.06 全球原产地 Origins Map",
-  "P.07 元境萃取 Distillation",
-  "P.08 元境检测 Testing & Safety",
-  "P.09 香气工坊 Studios",
-  "P.10 元系概述 Yuan Overview",
-  "P.11 元系 金 Elemental Metal",
-  "P.12 元系 木 Elemental Wood Part 1",
-  "P.13 元系 木 Elemental Wood Part 2",
-  "P.14 元系 水 Elemental Water",
-  "P.15 元系 火 Elemental Fire",
-  "P.16 元系 土 Elemental Earth",
-  "P.17 植物基底油 Base Oils Part 1",
-  "P.18 植物基底油 Base Oils Part 2",
-  "P.19 配方哲学 Blending Science",
-  "P.20 合系概述 He Series Overview",
-  "P.21 合系 身 Body",
-  "P.22 合系 心 Mind",
-  "P.23 合系 灵 Soul",
-  "P.24 生系概述 Sheng Series Overview",
-  "P.25 生系 净 Purify",
-  "P.26 生系 养 Nourish",
-  "P.27 生系 舒 Soothe",
-  "P.28 香系概述 Jing Series Overview",
-  "P.29 香系 香境 Realm",
-  "P.30 香系 禅思 Zen",
-  "P.31 全系总图谱 Master Index Pt 1",
-  "P.32 全系总图谱 Master Index Pt 2",
-  "P.33 全系总图谱 Master Index Pt 3",
-  "P.34 交互检索 Interactive Search",
-  "P.35 商业空间与酒店SPA香氛 Commercial Scenting & Hotel",
-  "P.36 企业团体订制与VIP礼盒 Custom Corporate Gifts",
-  "P.37 元境自然图谱：花草石山河湖海 Nature Spectrum",
-  "P.38 高定配方代工与OEM/ODM White Label & OEM/ODM",
-  "P.39 企业健康与员工芳疗工作坊 Wellness Salons",
-  "P.40 渠道加盟与独家保护 Boutique Wholesale Policy",
-  "P.41 学院与芳疗师赋能 UNIO Academy",
-  "P.42 绿色生态与可持续 Organic Farm Sustainability",
-  "P.43 商业跨界与空间案例 B2B Case Showcase",
-  "P.44 品牌愿景与永续典藏 Brand Vision",
-  "P.45 封底与商务联系 Back Cover & Business Enquiries"
-];
 
 interface BrandBookViewerProps {
   onSelectProduct: (product: ProductItem) => void;

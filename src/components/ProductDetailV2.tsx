@@ -6,8 +6,7 @@ import { useWishlist } from '../hooks/useWishlist';
 import { getSaleMode, getStock } from '../data/commerce';
 import { useStockVersion } from '../data/stockConfig';
 import { useLang, t } from '../lib/useLang';
-import { PRODUCT_EN_FULL } from '../data/productEnFull';
-import { PRODUCT_ZH_FULL } from '../data/productZhFull';
+import { useProductCopy } from '../data/productCopy';
 import { ALL_PRODUCTS } from '../data/catalogData';
 import { ProductJsonLd } from './ProductJsonLd';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
@@ -298,11 +297,11 @@ export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featu
   const [addedToast, setAddedToast] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   useEffect(() => { setSelectedPriceIdx(0); setBuyQty(1); setAddedToast(false); setShareCopied(false); }, [product]);
+  const isEn = lang === 'en';
+  const copyCode = product ? COPY_ALIAS[product.code] || product.code : null;
+  const copy = useProductCopy(isEn ? 'en' : 'zh', copyCode);
 
   if (!product) return null;
-  const isEn = lang === 'en';
-  const copyCode = COPY_ALIAS[product.code] || product.code;
-  const copy = isEn ? PRODUCT_EN_FULL[copyCode] : PRODUCT_ZH_FULL[copyCode];
   const priceStr = product.prices[selectedPriceIdx] || product.prices[0] || '';
   const stock = getStock(product.code);
   const direct = getSaleMode(product.code) === 'direct';
@@ -406,7 +405,7 @@ export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featu
       </div>
       <p className="text-[11px] text-[#7A6C55] text-center leading-relaxed">
         {stock > 0
-          ? t(lang, `现货 ${stock} 件 · 满 $49 包邮，未满运费 $12 · 超出库存可登记到货提醒`, `In stock (${stock}) · Free shipping over $49, otherwise $12 · Extra quantity can join the waitlist`)
+          ? t(lang, `现货 ${stock} 件 · 满 $49 包邮，未满运费 $12 · 超出库存可登记到货提醒`, `In stock (${stock}) · Free shipping on orders $49+, otherwise $12 · Extra quantity can join the waitlist`)
           : t(lang, '暂时无货：加入购物车登记到货提醒，补货后第一时间联系您', 'Out of stock: add to cart to join the waitlist')}
       </p>
     </div>
@@ -463,7 +462,7 @@ export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featu
             {
               title: t(lang, '包装与运输', 'Packaging & Shipping'),
               body: t(lang, '中国发货，处理 2–3 个工作日，国际配送 7–12 个工作日，单号可查。满 $49 包邮，未满运费 $12；付款后缺货全额退款。',
-                'Ships from China: 2–3 business days processing, 7–12 business days delivery, fully tracked. Free shipping over $49, otherwise $12. Full refund if out of stock after payment.'),
+                'Ships from China: 2–3 business days processing, 7–12 business days delivery, fully tracked. Free shipping on orders $49+, otherwise $12. Full refund if out of stock after payment.'),
             },
           ]}
         />

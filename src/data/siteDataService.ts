@@ -398,23 +398,23 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         code: p.code || `Y-${idx + 1}`,
         series: (p.series_code || p.series_id || 'yuan') as any,
         subgroup: normalizeSubgroup(p),
-        cn: p.name_cn,
-        en: p.name_en || '',
+        cn: p.name_cn || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.cn || p.code,
+        en: p.name_en || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.en || p.name_cn || '',
         origin: normalizeOrigin(p.origin, ALL_PRODUCTS.find((cp) => cp.code === p.code)?.origin || '全球原产地'),
         latinName: p.scientific_name,
         prices: (() => {
           const dbPrices = [
-            p.price_5ml ? `5ml: ¥${p.price_5ml}` : null,
-            p.price_10ml ? `10ml: ¥${p.price_10ml}` : null,
-            p.price_15ml ? `15ml: ¥${p.price_15ml}` : null,
-            p.price_30ml ? `30ml: ¥${p.price_30ml}` : null,
+            p.price_5ml ? `¥${p.price_5ml}/5ml` : null,
+            p.price_10ml ? `¥${p.price_10ml}/10ml` : null,
+            p.price_15ml ? `¥${p.price_15ml}/15ml` : null,
+            p.price_30ml ? `¥${p.price_30ml}/30ml` : null,
             p.price ? `¥${p.price}` : null,
           ].filter(Boolean) as string[];
           // DB 价格全空时回退本地目录价，避免前台无价（2026-12-16 健康检查发现 3 款无价）
           return dbPrices.length ? dbPrices : (ALL_PRODUCTS.find((cp) => cp.code === p.code)?.prices || []);
         })(),
         tag: p.element || p.category || '元境精油',
-        shortDesc: p.short_desc || p.description?.slice(0, 30) || '有机萃取，纯素原生气息',
+        shortDesc: p.short_desc || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.shortDesc || p.description?.slice(0, 30) || '有机萃取，纯素原生气息',
         description: p.detail_intro || p.description || '',
         coaNumber: `UNIO-COA-${p.code || '2026'}`,
         batchTrace: p.alice_lab || 'GC-MS 测定批次已归档',
@@ -437,7 +437,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
               content: p.alice_lab || p.alice_lab_diary,
             }
           : ALL_PRODUCTS.find((cp) => cp.code === p.code)?.aliceDiary || undefined,
-        image: DB_IMAGE_MAP[p.code] || p.image_url || '/product-placeholder.svg',
+        image: DB_IMAGE_MAP[p.code] || p.image_url || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.image || '/product-placeholder.svg',
         gallery_urls: p.gallery_urls || [],
         isActive: p.is_active !== false,
         stock: p.stock || 50,

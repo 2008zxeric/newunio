@@ -18,8 +18,14 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { ProductItem } from '../types';
-import { BrandBookViewer } from './BrandBookViewer';
-import { PosterExporter } from './PosterExporter';
+// 画册（597KB）/海报仅在对应子页打开时加载，不进首屏预载；
+// 子页级 lazy + Suspense 兜底（非前台主链路，加载失败不白屏整站）
+const BrandBookViewer = React.lazy(() =>
+  import('./BrandBookViewer').then((m) => ({ default: m.BrandBookViewer }))
+);
+const PosterExporter = React.lazy(() =>
+  import('./PosterExporter').then((m) => ({ default: m.PosterExporter }))
+);
 import { UnioLogo } from './UnioLogo';
 import { BilingualHeader } from '../utils/i18n';
 import { useLang, t } from '../lib/useLang';
@@ -111,11 +117,13 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
       {activeSubTab === 'handbook' ? (
         <div className="space-y-4">
           <div className="block">
-            <BrandBookViewer 
-              onSelectProduct={onSelectProduct} 
-              onNavigateToCatalog={onNavigateToCatalog}
-              initialFullscreen={startFullscreen}
-            />
+            <React.Suspense fallback={<div className="py-24 text-center text-sm text-[#7A6C55]">{t(lang, '画册加载中…', 'Loading the handbook…')}</div>}>
+              <BrandBookViewer
+                onSelectProduct={onSelectProduct}
+                onNavigateToCatalog={onNavigateToCatalog}
+                initialFullscreen={startFullscreen}
+              />
+            </React.Suspense>
           </div>
         </div>
       ) : activeSubTab === 'poster' && !isMobile ? (
@@ -130,7 +138,9 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
             </button>
           </div>
           <div className="hidden md:block">
-            <PosterExporter />
+            <React.Suspense fallback={<div className="py-24 text-center text-sm text-[#7A6C55]">{t(lang, '海报工具加载中…', 'Loading the poster studio…')}</div>}>
+              <PosterExporter />
+            </React.Suspense>
           </div>
         </div>
       ) : (
@@ -210,7 +220,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
                 {t(lang, "初始于 Alice，重拾于 Eric 与 Amanda", "Begun by Alice, carried on by Eric and Amanda")}
               </h2>
               <p className="text-xs sm:text-sm text-[#2D2D2A]/75 font-sans leading-relaxed">
-                {t(lang, "从 22 岁那年的植物相伴奇迹，到全球 85 处元境足迹，再到专业芳疗的严苛守护。三位创始人的执念与爱，交织出 UNIO 元香最真实的生命温度。", "From a life sustained by plants beginning at 22, to journeys across 85 origin landscapes, to uncompromising professional care — the devotion of three founders is woven into everything UNIO makes.")}
+                {t(lang, "从 22 岁那年的植物相伴奇迹，到全球 105 处产地地标，再到专业芳疗的严苛守护。三位创始人的执念与爱，交织出 UNIO 元香最真实的生命温度。", "From a life sustained by plants beginning at 22, to journeys across 105 places of origin, to uncompromising professional care — the devotion of three founders is woven into everything UNIO makes.")}
               </p>
             </div>
 
@@ -299,7 +309,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
                 <div className="p-4 rounded-xl bg-[#2c2a26] text-[#f6f2eb] border border-[#d2c4ad]/30 space-y-2">
                   <span className="text-[10px] font-mono text-[#d2c4ad] tracking-widest uppercase block">ERIC'S COVENANT</span>
                   <p className="font-serif text-xs sm:text-sm italic text-[#e5d8c5] leading-relaxed">
-                    {t(lang, "“我在全球 85 个元境行走，只为捕捉那一抹未被现代工业驯化的野性香气。”", "\u201CI have walked 85 origin landscapes to capture a wildness of scent that modern industry has not tamed.\u201D")}
+                    {t(lang, "“我在全球 105 处产地行走，只为捕捉那一抹未被现代工业驯化的野性香气。”", "\u201CI have walked 105 places of origin to capture a wildness of scent that modern industry has not tamed.\u201D")}
                   </p>
                 </div>
               </div>
@@ -349,7 +359,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
               <div className="pt-2 flex flex-wrap items-center justify-center gap-3 text-xs font-mono text-[#b4aca2]">
                 <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15">{t(lang, "3 位创始人生命重逢", "Three founders, one promise")}</span>
                 <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15">{t(lang, "23 年临床档案沉淀", "23 years of clinical archives")}</span>
-                <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15">{t(lang, "85 处元境足迹", "85 origin landscapes")}</span>
+                <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15">{t(lang, "105 处产地地标", "105 places of origin")}</span>
               </div>
             </div>
 

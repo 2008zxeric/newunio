@@ -8,7 +8,7 @@ import { Order, CartItem } from '../types';
 import { PayPalCheckoutButton } from './PayPalCheckoutButton';
 import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX, SHIPPING_POLICY, CURATED_PRODUCTS } from '../data/commerce';
 import { useStockVersion } from '../data/stockConfig';
-import { useCurrency, formatPrice, formatAmount, usdInt } from '../lib/useCurrency';
+import { useCurrency, formatPrice, formatAmount, usdInt, parseCnyPrice } from '../lib/useCurrency';
 import { useLang, t } from '../lib/useLang';
 import { track } from '../lib/track';
 
@@ -69,7 +69,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
   // 直提模式：显示/提交 checkoutItems；否则用购物车
   const submitItems = checkoutItems && checkoutItems.length > 0 ? checkoutItems : cart;
   const submitTotal = submitItems.reduce((sum, i) => {
-    const price = parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0;
+    const price = parseCnyPrice(i.price);
     return sum + price * i.qty;
   }, 0);
   // 库存模型：默认每款库存 1 件可直接下单；超出库存的数量走「到货提醒」（不收款）
@@ -81,14 +81,14 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
     if (i.qty > stock) inquiryItems.push({ ...i, qty: i.qty - stock });
   });
   const sumOf = (items: CartItem[]) =>
-    items.reduce((sum, i) => sum + (parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0) * i.qty, 0);
+    items.reduce((sum, i) => sum + (parseCnyPrice(i.price)) * i.qty, 0);
   const directTotal = sumOf(directItems);
   // 美元精确合计：严选好物按 .99 标价实收，馆藏按整数美元，杜绝 .23 类乱尾数
-  const unitUsd = (i: CartItem) => { const c = CURATED_PRODUCTS.find((x) => x.code === i.code); return c ? c.priceUsd : usdInt(parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0); };
+  const unitUsd = (i: CartItem) => { const c = CURATED_PRODUCTS.find((x) => x.code === i.code); return c ? c.priceUsd : usdInt(parseCnyPrice(i.price)); };
   const displayTotal = (items: CartItem[], cny: number) => currency === 'USD' ? `$${items.reduce((a, i) => a + unitUsd(i) * i.qty, 0).toFixed(2).replace(/\.00$/, '')}` : formatAmount(cny, currency);
   const directUsd = directItems.reduce((sum, i) => {
     const curated = CURATED_PRODUCTS.find((c) => c.code === i.code);
-    const unit = curated ? curated.priceUsd : usdInt(parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0);
+    const unit = curated ? curated.priceUsd : usdInt(parseCnyPrice(i.price));
     return sum + unit * i.qty;
   }, 0);
   const inquiryTotal = sumOf(inquiryItems);
@@ -272,6 +272,13 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                 {/* 底部结算栏 */}
                 {cart.length > 0 && (
                   <div className="px-5 py-4 border-t border-[#d2c4ad]/25 bg-white/60 backdrop-blur-sm space-y-2">
+                    {(() => { const usd = cart.reduce((a, i) => a + unitUsd(i) * i.qty, 0); const left = Math.max(0, 49 - usd); return (
+                      <div className="space-y-1.5">
+                        <p className="text-xs text-[#7A6C55]">{left > 0
+                          ? t(lang, `再加 $${left.toFixed(2).replace(/\.00$/, '')} 即可免邮（未满运费 $12）`, `Add $${left.toFixed(2).replace(/\.00$/, '')} more for free shipping (otherwise $12)`)
+                          : t(lang, '已满 $49，本单免邮', 'Your order ships free ($49+)')}</p>
+                        <div className="h-1.5 rounded-full bg-[#EFEDE7] overflow-hidden"><div className="h-full rounded-full bg-[#D4AF37] transition-all" style={{ width: `${Math.min(100, (usd / 49) * 100)}%` }} /></div>
+                      </div> ); })()}
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-500">{t(lang, '合计', 'Total')}</span>
                       <span className="font-bold text-lg text-[#D75437]">{displayTotal(cart, cartTotal)}</span>

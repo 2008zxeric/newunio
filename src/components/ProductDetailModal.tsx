@@ -925,7 +925,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="mt-3 rounded-2xl bg-[#F5EFEA] border border-[#B08968]/25 p-3.5 text-xs leading-relaxed text-[#3A2B1D] space-y-1.5">
                         <p className="font-serif font-bold">English Summary</p>
                         <p>{product.en} · Origin: {product.origin}{product.latinName ? ` · ${product.latinName}` : ''}</p>
-                        <p>Price: {formatPrice(product.prices[0] || '', 'USD')} USD · {getStock(product.code) > 0 ? 'In stock, ready to ship' : 'Waitlist open'} · Free shipping over $49</p>
+                        <p>Price: {formatPrice(product.prices[0] || '', 'USD')} USD · {getStock(product.code) > 0 ? 'In stock, ready to ship' : 'Waitlist open'} · Free shipping on orders $49+</p>
                         <p>COA/MSDS batch-verified. Ships from China in 7–12 business days, PayPal secure checkout.</p>
                         {PRODUCT_EN_NOTES[product.code] && <p>{PRODUCT_EN_NOTES[product.code]}</p>}
                         <p className="text-[#8C7E6A]">Questions about this work? Email 2026unio@gmail.com — we reply in English.</p>
@@ -1129,7 +1129,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   </div>
                   <p className="text-[11px] text-[#8C7E6A]">
                     {getStock(product.code) > 0
-                      ? t(lang, `现货 ${getStock(product.code)} 件，可直接下单付款 · 海外满 $49 包邮，未满运费 $12 · 超出库存部分可登记到货提醒`, `In stock (${getStock(product.code)}) · Free shipping over $49, otherwise $12 · Extra quantity can join the waitlist`)
+                      ? t(lang, `现货 ${getStock(product.code)} 件，可直接下单付款 · 海外满 $49 包邮，未满运费 $12 · 超出库存部分可登记到货提醒`, `In stock (${getStock(product.code)}) · Free shipping on orders $49+, otherwise $12 · Extra quantity can join the waitlist`)
                       : t(lang, '暂时无货：加入购物车登记到货提醒，补货后第一时间联系您', 'Out of stock: add to cart to join the waitlist and we will contact you on restock')}
                   </p>
 

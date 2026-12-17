@@ -53,7 +53,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-white/12 border border-white/25 backdrop-blur"><Timer className="w-3.5 h-3.5 text-[#D4AF37]" />{t(lang, `距下次更新约 ${daysToUpdate} 天`, `Next update in about ${daysToUpdate} days`)}</span>
             <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-[#D75437]/90 border border-[#D75437]"><Sparkles className="w-3.5 h-3.5" />{t(lang, '首发限量 · 品控后上架', 'Limited first release · QC before launch')}</span>
-            <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-white/12 border border-white/25 backdrop-blur"><Truck className="w-3.5 h-3.5 text-[#D4AF37]" />{t(lang, '满 $49 包邮', 'Free shipping over $49')}</span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-white/12 border border-white/25 backdrop-blur"><Truck className="w-3.5 h-3.5 text-[#D4AF37]" />{t(lang, '满 $49 包邮', 'Free shipping on orders $49+')}</span>
           </div>
         </div>
       </div>
@@ -77,7 +77,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
           { icon: ShieldCheck, title: t(lang,'UNIO 品控','UNIO Quality Control'), desc: t(lang,'样品实测、成分核查后才上架，不合格不上架','Sample-tested and ingredient-checked before listing') },
-          { icon: Truck, title: t(lang,'满 $49 包邮','Free shipping over $49'), desc: t(lang,'未满运费 $12 · 国际小包 7–12 天 · 全程单号可查','Otherwise $12 · 7–12 business days · fully tracked') },
+          { icon: Truck, title: t(lang,'满 $49 包邮','Free shipping on orders $49+'), desc: t(lang,'未满运费 $12 · 国际小包 7–12 天 · 全程单号可查','Otherwise $12 · 7–12 business days · fully tracked') },
           { icon: Globe2, title: t(lang,'PayPal 美元结账','PayPal checkout in USD'), desc: t(lang,'海外买家保护，付款即确认订单','Buyer protection, order confirmed on payment') },
         ].map(({ icon: Icon, title, desc }) => (
           <div key={title} className="bg-white rounded-2xl border border-[#8C7E6A]/20 p-4 flex gap-3 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all">
@@ -321,7 +321,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           <Accordion items={[
             { title: t(lang,'构成 / 包含','What is included'), body: [...((lang==='en'?detail.contentsEn:detail.contentsCn)||[]).map((c:string)=>`· ${c}`), lang==='en'?detail.specsEn:detail.specsCn].filter(Boolean).join('\n') },
             { title: t(lang,'禁忌与注意','Cautions'), body: lang==='en'?(detail.cautionsEn||''):(detail.cautionsCn||'') },
-            { title: t(lang,'包装与运输','Packaging & Shipping'), body: `${lang==='en'?(detail.packagingEn||''):(detail.packagingCn||'')}\n${t(lang,'满 $49 包邮，未满运费 $12。中国发货，好物处理 5–7 个工作日，国际配送 7–12 个工作日，单号可查；付款后缺货全额退款。','Free shipping over $49, otherwise $12. Ships from China: 5–7 business days processing, 7–12 business days delivery, tracked. Full refund if out of stock.')}` },
+            { title: t(lang,'包装与运输','Packaging & Shipping'), body: `${lang==='en'?(detail.packagingEn||''):(detail.packagingCn||'')}\n${t(lang,'满 $49 包邮，未满运费 $12。中国发货，好物处理 5–7 个工作日，国际配送 7–12 个工作日，单号可查；付款后缺货全额退款。','Free shipping on orders $49+, otherwise $12. Ships from China: 5–7 business days processing, 7–12 business days delivery, tracked. Full refund if out of stock.')}` },
           ]} />
         </DetailShell>
       )}

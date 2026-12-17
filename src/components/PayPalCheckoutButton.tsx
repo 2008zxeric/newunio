@@ -113,11 +113,11 @@ export function PayPalCheckoutButton({ totalCny, totalUsd, description, onSucces
                   amountUsd: amountRef.current,
                 });
               } catch (e: any) {
-                callbacksRef.current.onError?.(e?.message || 'PayPal 付款确认失败');
+                callbacksRef.current.onError?.(document.documentElement.dataset.lang === 'en' ? 'PayPal could not confirm your payment — please try again or contact us' : 'PayPal 付款确认失败，请重试或联系我们');
               }
             },
             onError: (err: any) => {
-              callbacksRef.current.onError?.(err?.message || 'PayPal 结账出错，请重试');
+              callbacksRef.current.onError?.(document.documentElement.dataset.lang === 'en' ? 'Something went wrong with PayPal checkout — please try again' : 'PayPal 结账出错，请重试');
             },
           })
           .render(containerRef.current)
@@ -127,14 +127,14 @@ export function PayPalCheckoutButton({ totalCny, totalUsd, description, onSucces
           .catch((e: any) => {
             if (!cancelled) {
               setStatus('error');
-              callbacksRef.current.onError?.(e?.message || 'PayPal 按钮渲染失败');
+              callbacksRef.current.onError?.(document.documentElement.dataset.lang === 'en' ? 'The PayPal button failed to load — please refresh and try again' : 'PayPal 按钮加载失败，请刷新重试');
             }
           });
       })
       .catch((e) => {
         if (!cancelled) {
           setStatus('error');
-          callbacksRef.current.onError?.(e?.message || 'PayPal 加载失败');
+          callbacksRef.current.onError?.(document.documentElement.dataset.lang === 'en' ? 'PayPal failed to load — please check your connection and try again' : 'PayPal 加载失败，请检查网络后重试');
         }
       });
     return () => {
@@ -154,7 +154,7 @@ export function PayPalCheckoutButton({ totalCny, totalUsd, description, onSucces
       <p className="text-center text-[11px] text-slate-400 mt-1">
         {t(lang, '商品', 'Items')} ${goodsUsd.toFixed(2)} + {t(lang, '运费', 'Shipping')} {shippingUsd === 0 ? t(lang, '包邮', 'Free') : `$${shippingUsd.toFixed(2)}`}
         {' '}= <span className="font-semibold text-[#2D2D2A]">${amountUsd.toFixed(2)} USD</span>
-        {t(lang, `（满 $${FREE_SHIPPING_THRESHOLD_USD} 包邮）`, `(Free shipping over $${FREE_SHIPPING_THRESHOLD_USD})`)}
+        {t(lang, `（满 $${FREE_SHIPPING_THRESHOLD_USD} 包邮）`, `(Free shipping on orders $${FREE_SHIPPING_THRESHOLD_USD})`)}
       </p>
     </div>
   );

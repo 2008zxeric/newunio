@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { CartItem, Order, OrderStatus } from '../types';
 import { supabase } from '../lib/supabase';
 import { track } from '../lib/track';
+import { parseCnyPrice } from '../lib/useCurrency';
 
 /**
  * 购物车与订单管理（CartContext）
@@ -36,7 +37,7 @@ function loadJSON<T>(key: string, fallback: T): T {
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [cart, setCart] = useState<CartItem[]>(() => loadJSON<CartItem[]>(CART_KEY, []));
+  const [cart, setCart] = useState<CartItem[]>(() => loadJSON<CartItem[]>(CART_KEY, []).filter((i) => i && i.code && parseCnyPrice(i.price) > 0 && i.qty > 0));
   const [orders, setOrders] = useState<Order[]>(() => loadJSON<Order[]>(ORDERS_KEY, []));
 
   useEffect(() => {
@@ -84,6 +85,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addToCart = (item: CartItem) => {
+    // 无价/价格串损坏绝不入车（防 $1 误售与合计崩溃）
+    if (!item?.code || parseCnyPrice(item.price) <= 0) return;
     track('add_to_cart', { productCode: item.code, qty: item.qty });
     setCart((prev) => {
       // 同一产品不同规格（价格）视为不同条目
@@ -111,7 +114,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const clearCart = () => setCart([]);
 
   const cartTotal = cart.reduce((sum, i) => {
-    const price = parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0;
+    const price = parseCnyPrice(i.price);
     return sum + price * i.qty;
   }, 0);
 
@@ -120,7 +123,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const submitItems = items ?? cart;
     if (submitItems.length === 0) return null;
     const total = submitItems.reduce((sum, i) => {
-      const price = parseFloat(i.price.replace(/[¥,￥\s]/g, '')) || 0;
+      const price = parseCnyPrice(i.price);
       return sum + price * i.qty;
     }, 0);
     // 会员折扣：总价 × 折扣系数（默认 1.0 原价）

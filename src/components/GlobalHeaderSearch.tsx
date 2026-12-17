@@ -18,11 +18,12 @@ import {
   CornerDownLeft
 } from 'lucide-react';
 import { fetchProductsFromSupabase } from '../data/siteDataService';
+import { ALL_PRODUCTS } from '../data/catalogData';
 import { FALLBACK_COUNTRIES } from '../data/siteDataService';
 import { ProductItem } from '../types';
 import { matchPinyinOrText } from '../utils/pinyinSearch';
 import { getPrimaryUsage } from '../utils/productUsage';
-import { BOOK_PAGE_TITLES } from './BrandBookViewer';
+import { BOOK_PAGE_TITLES } from '../data/bookTitles';
 import { useLang, t } from '../lib/useLang';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
 
@@ -163,7 +164,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
   onNavigateTab
 }) => {
   const lang = useLang();
-  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>([]);
+  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(ALL_PRODUCTS as ProductItem[]);
 
   // Load real products
   useEffect(() => {
@@ -258,7 +259,7 @@ export const GlobalHeaderSearch: React.FC<GlobalHeaderSearchProps> = ({
       stories: matchedStories,
       origins: matchedOrigins,
     };
-  }, [query]);
+  }, [query, catalogProducts]);
 
   const totalResultsCount =
     searchResults.products.length +

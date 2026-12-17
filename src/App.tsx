@@ -26,8 +26,9 @@ import { ShieldCheck, ArrowUp, ShoppingBag, X } from 'lucide-react';
 import { FOUNDING_YEAR, YEAR_RANGE_TEXT } from './utils/brandConstants';
 import { CURATED_PRODUCTS } from './data/commerce';
 import { ALL_PRODUCTS } from './data/catalogData';
-import { usdInt } from './lib/useCurrency';
+import { usdInt, parseCnyPrice } from './lib/useCurrency';
 import { track } from './lib/track';
+import { prefetchProductCopy } from './data/productCopy';
 
 // 前台 Tab ↔ Hash 路由映射（刷新/前进后退保持当前页的常规方案）
 const TAB_HASH: Record<string, string> = {
@@ -222,6 +223,8 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.lang = lang;
     try { localStorage.setItem('unio_lang', lang); } catch { /* noop */ }
+    // 空闲预取当前语言详情文案（不抢首屏，点开详情即就绪）
+    prefetchProductCopy(lang === 'en' ? 'en' : 'zh');
   }, [lang]);
   const [directCheckoutItems, setDirectCheckoutItems] = useState<any[] | null>(null);
   const { cart, cartTotal } = useCart();
@@ -276,7 +279,7 @@ export default function App() {
 
       {/* 独立站公告条：包邮门槛 + 发货时效 + 安全支付 */}
       <div className="bg-[#2c2a26] text-[#d2c4ad] text-center text-[11px] sm:text-xs py-2 px-4 tracking-wide no-print">
-        {lang !== 'zh' && 'Monthly Picks are live · Free shipping over $49 · Secure PayPal checkout'}
+        {lang !== 'zh' && 'Monthly Picks are live · Free shipping on orders $49+ · Secure PayPal checkout'}
         {lang === 'bi' && <span className="hidden sm:inline text-[#b4aca2]">　满 $49 包邮 · 中国发货</span>}
         {lang === 'zh' && '满 $49 包邮 · 中国发货 7–12 个工作日 · PayPal 安全支付'}
       </div>
@@ -546,7 +549,7 @@ export default function App() {
               {cartCount > 99 ? '99+' : cartCount}
             </span>
           </span>
-          <span className="text-sm font-bold">{lang==='en'?'Cart':'购物车'} · {currency==='USD' ? `$${cart.reduce((a,i)=>{const c=CURATED_PRODUCTS.find((x)=>x.code===i.code);return a+(c?c.priceUsd:usdInt(parseFloat(i.price.replace(/[¥,￥\s]/g,''))||0))*i.qty;},0).toFixed(2).replace(/\.00$/,'')}` : `¥${cartTotal.toFixed(0)}`}</span>
+          <span className="text-sm font-bold">{lang==='en'?'Cart':'购物车'} · {currency==='USD' ? `$${cart.reduce((a,i)=>{const c=CURATED_PRODUCTS.find((x)=>x.code===i.code);return a+(c?c.priceUsd:usdInt(parseCnyPrice(i.price)))*i.qty;},0).toFixed(2).replace(/\.00$/,'')}` : `¥${cartTotal.toFixed(0)}`}</span>
           <span className="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-full">{lang==='en'?'Checkout':'去结算'}</span>
         </button>
       )}
