@@ -142,11 +142,11 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
                 <span className="text-[10px] font-mono text-[#8C7E6A]">{p.code} · {p.origin}</span>
                 {p.status === 'live' ? (
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
-                    现货 In Stock
+                    {t(lang,'现货','In Stock')}
                   </span>
                 ) : (
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-semibold">
-                    筹备中 Coming Soon
+                    {t(lang,'筹备中','Coming Soon')}
                   </span>
                 )}
               </div>
@@ -161,8 +161,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
                 <p className="relative text-[11px] text-[#d5cbb9] italic mt-1">{lang === 'en' ? p.cn : p.en}</p>
                 <span className="relative mt-3 text-[11px] px-3 py-1 rounded-full bg-white/15 text-[#f6f2eb] border border-white/25">{t(lang, '查看内页 →', 'View details →')}</span>
               </button>
-              <p className="text-xs text-[#2D2D2A]/75 leading-relaxed">{p.descCn}</p>
-              <p className="text-[11px] text-[#2D2D2A]/55 italic leading-relaxed">{p.descEn}</p>
+              <p className="text-xs text-[#2D2D2A]/75 leading-relaxed">{lang === 'en' ? p.descEn : p.descCn}</p>
             </div>
             <div className="pt-4 mt-4 border-t border-[#2D2D2A]/10 flex items-center justify-between gap-2">
               <span className="font-mono font-bold text-[#2c2a26]">
@@ -183,9 +182,9 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
                   }`}
                 >
                   {addedCode === p.code ? (
-                    <><CheckCircle2 className="w-3.5 h-3.5" /> 已加入</>
+                    <><CheckCircle2 className="w-3.5 h-3.5" /> {t(lang,'已加入','Added')}</>
                   ) : (
-                    <><ShoppingBag className="w-3.5 h-3.5" /> 加入购物车</>
+                    <><ShoppingBag className="w-3.5 h-3.5" /> {t(lang,'加入购物车','Add to Cart')}</>
                   )}
                 </button>
               ) : (
@@ -208,11 +207,11 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
 
         {/* 东方生活四境：严选好物的场景结构 */}
         <div className="rounded-3xl border border-dashed border-[#8C7E6A]/40 p-5 flex flex-col items-center justify-center text-center min-h-[280px]">
-          <p className="font-serif text-[#8C7E6A] font-bold">东方生活四境 · 陆续入藏</p>
+          <p className="font-serif text-[#8C7E6A] font-bold">{t(lang,'东方生活四境 · 陆续入藏','Four Realms of Oriental Living · Arriving Soon')}</p>
           <p className="text-xs text-[#2D2D2A]/55 mt-2 leading-relaxed">
-            焚香 Incense · 扩香 Diffusion<br />
-            身体 Body · 空间 Space<br />
-            每一款先过 UNIO 品控，再进入馆藏
+            {t(lang,'焚香 · 扩香','Incense · Diffusion')}<br />
+            {t(lang,'身体 · 空间','Body · Space')}<br />
+            {t(lang,'每一款先过 UNIO 品控，再进入馆藏','Every piece passes UNIO quality control before joining the collection')}
           </p>
         </div>
       </div>
@@ -256,7 +255,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
       </div>
 
       <div className="bg-white rounded-3xl border border-[#8C7E6A]/20 p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div>
+        {lang !== 'zh' && (<div>
           <p className="font-serif font-bold text-[#2D2D2A] mb-2">Shipping Policy</p>
           {SHIPPING_POLICY.linesEn.map((l) => (
             <p key={l} className="text-xs text-[#2D2D2A]/70 leading-relaxed">· {l}</p>
@@ -267,26 +266,26 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           <p className="text-xs text-[#2D2D2A]/70 leading-relaxed">
             · If an item is out of stock after payment, we refund in full.
           </p>
-        </div>
-        <div>
+        </div>)}
+        {lang !== 'en' && (<div>
           <p className="font-serif font-bold text-[#2D2D2A] mb-2">发货政策</p>
           {SHIPPING_POLICY.linesCn.map((l) => (
             <p key={l} className="text-xs text-[#2D2D2A]/70 leading-relaxed">· {l}</p>
           ))}
           <p className="text-xs text-[#2D2D2A]/70 leading-relaxed mt-2">· 满 $49 包邮，未满运费 $12。</p>
           <p className="text-xs text-[#2D2D2A]/70 leading-relaxed">· 付款后如缺货，全额退款。</p>
-        </div>
+        </div>)}
       </div>
 
       <p className="text-center text-[11px] text-[#8C7E6A] leading-relaxed">
-        严选产品由 UNIO 策展选品并品控，与馆藏作品分开陈列、分开结算。<br />
-        馆藏作品默认每款现货 1 件；超出库存的部分登记到货提醒，补货后联系确认再付款。
+        {t(lang,'严选产品由 UNIO 策展选品并品控，与馆藏作品分开陈列、分开结算。','Curated pieces are selected and quality-checked by UNIO, shown and settled separately from the collection.')}<br />
+        {t(lang,'馆藏作品默认每款现货 1 件；超出库存的部分登记到货提醒，补货后联系确认再付款。','Collection works are one piece in stock by default; beyond that, join the waitlist and we confirm before payment when restocked.')}
       </p>
       {/* 产品内页：V2 骨架（严选墨绿金边 + NO. 徽章） */}
       {detail && (
         <DetailShell
           curated
-          image={["/home-hero-bg.webp","/product-placeholder.svg","/splash-clover.webp"][gallery]}
+          image={["/home-hero-bg.webp","/product-placeholder.svg"][gallery]}
           imageAlt={detail.en}
           eyebrow={`UNIO Curated · ${detail.code}`}
           title={lang==='en'?detail.en:detail.cn}
@@ -297,7 +296,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           buyBar={
             <div className="space-y-2">
               <div className="flex justify-center gap-2">
-                {[t(lang,'氛围','Scene'),t(lang,'产品','Product'),t(lang,'品牌','Brand')].map((g,i)=>(
+                {[t(lang,'氛围','Scene'),t(lang,'产品','Product')].map((g,i)=>(
                   <button key={g} onClick={()=>setGallery(i)} className={`min-h-[44px] text-[11px] px-4 rounded-full border ${gallery===i?'bg-[#1A2E1A] text-[#F6F2EB] border-[#1A2E1A]':'bg-white text-[#2D2D2A] border-[#8C7E6A]/40'}`}>{g}</button>
                 ))}
               </div>

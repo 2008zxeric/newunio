@@ -452,7 +452,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
             </div>
 
             <div className="relative z-10 space-y-2">
-              <span className="text-[10px] uppercase tracking-[0.25em] text-[#C5B49A] block font-mono">JING SERIES</span>
+              <span className="text-[10px] uppercase tracking-[0.25em] text-[#C5B49A] block font-mono">XIANG SERIES</span>
               <h3 className="font-serif text-2xl text-[#FAF8F5] font-normal">{t(lang, '空间器物 & 扩香', 'Scent Objects & Diffusion')}</h3>
               <p className="text-xs text-[#D5CBB9] leading-relaxed line-clamp-3 font-light">
                 {t(lang, '无热无水冷喷精油扩香仪、黑岩香炉与空间香氛，为酒店与家居营造高定场域。', 'Incense, holders and diffusion objects that scent hotels and homes with quiet ceremony.')}

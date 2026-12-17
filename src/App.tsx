@@ -488,8 +488,8 @@ export default function App() {
                 </span>
               </div>
               <div className="space-y-1.5 text-[11px] text-[#2D2D2A]/75">
-                <p>{lang==='en'?'Chengdu · Southwest Atelier':'成都 · 西南起点'} <span className="font-mono text-[9px] text-[#8C7E6A] ml-1">Chengdu</span></p>
-                <p>{lang==='en'?'Ningbo · Coastal Atelier':'宁波 · 海风据点'} <span className="font-mono text-[9px] text-[#8C7E6A] ml-1">Ningbo</span></p>
+                <p>{lang==='en'?'Chengdu · Southwest Atelier':'成都 · 西南起点'}{lang!=='en' && <span className="font-mono text-[9px] text-[#8C7E6A] ml-1">Chengdu</span>}</p>
+                <p>{lang==='en'?'Ningbo · Coastal Atelier':'宁波 · 海风据点'}{lang!=='en' && <span className="font-mono text-[9px] text-[#8C7E6A] ml-1">Ningbo</span>}</p>
                 <p className="pt-0.5">{lang==='en'?'Xiaohongshu:':'小红书:'} <span className="font-medium text-[#2D2D2A]">UNIO元香</span> <span className="font-mono text-[9px] text-[#8C7E6A] block sm:inline">(UNIO_AROMA)</span></p>
                 <p className="pt-0.5">{lang==='en'?'Email:':'邮箱:'} <a href="mailto:2026unio@gmail.com" className="font-medium text-[#2D2D2A] hover:text-[#D75437]">2026unio@gmail.com</a></p>
                 <p className="font-mono text-[10px] text-[#8C7E6A] font-medium pt-1 tracking-wider">unioaroma.com</p>
@@ -510,7 +510,7 @@ export default function App() {
               <button
                 onClick={scrollToTop}
                 className="p-2 rounded-full bg-[#DED9D2] hover:bg-[#2D2D2A] text-[#2D2D2A] hover:text-[#F9F7F2] transition-colors shadow-xs"
-                title="回到顶部"
+                title={lang==='en'?'Back to top':'回到顶部'}
               >
                 <ArrowUp className="w-3.5 h-3.5" />
               </button>
