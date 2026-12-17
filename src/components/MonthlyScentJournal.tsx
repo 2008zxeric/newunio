@@ -164,7 +164,7 @@ export const MonthlyScentJournal: React.FC = () => {
                   <Sparkles className="w-3.5 h-3.5 text-[#C5B49A]" />
                   <span>{t(lang, '加入 UNIO 寻香网络', 'Join the UNIO Scent Letter')}</span>
                 </span>
-                <span className="font-mono text-[10px] text-[#8C7E6A]">No Spam · Zero Ad</span>
+                <span className="font-mono text-[10px] text-[#8C7E6A]">{t(lang, '无打扰 · 无广告', 'No Spam · Zero Ads')}</span>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3">

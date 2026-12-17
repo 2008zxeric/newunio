@@ -289,12 +289,12 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
     if (!formula || saved) return;
     saveFormula({
       title: `${formula.nameCn} · ${formula.nameEn}`,
-      concept: L(formula.whyCn, formula.whyEn),
+      concept: `${formula.whyCn}||${formula.whyEn}`,
       components: items.map((i) => `${i.product!.code} ${i.product!.cn} (${i.product!.en}) ${i.drops}滴`),
       blendFormula: items.map((i) => `${i.product!.cn} ${i.drops}滴`).join(' + '),
       carrier: USAGE[scene].cn[0],
       coaBatch: '',
-      aromatherapistNotes: L(formula.whyCn, formula.whyEn),
+      aromatherapistNotes: `${formula.whyCn}||${formula.whyEn}`,
     });
     setSaved(true);
   };
@@ -393,10 +393,10 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                 </button>
                 <div className="flex-1 flex gap-1.5">
                   {[1, 2, 3].map((n) => (
-                    <div key={n} className={`h-1 flex-1 rounded-full ${step >= n ? 'bg-[#1A2E1A]' : 'bg-[#ddd5c3]'}`} />
+                    <div key={n} className={`h-1 flex-1 rounded-full ${step + 1 >= n ? 'bg-[#1A2E1A]' : 'bg-[#ddd5c3]'}`} />
                   ))}
                 </div>
-                <span className="text-xs text-[#8a8578]">{Math.min(step, 3)} / 3</span>
+                <span className="text-xs text-[#8a8578]">{Math.min(step + 1, 3)} / 3</span>
               </div>
 
               <div className="mt-6 space-y-4">
@@ -549,7 +549,7 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                       <div key={item.id} className="rounded-2xl border border-[#e6ddcb] bg-white/80 px-5 py-4">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="font-serif text-base text-[#1A2E1A]">{item.title}</p>
+                            <p className="font-serif text-base text-[#1A2E1A]">{lang === 'en' ? (item.title.split(' · ')[1] || item.title) : item.title.split(' · ')[0]}</p>
                             <p className="mt-0.5 text-xs text-[#8a8578]">{item.date}</p>
                           </div>
                           <button onClick={() => removeFormula(item.id)} aria-label={L('删除', 'Delete')}
@@ -557,8 +557,8 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                             <Trash2 size={17} />
                           </button>
                         </div>
-                        <p className="mt-2 text-sm text-[#4a463c] leading-relaxed">{item.blendFormula}</p>
-                        {item.concept && <p className="mt-1 text-sm text-[#6b6555] leading-relaxed">{item.concept}</p>}
+                        <p className="mt-2 text-sm text-[#4a463c] leading-relaxed">{products.length ? products.map((p) => `${lang === 'en' ? (p.en || p.cn) : p.cn}`).join(' + ') : item.blendFormula}</p>
+                        {item.concept && (() => { const parts = item.concept.split('||'); const txt = lang === 'en' ? (parts[1] || (/[\u4e00-\u9fff]/.test(parts[0]) ? '' : parts[0])) : parts[0]; return txt ? <p className="mt-1 text-sm text-[#6b6555] leading-relaxed">{txt}</p> : null; })()}
                         {products.length > 0 && (
                           <button onClick={() => addSet(products.map((product) => ({ product })))}
                             className="mt-3 rounded-full bg-[#1A2E1A] text-[#F9F7F2] px-5 min-h-[44px] text-sm font-serif flex items-center gap-2">
