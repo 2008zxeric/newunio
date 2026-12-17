@@ -478,7 +478,7 @@ export default function App() {
                 <li><button onClick={() => setActiveTab('story')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Our Story & Brand Book':'品牌故事与品牌画册'}</button></li>
                 <li><button onClick={() => setActiveTab('atlas')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Origin Atlas (105 Landmarks)':'寻香地图 (全球元境地标)'}</button></li>
                 <li><button onClick={() => setActiveTab('ai-consult')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Personal Scent Consultation':'一人一方智能调配与节气指南'}</button></li>
-                <li><button onClick={() => setActiveTab('pavilion')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Monthly Picks · Curated':'严选好物 · 现货直付 Curated'}</button></li>
+                <li><button onClick={() => setActiveTab('pavilion')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Monthly Picks · Curated':'严选好物 · 首发登记 Curated'}</button></li>
                 <li><button onClick={() => setActiveTab('profile')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'My Orders & Profile':'我的订单与档案 My Orders'}</button></li>
                 <li><button onClick={() => setActiveTab('policies')} className="hover:text-[#8C7E6A] transition-colors text-left">{lang==='en'?'Shipping / Returns / Privacy':'发货 / 退换 / 隐私政策 Policies'}</button></li>
               </ul>

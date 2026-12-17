@@ -180,7 +180,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#D75437] text-white font-sans text-xs tracking-widest font-semibold hover:bg-[#c4452a] transition-all flex items-center justify-center gap-2 shadow-xl hover:scale-105"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>{t(lang, '严选好物 · 现货直付', 'Curated Picks · Shop Now')}</span>
+              <span>{t(lang, '严选好物 · 首发登记', 'Curated Picks · Waitlist First')}</span>
             </button>
           </motion.div>
 

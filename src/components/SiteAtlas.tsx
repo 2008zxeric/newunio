@@ -170,6 +170,10 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
     '欧洲': 'Europe', '亚洲': 'Asia', '非洲': 'Africa', '美洲': 'Americas', '大洋洲': 'Oceania', '南极洲': 'Antarctica',
     '华东': 'East China', '西南': 'Southwest', '华南': 'South China', '华中': 'Central China', '西北': 'Northwest', '华北': 'North China', '东北': 'Northeast',
     '中国': 'China', '神州': 'China', '北美洲': 'North America', '南美洲': 'South America', '南极': 'Antarctica',
+    '东亚': 'East Asia', '东南亚': 'Southeast Asia', '中东': 'Middle East', '中亚': 'Central Asia', '南亚': 'South Asia',
+    '中欧': 'Central Europe', '北欧': 'Northern Europe', '南欧': 'Southern Europe',
+    '中美': 'Central America', '北美': 'North America', '南美': 'South America',
+    '东非': 'East Africa', '北非': 'North Africa', '南非': 'Southern Africa',
   };
   const regionLabel = (r?: string) => (r ? t(lang, r, REGION_EN[r] || r) : '');
   const countryName = (c: Country) => lang === 'en' ? (c.name_en || c.name_cn) : lang === 'zh' ? c.name_cn : `${c.name_cn}${c.name_en ? ` / ${c.name_en}` : ''}`;

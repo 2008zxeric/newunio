@@ -441,7 +441,7 @@ export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featu
         imageAlt={isEn ? product.en : product.cn}
         eyebrow={seriesLabel || ''}
         title={isEn ? product.en : product.cn}
-        subtitle={[isEn ? product.cn : product.en, product.latinName].filter(Boolean).join(' · ')}
+        subtitle={[isEn ? null : product.en, product.latinName].filter(Boolean).join(' · ')}
         priceText={formatPrice(priceStr, currency)}
         badge={featured ? t(lang, '本月主推', 'Monthly Pick') : undefined}
         actions={actions}
@@ -461,8 +461,8 @@ export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featu
             { title: t(lang, '产品档案', 'Product Dossier'), body: dossier },
             {
               title: t(lang, '包装与运输', 'Packaging & Shipping'),
-              body: t(lang, '中国发货，处理 2–3 个工作日，国际配送 7–12 个工作日，单号可查。满 $49 包邮，未满运费 $12；付款后缺货全额退款。',
-                'Ships from China: 2–3 business days processing, 7–12 business days delivery, fully tracked. Free shipping on orders $49+, otherwise $12. Full refund if out of stock after payment.'),
+              body: t(lang, '中国发货，处理 2–3 个工作日，国际配送 7–12 个工作日，单号可查。满 $49 包邮，未满运费 $12；付款后缺货全额退款；如产生进口关税由买家承担；破损拍照联系我们补发或退款。',
+                'Ships from China: 2–3 business days processing, 7–12 business days delivery, fully tracked. Free shipping on orders $49+, otherwise $12. Full refund if out of stock after payment. Import duties/taxes, if any, are the buyer’s responsibility. Broken on arrival? Send a photo and we replace or refund.'),
             },
           ]}
         />

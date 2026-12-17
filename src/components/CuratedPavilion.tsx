@@ -48,8 +48,8 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           <p className="text-[11px] tracking-[0.4em] text-[#D4AF37] font-mono uppercase">UNIO Monthly Picks · {t(lang, '冬至特辑', 'Winter Solstice Edition')}</p>
           <h2 className="font-serif text-3xl sm:text-5xl font-bold leading-tight">{t(lang, 'UNIO 严选好物', 'UNIO Monthly Picks')}</h2>
           <p className="text-sm sm:text-base text-[#e8e2d5]/90 max-w-2xl leading-relaxed">
-            {t(lang, '冬至夜最长，香气最暖。每月 15 号左右，从元·合·生·香四大系列挑出 10 款当月最好的作品，新入藏好物先在这里首发——同一品牌、同一品控，现货直付、国际配送。',
-              'The longest night of winter calls for the warmest scent. Around the 15th each month we pick ten finest works from the four UNIO series — new arrivals debut here first, same brand, same quality control, shipped worldwide.')}
+            {t(lang, '冬至夜最长，香气最暖。每月 15 号左右，从元·合·生·香四大系列挑出 10 款当月最好的作品，新入藏好物先在这里首发登记——同一品牌、同一品控，馆藏款现货直付、国际配送。',
+              'The longest night of winter calls for the warmest scent. Around the 15th each month we pick ten finest works from the four UNIO series — new arrivals open for waitlist registration here first — same brand, same quality control, shipped worldwide.')}
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-white/12 border border-white/25 backdrop-blur"><Timer className="w-3.5 h-3.5 text-[#D4AF37]" />{t(lang, `距下次更新约 ${daysToUpdate} 天`, `Next update in about ${daysToUpdate} days`)}</span>
@@ -94,8 +94,8 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
       {/* 本月主推 10 款（来自四大系列） */}
       <div className="space-y-4">
         <div className="flex items-end justify-between">
-          <h3 className="font-serif text-xl font-bold text-[#2D2D2A]">{parseInt(picksConfig.month.slice(5), 10) || now.getMonth() + 1} 月主推 · Monthly Picks</h3>
-          <span className="text-xs text-[#8C7E6A]">每月 15 号更新 · Updated monthly</span>
+          <h3 className="font-serif text-xl font-bold text-[#2D2D2A]">{t(lang, `${parseInt(picksConfig.month.slice(5), 10) || now.getMonth() + 1} 月主推`, `${['January','February','March','April','May','June','July','August','September','October','November','December'][(parseInt(picksConfig.month.slice(5), 10) || now.getMonth() + 1) - 1]} Picks`)}</h3>
+          <span className="text-xs text-[#8C7E6A]">{t(lang, '每月 15 号更新', 'Updated around the 15th each month')}</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {picks.map((pick, i) => pick.kind === 'catalog' ? (() => { const x = pick.product; return (
@@ -159,7 +159,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
                 <img src="/home-hero-bg.webp" alt="" className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-700" />
                 <span className="relative"><UnioLogo size={44} /></span>
                 <p className="relative font-serif text-[#f6f2eb] text-lg font-bold mt-2">{lang === 'en' ? p.en : p.cn}</p>
-                <p className="relative text-[11px] text-[#d5cbb9] italic mt-1">{lang === 'en' ? p.cn : p.en}</p>
+                {lang !== 'en' && <p className="relative text-[11px] text-[#d5cbb9] italic mt-1">{p.en}</p>}
                 <span className="relative mt-3 text-[11px] px-3 py-1 rounded-full bg-white/15 text-[#f6f2eb] border border-white/25">{t(lang, '查看内页 →', 'View details →')}</span>
               </button>
               <p className="text-xs text-[#2D2D2A]/75 leading-relaxed">{lang === 'en' ? p.descEn : p.descCn}</p>
@@ -236,7 +236,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           ].map((x) => (
             <div key={x.en} className="rounded-2xl bg-white/5 border border-[#C5B49A]/20 p-4">
               <p className="font-serif font-bold">{lang === 'en' ? x.en : x.cn}</p>
-              <p className="text-[11px] text-[#b4aca2] italic">{lang === 'en' ? x.cn : x.en}</p>
+              {lang !== 'en' && <p className="text-[11px] text-[#b4aca2] italic">{x.en}</p>}
               <p className="text-xs text-[#d5cbb9] mt-2">{x.d}</p>
             </div>
           ))}
@@ -290,7 +290,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           imageAlt={detail.en}
           eyebrow={`UNIO Curated · ${detail.code}`}
           title={lang==='en'?detail.en:detail.cn}
-          subtitle={lang==='en'?detail.cn:detail.en}
+          subtitle={lang==='en'?originEn(detail.origin):detail.en}
           priceText={`$${detail.priceUsd.toFixed(2)}`}
           badge={`NO.${CURATED_PRODUCTS.findIndex((x)=>x.code===detail.code)+1} · ${t(lang,'本月严选','Monthly Pick')}`}
           onClose={() => setDetail(null)}
@@ -310,7 +310,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
         >
           <Tagline text={lang==='en'?detail.descEn:detail.descCn} />
           <InfoTrio items={[
-            { label: t(lang,'产地','Origin'), value: detail.origin },
+            { label: t(lang,'产地','Origin'), value: lang==='en'?originEn(detail.origin):detail.origin },
             { label: t(lang,'状态','Status'), value: detail.status==='live'?t(lang,'现货','In Stock'):t(lang,'品控中','In QC') },
             { label: t(lang,'价格','Price'), value: `$${detail.priceUsd.toFixed(2)}` },
           ]} />
@@ -322,7 +322,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           <Accordion items={[
             { title: t(lang,'构成 / 包含','What is included'), body: [...((lang==='en'?detail.contentsEn:detail.contentsCn)||[]).map((c:string)=>`· ${c}`), lang==='en'?detail.specsEn:detail.specsCn].filter(Boolean).join('\n') },
             { title: t(lang,'禁忌与注意','Cautions'), body: lang==='en'?(detail.cautionsEn||''):(detail.cautionsCn||'') },
-            { title: t(lang,'包装与运输','Packaging & Shipping'), body: `${lang==='en'?(detail.packagingEn||''):(detail.packagingCn||'')}\n${t(lang,'满 $49 包邮，未满运费 $12。中国发货，好物处理 5–7 个工作日，国际配送 7–12 个工作日，单号可查；付款后缺货全额退款。','Free shipping on orders $49+, otherwise $12. Ships from China: 5–7 business days processing, 7–12 business days delivery, tracked. Full refund if out of stock.')}` },
+            { title: t(lang,'包装与运输','Packaging & Shipping'), body: `${lang==='en'?(detail.packagingEn||''):(detail.packagingCn||'')}\n${t(lang,'满 $49 包邮，未满运费 $12。中国发货，好物处理 5–7 个工作日，国际配送 7–12 个工作日，单号可查；付款后缺货全额退款；如产生进口关税由买家承担；破损拍照联系我们补发或退款。','Free shipping on orders $49+, otherwise $12. Ships from China: 5–7 business days processing, 7–12 business days delivery, tracked. Full refund if out of stock. Import duties/taxes, if any, are the buyer’s responsibility. Broken on arrival? Send a photo and we replace or refund.')}` },
           ]} />
         </DetailShell>
       )}

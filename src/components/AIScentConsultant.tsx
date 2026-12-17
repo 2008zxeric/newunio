@@ -40,6 +40,8 @@ import { useLang } from '../lib/useLang';
 
 /** 英文模式文案层：中文为逻辑值/数据值不变，en 时按字典显示（温暖专业、无医疗宣称） */
 const AI_EN: Record<string,string> = {
+  "【协同植物成分】": "Botanical ingredients",
+  "【处方协同植物成分 & 配比】": "Botanical ingredients & ratio",
   "🌿 智能问诊与高定调配": "🌿 Consultation & Custom Blending",
   "🌸 二十四节气 · 顺时御香指南": "🌸 24 Solar Terms · Seasonal Scent Guide",
   "UNIO AROMA 感官祭司 AI 深度问诊 · 一人一方": "UNIO AROMA · Personal Scent Consultation",

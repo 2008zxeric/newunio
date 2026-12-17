@@ -12,6 +12,13 @@ import { useCurrency, formatPrice, formatAmount, usdInt, parseCnyPrice } from '.
 import { useLang, t } from '../lib/useLang';
 import { track } from '../lib/track';
 
+// 线下店地址英文显示（默认三店；后台改过的地址原样显示，不臆造翻译）
+const OFFLINE_EN: Record<string, { city: string; address: string }> = {
+  '成都': { city: 'Chengdu', address: '2F, Yinshi Plaza, 99 Hongxing Rd. Sec. 3, Jinjiang District (Southwest Scent Studio)' },
+  '宁波': { city: 'Ningbo', address: '520 Heyuan Rd., Eastern New Town, Yinzhou District (Sea-Breeze Aromatherapy Station)' },
+  '泰国·芭提雅': { city: 'Pattaya, Thailand', address: '88 Central Pattaya Rd. (Southeast Asia Tropical Base)' },
+};
+
 interface CartDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -364,7 +371,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                         className="w-full flex items-center justify-between text-left text-[11px] text-slate-500 hover:text-[#2D2D2A] hover:bg-[#EFEDE7] rounded-lg px-2 py-1.5 transition-colors group"
                       >
                         <span className="truncate">
-                          <span className="font-medium text-[#2D2D2A]">{loc.city}</span> · {loc.address}
+                          <span className="font-medium text-[#2D2D2A]">{lang === 'en' ? (OFFLINE_EN[loc.city]?.city || loc.city) : loc.city}</span> · {lang === 'en' ? (OFFLINE_EN[loc.city]?.address || loc.address) : loc.address}
                         </span>
                         {copiedCity === loc.city ? (
                           <ClipboardCheck size={13} className="text-emerald-500 flex-shrink-0" />
@@ -420,6 +427,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     <p className="font-semibold mb-1">{t(lang, '从中国发货，请预留配送时间', 'Shipping from China — please allow delivery time')}</p>
                     {(lang === 'zh' ? SHIPPING_POLICY.linesCn : SHIPPING_POLICY.linesEn).map((l) => <p key={l}>· {l}</p>)}
                     {lang === 'bi' && SHIPPING_POLICY.linesCn.map((l) => <p key={l}>· {l}</p>)}
+                    <p>· {t(lang, '付款后缺货全额退款；破损拍照联系我们补发或退款。', 'Full refund if out of stock after payment. Broken on arrival? Send a photo and we replace or refund.')}</p>
                     <p className="mt-1 text-sky-700">{t(lang, '付款后 2–3 个工作日发出，美国约 7–12 个工作日送达，单号可在「我的订单」跟踪。', 'Ships in 2–3 business days; US delivery in about 7–12 business days. Track anytime under My Orders.')}</p>
                   </div>
                   <PayPalCheckoutButton
@@ -491,7 +499,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                         className="w-full text-left text-[11px] text-[#b4aca2] hover:text-white hover:bg-white/5 rounded-lg px-2 py-1.5 transition-colors flex items-center justify-between group"
                       >
                         <span className="truncate">
-                          <span className="text-[#f6f2eb] font-medium">{loc.city}</span> · {loc.address}
+                          <span className="text-[#f6f2eb] font-medium">{lang === 'en' ? (OFFLINE_EN[loc.city]?.city || loc.city) : loc.city}</span> · {lang === 'en' ? (OFFLINE_EN[loc.city]?.address || loc.address) : loc.address}
                         </span>
                         {copiedCity === loc.city ? (
                           <ClipboardCheck size={12} className="text-emerald-400 flex-shrink-0" />
