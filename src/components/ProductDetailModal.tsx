@@ -5,7 +5,7 @@ import {
   Droplet, Feather, TestTube, Compass, Clock, HeartHandshake, Award, FileText,
   Star, MessageSquareQuote, ThumbsUp, UserCheck, Send, CheckCircle2, Heart,
   Zap, Plus, Minus, ShoppingBag, ArrowRight, RotateCcw, Calculator, Sliders, ShieldAlert, FlaskConical, Scale,
-  AlertTriangle, Sun, Baby, HeartPulse, Brain, Moon, Wind, Activity, Download, Image, Package
+  AlertTriangle, Sun, Baby, HeartPulse, Brain, Moon, Wind, Activity, Download, Image, Package, Share2
 } from 'lucide-react';
 import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../context/CartContext';
@@ -20,6 +20,7 @@ import { getProductTypeSafetyNotice } from '../utils/productSafetyUtils';
 import { CompoundIngredientsSynergy } from './CompoundIngredientsSynergy';
 import { useLang, t } from '../lib/useLang';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
+import { PRODUCT_EN_FULL } from '../data/productEnFull';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
 
 interface ProductDetailModalProps {
@@ -42,6 +43,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [activeProduct, setActiveProduct] = useState<ProductItem | null>(initialProduct);
   const [productHistory, setProductHistory] = useState<ProductItem[]>([]);
   const [copied, setCopied] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const lang = useLang();
   const currency = useCurrency();
@@ -675,6 +677,21 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
     setTimeout(() => setCopied(false), 2000);
   };
 
+  // 分享直达链接（IG/朋友圈导流单品）：优先系统分享，不支持则复制链接
+  const handleShare = async () => {
+    const url = `${window.location.origin}${window.location.pathname}#/collection?product=${product.code}`;
+    const title = lang === 'en' ? `${product.en} · UNIO AROMA` : `${product.cn} · UNIO 元香`;
+    try {
+      if (navigator.share) { await navigator.share({ title, url }); return; }
+      throw new Error('no-share');
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+      try { await navigator.clipboard.writeText(url); } catch { /* noop */ }
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 2000);
+    }
+  };
+
   return (
     <div 
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#1A241E]/70 backdrop-blur-md animate-fade-in font-sans"
@@ -716,6 +733,15 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-2">
+            <button
+              onClick={handleShare}
+              className="px-3 py-1.5 rounded-full border border-[#8C7E6A]/30 bg-[#DED9D2] hover:bg-[#1C2E20] text-[#2D2D2A] hover:text-[#E8DAC8] transition-all duration-200 flex items-center gap-1.5 text-xs font-semibold min-h-[36px]"
+              title={L('分享这款作品的直达链接', 'Share a direct link to this work')}
+            >
+              {shareCopied ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span>{shareCopied ? L('链接已复制', 'Link copied') : L('分享', 'Share')}</span>
+            </button>
+
             {/* Wishlist Header Toggle Button */}
             <button
               onClick={() => toggleWishlist(product.code)}
@@ -897,7 +923,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="mt-3 rounded-2xl bg-[#F5EFEA] border border-[#B08968]/25 p-3.5 text-xs leading-relaxed text-[#3A2B1D] space-y-1.5">
                         <p className="font-serif font-bold">English Summary</p>
                         <p>{product.en} · Origin: {product.origin}{product.latinName ? ` · ${product.latinName}` : ''}</p>
-                        <p>Price: {product.prices[0]} (≈ $${Math.max(1, Math.round(parseFloat(String(product.prices[0]).replace(/[^0-9.]/g, '')) / 7.2))} USD) · {getStock(product.code) > 0 ? 'In stock, ready to ship' : 'Waitlist open'} · Free shipping over $49</p>
+                        <p>Price: {formatPrice(product.prices[0] || '', 'USD')} USD · {getStock(product.code) > 0 ? 'In stock, ready to ship' : 'Waitlist open'} · Free shipping over $49</p>
                         <p>COA/MSDS batch-verified. Ships from China in 7–12 business days, PayPal secure checkout.</p>
                         {PRODUCT_EN_NOTES[product.code] && <p>{PRODUCT_EN_NOTES[product.code]}</p>}
                         <p className="text-[#8C7E6A]">Questions about this work? Email 2026unio@gmail.com — we reply in English.</p>
@@ -1170,11 +1196,25 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                 <div className="p-5 rounded-3xl bg-[#1C2E20] text-[#E8DAC8] border border-[#8C7E6A]/35 space-y-3 shadow-md">
                   <div className="flex items-center gap-2 border-b border-[#8C7E6A]/30 pb-2">
                     <BookOpen className="w-5 h-5 text-[#C5B49A]" />
-                    <h3 className="font-serif text-base font-bold text-white">{L('ALICE 创始人 · 芳疗手记与理化实证','Notes from Alice, Founder')}</h3>
+                    <h3 className="font-serif text-base font-bold text-white">{L('ALICE 创始人 · 芳疗手记与理化实证',"Alice's Diary")}</h3>
                   </div>
+                  {lang === 'en' && PRODUCT_EN_FULL[product.code] ? (
+                    <div className="space-y-3 text-sm leading-relaxed">
+                      <p className="font-serif italic">{PRODUCT_EN_FULL[product.code].alice}</p>
+                      <h4 className="font-serif font-bold text-white pt-1">Eric's Sourcing Notes</h4>
+                      <p>{PRODUCT_EN_FULL[product.code].eric}</p>
+                      <h4 className="font-serif font-bold text-white pt-1">About This Work</h4>
+                      <p>{PRODUCT_EN_FULL[product.code].detail}</p>
+                      <h4 className="font-serif font-bold text-white pt-1">How to Use</h4>
+                      <p>{PRODUCT_EN_FULL[product.code].usage}</p>
+                      <h4 className="font-serif font-bold text-white pt-1">Cautions</h4>
+                      <p>{PRODUCT_EN_FULL[product.code].cautions}</p>
+                    </div>
+                  ) : (
                   <p className="text-xs leading-relaxed font-serif italic">
-                    {lang === 'en' ? (PRODUCT_EN_NOTES[product.code] || 'Handcrafted in small batches and batch-verified by COA/MSDS. Full English notes are being added work by work.') : `“${product.aromatherapistNotes || product.description}”`}
+                    {lang === 'en' ? (PRODUCT_EN_NOTES[product.code] || 'Handcrafted in small batches and batch-verified by COA/MSDS.') : `“${product.aromatherapistNotes || product.description}”`}
                   </p>
+                  )}
                 </div>
               )}
                 </div>
