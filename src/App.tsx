@@ -252,6 +252,20 @@ export default function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+
+  useEffect(() => { // 错落浮现：进入视口才触发（此前挂载即播，滚动到时已播完）
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.documentElement.classList.add('js-reveal');
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); } });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    const scan = () => document.querySelectorAll('.reveal-stagger:not(.is-visible)').forEach((el) => io.observe(el));
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => { io.disconnect(); mo.disconnect(); };
+  }, []);
+
   useEffect(() => { // 卡片追光事件委托（桌面 hover，CSS 隔离触屏）
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     let raf = 0;

@@ -126,6 +126,34 @@ function applySafety(f: Formula, household: Household): Formula {
   return { ...f, ingredients };
 }
 
+
+/** 理由句按实际成分动态生成：替换成分后文案同步，杜绝文案与成分不符 */
+const ROLE: Record<string, { cn: string; en: string }> = {
+  'Y-T-086': { cn: '雪松沉稳打底', en: 'cedarwood lays a steady base' },
+  'Y-B-016': { cn: '安息香带一点暖甜', en: 'benzoin adds a warm sweetness' },
+  'Y-M-054': { cn: '薰衣草把灯光调暗', en: 'lavender dims the lights' },
+  'Y-M-047': { cn: '薰衣草柔和收尾', en: 'lavender softens the finish' },
+  'Y-B-008': { cn: '乳香带来深远感', en: 'frankincense brings depth' },
+  'Y-S-063': { cn: '苦橙叶添一抹青绿', en: 'petitgrain adds a green lift' },
+  'Y-S-067': { cn: '佛手柑把光带进来', en: 'bergamot brings the light in' },
+  'Y-M-035': { cn: '迷迭香让思路清醒', en: 'rosemary keeps the mind clear' },
+  'Y-S-064': { cn: '甜橙明亮亲切', en: 'sweet orange is bright and friendly' },
+  'Y-M-025': { cn: '丝柏挺拔干净', en: 'cypress is upright and clean' },
+  'Y-M-026': { cn: '雪松是木质的温度', en: 'cedarwood gives woody warmth' },
+  'Y-S-068': { cn: '葡萄柚让气息轻一点', en: 'grapefruit keeps it light' },
+  'Y-J-011': { cn: '天竺葵带一点花意', en: 'geranium adds a floral touch' },
+  'Y-J-009': { cn: '橙花精致体贴', en: 'neroli is refined and considerate' },
+};
+function buildWhy(ingredients: Ingredient[]): { whyCn: string; whyEn: string } {
+  const parts = ingredients.map((i) => ROLE[i.code]).filter(Boolean);
+  if (parts.length !== ingredients.length) return { whyCn: '三味彼此照应，为你此刻的状态而调。', whyEn: 'Three oils in conversation, blended for how you are right now.' };
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  return {
+    whyCn: parts.map((x) => x.cn).join('，') + '——为你此刻的状态而调。',
+    whyEn: cap(parts.map((x) => x.en).join(', ')) + ' — blended for how you are right now.',
+  };
+}
+
 const USAGE: Record<SceneKey, { cn: string[]; en: string[] }> = {
   sleep: { cn: ['香薰机：睡前 30 分钟开启，1 小时后关', '枕边：滴 1 滴在纸巾上放床头', '泡澡：3 滴先混入浴盐再入水'], en: ['Diffuser: start 30 minutes before bed, off after an hour', 'Bedside: 1 drop on a tissue by the pillow', 'Bath: mix 3 drops into bath salt first'] },
   focus: { cn: ['书桌扩香石：滴 2–3 滴，专注时段使用', '掌心吸嗅：1 滴搓热双手，深呼吸三次', '工作间隙：通风处扩香 30 分钟'], en: ['Desk stone: 2–3 drops during focus time', 'Warm palms: 1 drop, rub hands, breathe slowly three times', 'Breaks: diffuse 30 minutes in a ventilated room'] },
@@ -266,6 +294,7 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
         }
       }
     } catch { /* 接口失败走真实产品兜底 */ }
+    result = { ...result, ...buildWhy(result.ingredients) };
     setFormula(result);
     setLoading(false);
     setStage('result');
@@ -394,7 +423,14 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
         <AnimatePresence mode="wait">
           {stage === 'entry' && (
             <motion.div key="entry" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <div className="pt-10 sm:pt-16 text-center">
+
+              <div className="mt-6 flex items-center gap-3" aria-label={L('基础 1 / 3', 'Step 1 of 3')}>
+                <div className="flex-1 flex gap-1.5">
+                  {[1,2,3].map((n) => <div key={n} className={`h-1 flex-1 rounded-full ${n === 1 ? 'bg-[#1A2E1A]' : 'bg-[#ddd5c3]'}`} />)}
+                </div>
+                <span className="text-xs text-[#8a8578]">{L('基础 1 / 3', 'Step 1 of 3')}</span>
+              </div>
+              <div className="pt-8 sm:pt-12 text-center">
                 <div className="flex justify-center mb-6"><UnioLogo className="w-12 h-12 opacity-90" /></div>
                 <h1 className="font-serif text-3xl sm:text-4xl leading-snug text-[#1A2E1A]">
                   {L(g.cn, g.en)}{lang === 'en' ? ',' : '，'}<br />
@@ -584,6 +620,30 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                   </ul>
                 </div>
 
+
+                {(() => {
+                  const notes: string[] = [];
+                  const a = profile?.allergies || [];
+                  if (a.includes('pollen')) notes.push(L('已为你避开花香类精油（花粉敏感）', 'Floral oils avoided for your pollen sensitivity'));
+                  if (a.includes('fragrance')) notes.push(L('已为你避开浓郁花香，选更温和的油（香精敏感）', 'Strong florals avoided; gentler oils chosen for fragrance sensitivity'));
+                  if (a.includes('respiratory')) notes.push(L('已避开强桉叶素类，扩香请短时通风（呼吸敏感）', 'Strong cineole oils avoided; diffuse briefly with ventilation'));
+                  if (a.includes('nut')) notes.push(L('坚果敏感：皮肤使用请选非坚果类基础油（如荷荷巴油）', 'Nut sensitivity: choose a non-nut carrier such as jojoba for skin'));
+                  if (a.includes('skin') || profile?.age === '60+') notes.push(L('皮肤使用建议低浓度稀释（约 0.5–1%），先小范围试用', 'Low dilution for skin (about 0.5–1%); patch-test first'));
+                  if (profile?.special === 'pregnant' || profile?.special === 'nursing') notes.push(L('已按孕期/哺乳期保守清单选油，扩香短时通风', 'Conservative list used for pregnancy/nursing; short, ventilated diffusion'));
+                  if (profile?.medication === 'yes') notes.push(L('正在用药：与用药间隔使用，如有疑问咨询医生', 'Medication noted: space scent use apart from doses; ask your doctor if unsure'));
+                  if (household === 'cat') notes.push(L('家里有猫：已避开猫不合适的油，扩香时通风并缩短时间', 'Cat at home: unsuitable oils avoided; ventilate and shorten diffusion'));
+                  if (household === 'child') notes.push(L('家里有小朋友：已避开高桉叶素/薄荷类', 'Little ones at home: strong cineole/menthol oils avoided'));
+                  if (household === 'dog') notes.push(L('家里有狗：已避开茶树类，扩香保持通风', 'Dog at home: tea-tree type oils avoided; keep ventilated'));
+                  if (!notes.length) return null;
+                  return (
+                    <div className="mt-4 rounded-2xl bg-[#eef2e6] px-4 py-4">
+                      <p className="flex items-center gap-2 font-serif text-[#1A2E1A]"><Check size={16} className="text-[#5a7a3a]" /> {L('已为你考虑', 'Chosen with you in mind')}</p>
+                      <ul className="mt-2 space-y-1.5 text-sm text-[#4a463c] leading-relaxed">
+                        {notes.map((n) => <li key={n}>· {n}</li>)}
+                      </ul>
+                    </div>
+                  );
+                })()}
                 <div className="mt-4 rounded-2xl border border-[#e6ddcb] px-4 py-4">
                   <p className="flex items-center gap-2 font-serif text-[#1A2E1A]">
                     <AlertTriangle size={16} className="text-[#b08d2f]" /> {L('请留意', 'Please note')}
@@ -593,10 +653,6 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                       '孕期与 6 岁以下儿童请先咨询医生；猫咪在场时开窗通风、缩短扩香时间；皮肤使用请先稀释并做皮试。',
                       'If pregnant or for children under 6, please check with a doctor first. With cats in the room, ventilate and shorten diffusion time. For skin, dilute first and patch-test.'
                     )}
-                    {profile?.allergies.includes('nut') && L(' 你对坚果敏感：皮肤使用请选择非坚果类基础油（如荷荷巴油）。', ' Nut sensitivity noted: choose a non-nut carrier (such as jojoba) for skin use.')}
-                    {(profile?.age === '60+' || profile?.allergies.includes('skin')) && L(' 皮肤使用建议低浓度稀释（约 0.5–1%），先小范围试用。', ' For skin, use a low dilution (about 0.5–1%) and test a small area first.')}
-                    {profile?.medication === 'yes' && L(' 你正在用药：建议与用药间隔使用，如有疑问请咨询医生。', ' Since you take medication, space scent use apart from doses and check with your doctor if unsure.')}
-                    {(profile?.special === 'pregnant' || profile?.special === 'nursing') && L(' 已按孕期/哺乳期保守清单选油，扩香保持短时通风。', ' Oils were chosen from our conservative list for pregnancy/nursing — keep diffusion short and ventilated.')}
                   </p>
                 </div>
               </div>
