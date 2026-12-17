@@ -147,6 +147,11 @@ children: React.ReactNode;
 }
 
 export function DetailShell({ image, imageAlt, eyebrow, title, subtitle, priceText, badge, curated, onClose, buyBar, children}: DetailShellProps) {
+const [tilt, setTilt] = useState({ x: 0.5, y: 0.5, on: false });
+const onTilt = (e: React.PointerEvent<HTMLDivElement>) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  setTilt({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, on: true });
+};
 return (
 <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-6" onClick={onClose}>
 <style>{V2_STYLE}</style>
@@ -163,14 +168,32 @@ className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-black/35 backdr
 </button>
 <div className="lg:flex">
 {/* 沉浸首屏 */}
-<div className="relative aspect-[3/4] max-h-[78dvh] w-full overflow-hidden lg:aspect-auto lg:w-[45%] lg:shrink-0 lg:min-h-[94dvh] lg:sticky lg:top-0">
+<div
+className="relative aspect-[3/4] max-h-[78dvh] w-full overflow-hidden lg:aspect-auto lg:w-[45%] lg:shrink-0 lg:min-h-[94dvh] lg:sticky lg:top-0 touch-pan-y"
+style={{ perspective: '900px' }}
+onPointerMove={onTilt}
+onPointerLeave={() => setTilt({ x: 0.5, y: 0.5, on: false })}
+>
 <img
 src={image}
 alt={imageAlt}
-className="unio-v2-ken absolute inset-0 w-full h-full object-cover"
+className="absolute inset-0 w-full h-full object-cover will-change-transform"
+style={{
+  transform: tilt.on
+    ? `scale(1.12) rotateY(${(tilt.x - 0.5) * 7}deg) rotateX(${(0.5 - tilt.y) * 7}deg) translate(${(0.5 - tilt.x) * 14}px, ${(0.5 - tilt.y) * 14}px)`
+    : 'scale(1.08)',
+  transition: tilt.on ? 'transform 120ms ease-out' : 'transform 700ms cubic-bezier(.22,1,.36,1)',
+}}
 onError={(e) => { const el = e.currentTarget; if (!el.src.includes('product-placeholder')) el.src = '/product-placeholder.svg';}}
 />
 <div className="absolute inset-0 bg-gradient-to-t from-[#101a10]/95 via-[#1A2E1A]/25 to-transparent" />
+<div
+className="absolute inset-0 pointer-events-none transition-opacity duration-500"
+style={{
+  opacity: tilt.on ? 1 : 0,
+  background: `radial-gradient(circle at ${tilt.x * 100}% ${tilt.y * 100}%, rgba(233,207,143,0.28), transparent 55%)`,
+}}
+/>
 {badge && (
 <span className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-[#1A2E1A]/90 border border-[#D4AF37] text-[#D4AF37] text-[11px] font-mono tracking-widest">
 {badge}
