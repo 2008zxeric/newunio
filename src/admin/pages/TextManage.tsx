@@ -355,6 +355,7 @@ export function AdminRecommends() {
         <div className="text-center py-20 text-[#6B856B]">加载中...</div>
       ) : (
         <div className="rounded-xl bg-white border border-[#E0ECE0] overflow-hidden">
+          <div className="overflow-x-auto admin-table-scroll">
           <table className="w-full text-sm">
             <thead><tr className="border-b border-[#E0ECE0]">
               <th className="text-left px-4 py-3 text-xs font-medium text-[#7A967A] uppercase tracking-wider">类型</th>
@@ -407,6 +408,7 @@ export function AdminRecommends() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

@@ -10,6 +10,7 @@ import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX, SHIPPING_POLICY, CURATED_P
 import { useStockVersion } from '../data/stockConfig';
 import { useCurrency, formatPrice, formatAmount, usdInt } from '../lib/useCurrency';
 import { useLang, t } from '../lib/useLang';
+import { track } from '../lib/track';
 
 interface CartDrawerProps {
   open: boolean;
@@ -91,6 +92,13 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
     return sum + unit * i.qty;
   }, 0);
   const inquiryTotal = sumOf(inquiryItems);
+  // 漏斗埋点：进入结算步骤记 checkout_start（金额为现货部分美元额，无 PII）
+  React.useEffect(() => {
+    if (open && step === 'checkout') {
+      track('checkout_start', { qty: directItems.reduce((a, i) => a + i.qty, 0), valueUsd: directUsd });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, step]);
   const removeLines = (items: CartItem[]) => {
     if (!(checkoutItems && checkoutItems.length > 0)) {
       items.forEach((i) => removeFromCart(i.code, i.price));
@@ -121,6 +129,10 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
         const orderedCodes = order.items.map((i) => i.code);
         onRemoveWishlist(orderedCodes.filter((c) => wishlistCodes.includes(c)));
       }
+      track('waitlist_submit', {
+        productCode: order.items.length === 1 ? order.items[0].code : undefined,
+        qty: order.items.reduce((a, i) => a + i.qty, 0),
+      });
       sendOrderEmail({
         type: 'waitlist',
         orderId: order.id,
@@ -150,6 +162,12 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
 
 
   const handlePayPalSuccess = (details: { orderId: string; payerEmail: string; amountUsd: number }) => {
+    // 漏斗埋点：PayPal capture 成功记 order_paid（只记金额/件数，不记邮箱）
+    track('order_paid', {
+      productCode: directItems.length === 1 ? directItems[0].code : undefined,
+      qty: directItems.reduce((a, i) => a + i.qty, 0),
+      valueUsd: details.amountUsd,
+    });
     const order = submitOrder(
       details.payerEmail || 'paypal-buyer',
       directItems,

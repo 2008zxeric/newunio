@@ -10,7 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { setRuntimeStockOverrides } from './commerce';
+import { setRuntimeStockOverrides, getStock } from './commerce';
 
 export type StockOverrides = Record<string, number>;
 
@@ -72,6 +72,33 @@ export async function saveStockOverrides(map: StockOverrides): Promise<void> {
   );
   if (error) throw error;
   apply(clean);
+}
+
+/**
+ * 已付款订单自动扣库存（batch 3, 2026-12-17）。
+ * 安全口径：PayPal 为纯前端 capture、无服务端验签，匿名触发扣减可被伪造
+ * 订单刷空库存，故扣减只在管理员核销（订单状态→已付款）时触发。
+ * 服务端 RPC apply_stock_decrement 以 order_id 为幂等键（stock_decrements
+ * 台账），重复点击/重复核销只扣一次；以当前手动覆盖值为基数扣减，
+ * 之后手动改库存不受影响；库存下限 0，永不为负。
+ * default_stock 传当前 getStock（无覆盖时即代码默认值），服务端据此物化。
+ */
+export async function applyStockDecrement(
+  orderId: string,
+  items: { code: string; qty: number }[]
+): Promise<{ applied: boolean; reason?: string }> {
+  await loadStockOverrides(true);
+  const payload = items
+    .filter((i) => i.code && i.qty > 0)
+    .map((i) => ({ code: i.code, qty: i.qty, default_stock: getStock(i.code) }));
+  if (payload.length === 0) return { applied: false, reason: 'no_items' };
+  const { data, error } = await supabase.rpc('apply_stock_decrement', {
+    p_order_id: orderId,
+    p_items: payload,
+  });
+  if (error) throw error;
+  await loadStockOverrides(true);
+  return (data as { applied: boolean; reason?: string }) || { applied: false };
 }
 
 /** 前台 hook：挂载时触发加载，覆盖到达后重渲染（getStock 读运行时表）。 */

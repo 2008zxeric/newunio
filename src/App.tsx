@@ -27,6 +27,7 @@ import { FOUNDING_YEAR, YEAR_RANGE_TEXT } from './utils/brandConstants';
 import { CURATED_PRODUCTS } from './data/commerce';
 import { ALL_PRODUCTS } from './data/catalogData';
 import { usdInt } from './lib/useCurrency';
+import { track } from './lib/track';
 
 // 前台 Tab ↔ Hash 路由映射（刷新/前进后退保持当前页的常规方案）
 const TAB_HASH: Record<string, string> = {
@@ -161,6 +162,10 @@ export default function App() {
     document.body.scrollTop = 0;
   }, [activeTab]);
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
+  // 漏斗埋点：产品详情打开（含深链直达）记 product_view，无 PII
+  useEffect(() => {
+    if (selectedProduct?.code) track('product_view', { productCode: selectedProduct.code });
+  }, [selectedProduct?.code]);
   // 打开详情时把 product 参数写进 hash（replaceState 不触发 hashchange），
   // 地址栏即为可分享直达链接；关闭时移除参数。后台路径不写。
   const openProduct = (p: ProductItem) => {

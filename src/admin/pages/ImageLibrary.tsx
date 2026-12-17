@@ -604,6 +604,7 @@ export default function ImageLibrary() {
       {/* ===== 列表视图 ===== */}
       {!loading && viewMode === 'list' && filteredFiles.length > 0 && (
         <div className="bg-white rounded-xl border border-[#E0ECE0] overflow-hidden">
+          <div className="overflow-x-auto admin-table-scroll">
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-[#E0ECE0] bg-[#FAFCFA]">
@@ -684,6 +685,7 @@ export default function ImageLibrary() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

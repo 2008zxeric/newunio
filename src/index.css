@@ -116,6 +116,27 @@
 .admin-app .text-lg       { font-size: 1.1875rem; }  /* 18px → 19px */
 .admin-app .text-xl       { font-size: 1.3125rem; }  /* 20px → 21px */
 
+/* ── 后台移动端打磨（batch 3, 2026-12-17）：只作用 .admin-app ──
+   触控目标 ≥44px、表格横向滚动不撑破页面、输入框防 iOS 自动缩放。 */
+.admin-app .admin-table-scroll,
+.admin-app .admin-table-wrap { -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+@media (max-width: 1023px) {
+  .admin-app table { min-width: 620px; }
+  .admin-app button,
+  .admin-app a[href],
+  .admin-app select,
+  .admin-app input[type='checkbox'],
+  .admin-app input[type='radio'] { min-height: 44px; }
+  .admin-app button { touch-action: manipulation; }
+  .admin-app input:not([type='checkbox']):not([type='radio']),
+  .admin-app textarea,
+  .admin-app select { font-size: 16px; min-height: 44px; }
+  .admin-app img { max-width: 100%; }
+  /* 卡片/网格在窄屏不横向溢出 */
+  .admin-app main { overflow-x: clip; }
+  .admin-app main > * { min-width: 0; }
+}
+
 /* 语言模式：纯中文隐藏英文块，纯英文隐藏中文块，中英同现都显示 */
 html[data-lang='zh'] .only-en { display: none !important; }
 html[data-lang='en'] .only-zh { display: none !important; }

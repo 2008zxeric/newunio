@@ -331,6 +331,7 @@ export default function SeriesManagement() {
       {/* 系列列表 */}
       {!loading && (
         <div className="bg-white rounded-2xl border border-[#E0ECE0] overflow-hidden">
+          <div className="overflow-x-auto admin-table-scroll">
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-[#E0ECE0] bg-[#FAFCFA]">
@@ -447,6 +448,7 @@ export default function SeriesManagement() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

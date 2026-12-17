@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { CartItem, Order, OrderStatus } from '../types';
 import { supabase } from '../lib/supabase';
+import { track } from '../lib/track';
 
 /**
  * 购物车与订单管理（CartContext）
@@ -83,6 +84,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addToCart = (item: CartItem) => {
+    track('add_to_cart', { productCode: item.code, qty: item.qty });
     setCart((prev) => {
       // 同一产品不同规格（价格）视为不同条目
       const existing = prev.find((i) => i.code === item.code && i.price === item.price);

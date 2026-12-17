@@ -428,7 +428,7 @@ export default function AdminLayout() {
         </header>
 
         {/* 内容区域 — 增加底部 padding 为浮动按钮留空间 + 淡入动画 */}
-        <main className="flex-1 p-5 lg:p-10 overflow-y-auto pb-20 lg:pb-10 animate-fade-in bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.05),transparent_55%),radial-gradient(#d2c4ad_0.5px,transparent_0.5px)] bg-[size:auto,24px_24px]">
+        <main className="flex-1 p-3.5 sm:p-5 lg:p-10 overflow-y-auto pb-20 lg:pb-10 animate-fade-in bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.05),transparent_55%),radial-gradient(#d2c4ad_0.5px,transparent_0.5px)] bg-[size:auto,24px_24px]">
           <Outlet />
         </main>
       </div>

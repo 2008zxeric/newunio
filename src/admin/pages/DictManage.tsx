@@ -919,6 +919,7 @@ export function AdminUsers() {
             <p>暂无用户，点击上方按钮添加</p>
           </div>
         ) : (
+          <div className="overflow-x-auto admin-table-scroll">
           <table className="w-full text-sm">
             <thead><tr className="border-b border-[#E0ECE0]">
               <th className="text-left px-4 py-3 text-xs font-medium text-[#7A967A] uppercase tracking-wider">用户</th>
@@ -1007,6 +1008,7 @@ export function AdminUsers() {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

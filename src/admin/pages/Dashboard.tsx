@@ -17,6 +17,7 @@ import { isPieceUnit, parseSizeToMl, INBOUND_SIZES_ML, INBOUND_SIZES_PIECE, SALE
 import { matchProduct } from '../../lib/searchUtils';
 import { CommerceKpi } from '../components/CommerceKpi';
 import { CommerceAnalytics } from '../components/CommerceAnalytics';
+import { FunnelAnalytics } from '../components/FunnelAnalytics';
 
 interface StatCard {
   title: string;
@@ -489,6 +490,8 @@ export default function AdminDashboard() {
       <CommerceKpi />
 
       <CommerceAnalytics />
+
+      <FunnelAnalytics />
 
       {/* 统计卡片 — 响应式3列 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

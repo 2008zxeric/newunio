@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Package, Truck, CheckCircle2, XCircle, ClipboardList, Search, Download, BellRing } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { Order, OrderStatus } from '../types';
+import { applyStockDecrement } from '../data/stockConfig';
 
 const STATUS_META: Record<OrderStatus, { label: string; color: string; dot: string }> = {
   pending: { label: '待处理', color: 'bg-amber-100 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
@@ -87,6 +88,25 @@ export function OrderManagement() {
     URL.revokeObjectURL(a.href);
   };
 
+  const [stockMsg, setStockMsg] = useState<string | null>(null);
+  // 核销（→已付款/待配货/已发货）时自动扣库存：服务端按订单号幂等，
+  // 重复核销只扣一次；到货提醒订单不扣。失败只提示，不阻塞状态流转。
+  const handleUpdate = (orderId: string, status: OrderStatus) => {
+    updateOrderStatus(orderId, status);
+    const order = orders.find((o) => o.id === orderId);
+    if (!order || order.note?.startsWith('到货提醒')) return;
+    if (!['paid', 'prepared', 'shipped'].includes(status)) return;
+    applyStockDecrement(order.id, order.items.map((i) => ({ code: i.code, qty: i.qty })))
+      .then((r) =>
+        setStockMsg(
+          r.applied
+            ? `订单 ${order.id} 已自动扣减库存（前台库存已同步）`
+            : `订单 ${order.id} 库存此前已扣过，未重复扣减`
+        )
+      )
+      .catch((e) => setStockMsg(`订单 ${order.id} 扣库存失败：${e?.message || e}（请到「库存开关」手动核对）`));
+  };
+
   const handleShip = (order: Order) => {
     const tn = (trackingInput[order.id] || '').trim();
     updateOrderStatus(order.id, 'shipped', tn || undefined);
@@ -127,10 +147,15 @@ export function OrderManagement() {
             <p className="text-xs text-amber-800 leading-relaxed">
               已付款售出待处理 {soldOrders.length} 单：
               {soldOrders.map((o) => o.items.map((i) => `${i.cn}×${i.qty}`).join('、')).join('；')}
-              ——发货后记得补货，并把售罄产品库存改为 0。
+              ——核销为「已付款」后系统自动扣库存（每单只扣一次）；发货后记得补货。
             </p>
           )}
         </div>
+      )}
+      {stockMsg && (
+        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+          {stockMsg}
+        </p>
       )}
       {/* 状态统计条 */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -190,7 +215,7 @@ export function OrderManagement() {
               statusMeta={STATUS_META}
               expanded={expandedId === order.id}
               onToggle={() => setExpandedId(expandedId === order.id ? null : order.id)}
-              onUpdate={updateOrderStatus}
+              onUpdate={handleUpdate}
               tracking={trackingInput[order.id] || ''}
               setTracking={(v) => setTrackingInput((prev) => ({ ...prev, [order.id]: v }))}
             />
