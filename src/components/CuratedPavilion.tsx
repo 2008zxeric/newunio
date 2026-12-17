@@ -295,8 +295,8 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           badge={`NO.${CURATED_PRODUCTS.findIndex((x)=>x.code===detail.code)+1} · ${t(lang,'本月严选','Monthly Pick')}`}
           onClose={() => setDetail(null)}
           buyBar={
-            <div className="space-y-2">
-              <div className="flex justify-center gap-2">
+            <div className="space-y-2 lg:space-y-3">
+              <div className="flex justify-center lg:justify-start gap-2">
                 {[t(lang,'氛围','Scene'),t(lang,'产品','Product')].map((g,i)=>(
                   <button key={g} onClick={()=>setGallery(i)} className={`min-h-[44px] text-[11px] px-4 rounded-full border ${gallery===i?'bg-[#1A2E1A] text-[#F6F2EB] border-[#1A2E1A]':'bg-white text-[#2D2D2A] border-[#8C7E6A]/40'}`}>{g}</button>
                 ))}
@@ -304,7 +304,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
               <button onClick={() => { addToCart({ code: detail.code, cn: detail.cn, en: detail.en, price: detail.priceCny, qty: 1 }); setDetail(null); }} className="w-full min-h-[52px] rounded-full bg-[#D75437] text-white font-bold hover:bg-[#c4452a] transition-colors">
                 {detail.status==='live'?t(lang,'加入购物车','Add to Cart'):t(lang,'登记到货提醒','Join Waitlist')} · ${detail.priceUsd.toFixed(2)}
               </button>
-              <p className="text-[11px] text-[#8C7E6A] text-center">{t(lang,'图片为氛围示意，实物图样品定版后更新 · 样品品控中，首批限量','Atmosphere imagery shown; real photos after final QC · Limited first batch')}</p>
+              <p className="text-[11px] leading-relaxed text-[#8C7E6A] text-center lg:text-left">{t(lang,'图片为氛围示意，实物图样品定版后更新 · 样品品控中，首批限量','Atmosphere imagery shown; real photos after final QC · Limited first batch')}</p>
             </div>
           }
         >
@@ -314,7 +314,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
             { label: t(lang,'状态','Status'), value: detail.status==='live'?t(lang,'现货','In Stock'):t(lang,'品控中','In QC') },
             { label: t(lang,'价格','Price'), value: `$${detail.priceUsd.toFixed(2)}` },
           ]} />
-          <div className="px-6 sm:px-10 pb-8">
+          <div className="px-6 sm:px-10 lg:px-12 pb-8">
             <p className="text-[10px] tracking-[0.35em] text-[#8C7E6A] font-mono uppercase">{t(lang,'策展人说','Curator\'s Note')}</p>
             <p className="font-serif text-[15px] leading-[1.9] text-[#2D2D2A] mt-3">{lang==='en'?(detail.storyEn||detail.descEn):(detail.storyCn||detail.descCn)}</p>
           </div>

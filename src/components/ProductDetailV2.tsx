@@ -34,7 +34,7 @@ export const V2_STYLE = `
 export function Tagline({ text }: { text: string }) {
   if (!text) return null;
   return (
-    <div className="flex items-center gap-4 px-6 sm:px-10 py-8">
+    <div className="flex items-center gap-4 px-6 sm:px-10 lg:px-12 py-8 lg:py-10">
       <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#D4AF37]" />
       <p className="font-serif text-lg sm:text-2xl text-center text-[#1A2E1A] leading-relaxed max-w-md break-words">{text}</p>
       <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#D4AF37]" />
@@ -46,7 +46,7 @@ export function InfoTrio({ items }: { items: { label: string; value: string }[] 
   const list = items.filter((i) => i.value).slice(0, 3);
   if (!list.length) return null;
   return (
-    <div className="px-6 sm:px-10 pb-8">
+    <div className="px-6 sm:px-10 lg:px-12 pb-8">
       <div className="grid grid-cols-3 divide-x divide-[#D4AF37]/40 rounded-2xl border border-[#D4AF37]/40 bg-white/60 py-4">
         {list.map((i) => (
           <div key={i.label} className="px-3 text-center min-w-0">
@@ -62,7 +62,7 @@ export function InfoTrio({ items }: { items: { label: string; value: string }[] 
 export function AliceCard({ text, lang }: { text: string; lang: string }) {
   if (!text) return null;
   return (
-    <div className="px-4 sm:px-10 pb-8">
+    <div className="px-4 sm:px-10 lg:px-12 pb-8">
       <div className="rounded-[1.75rem] bg-[#F5EFE3] border border-[#D4AF37]/50 px-6 sm:px-10 py-8 shadow-inner">
         <p className="text-[11px] tracking-[0.4em] text-[#7A6C55] font-mono uppercase text-center">
           {lang === 'en' ? "Alice's Diary" : 'Alice 芳疗日记'}
@@ -81,7 +81,7 @@ export function AliceCard({ text, lang }: { text: string; lang: string }) {
 export function EricNote({ text, origin, lang }: { text: string; origin?: string; lang: string }) {
   if (!text) return null;
   return (
-    <div className="px-6 sm:px-10 pb-8">
+    <div className="px-6 sm:px-10 lg:px-12 pb-8">
       <div className="border-l-2 border-[#D4AF37] pl-4">
         <p className="text-[11px] tracking-[0.35em] text-[#7A6C55] font-mono uppercase flex items-center gap-1.5 flex-wrap">
           <MapPin className="w-3 h-3 shrink-0" />
@@ -97,18 +97,22 @@ export function RitualSteps({ text, lang }: { text: string; lang: string }) {
   if (!text) return null;
   // 按分号/句号拆步，全部呈现不截断（信息不丢失）；单段长文整段呈现
   let steps = text.split(/[；;]/).map((s) => s.trim()).filter(Boolean);
-  if (steps.length < 2) steps = [text.trim()];
+  // 无分号的整段（如严选礼盒）：按句号拆步，避免单卡挤在 1/3 宽里逐字断行
+  if (steps.length < 2) {
+    const bySentence = text.split(/(?<=[。！？.!?])\s*/).map((s) => s.trim()).filter((s) => s.length > 3);
+    steps = bySentence.length >= 2 ? bySentence : [text.trim()];
+  }
   const numerals = ['一', '二', '三', '四', '五', '六', '七', '八'];
   return (
     <div className="pb-8">
-      <p className="px-6 sm:px-10 text-[11px] tracking-[0.35em] text-[#7A6C55] font-mono uppercase">
+      <p className="px-6 sm:px-10 lg:px-12 text-[11px] tracking-[0.35em] text-[#7A6C55] font-mono uppercase">
         {lang === 'en' ? 'The Ritual · How to Use' : '使用仪式'}
       </p>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 px-6 sm:px-10 pt-4 pb-2">
+      <div className={`grid grid-cols-1 gap-3 px-6 sm:px-10 lg:px-12 pt-4 pb-2 ${steps.length === 1 ? '' : 'sm:grid-cols-2'}`}>
         {steps.map((s, i) => (
-          <div key={i} className="rounded-2xl bg-[#1A2E1A] text-[#E8E2D5] p-5 min-h-[120px] min-w-0">
+          <div key={i} className={`rounded-2xl bg-[#1A2E1A] text-[#E8E2D5] p-5 sm:p-6 min-w-0 ${steps.length > 2 && steps.length % 2 === 1 && i === steps.length - 1 ? 'sm:col-span-2' : ''} ${steps.length === 1 ? 'sm:flex sm:items-start sm:gap-5' : ''}`}>
             <p className="font-serif text-3xl text-[#D4AF37]">{lang === 'en' ? i + 1 : numerals[i] || i + 1}</p>
-            <p className="text-sm leading-[1.8] mt-2 break-words">{s}</p>
+            <p className={`text-sm leading-[1.85] break-words ${steps.length === 1 ? 'mt-2 sm:mt-1.5 max-w-[34em]' : 'mt-2'}`}>{s}</p>
           </div>
         ))}
       </div>
@@ -121,7 +125,7 @@ export function Accordion({ items }: { items: { title: string; body: string }[] 
   const list = items.filter((i) => i.body);
   if (!list.length) return null;
   return (
-    <div className="px-6 sm:px-10 pb-10 space-y-2">
+    <div className="px-6 sm:px-10 lg:px-12 pb-10 space-y-2">
       {list.map((it, i) => (
         <div key={it.title} className="rounded-2xl border border-[#8C7E6A]/25 bg-white/70 overflow-hidden">
           <button
@@ -190,11 +194,11 @@ export function DetailShell({ image, imageAlt, eyebrow, title, subtitle, priceTe
   };
 
   return (
-    <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-6 lg:p-8" onClick={onClose}>
       <style>{V2_STYLE}</style>
       <div
         ref={scrollRef}
-        className={`relative bg-[#F9F7F2] w-full max-w-3xl lg:max-w-5xl max-h-[94dvh] overflow-y-auto overflow-x-hidden rounded-t-[2rem] sm:rounded-[2rem] ${isFeatured ? 'ring-2 ring-[#D4AF37] shadow-[0_0_0_6px_#1A2E1A]' : ''}`}
+        className={`relative bg-[#F9F7F2] w-full max-w-3xl lg:max-w-6xl max-h-[94dvh] lg:max-h-[calc(100dvh-4rem)] overflow-y-auto overflow-x-hidden rounded-t-[2rem] sm:rounded-[2rem] ${isFeatured ? 'ring-2 ring-[#D4AF37] shadow-[0_0_0_6px_#1A2E1A]' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -207,7 +211,7 @@ export function DetailShell({ image, imageAlt, eyebrow, title, subtitle, priceTe
         <div className="lg:flex">
           {/* 沉浸首屏：单图无轮播，object-cover 不拉伸；主推才有 3D 倾斜/光泽 */}
           <div
-            className="relative aspect-[4/5] sm:aspect-[3/4] max-h-[72dvh] w-full overflow-hidden lg:aspect-auto lg:max-h-none lg:w-[42%] lg:shrink-0 lg:h-[94dvh] lg:sticky lg:top-0 touch-pan-y bg-[#1A2E1A]"
+            className="relative aspect-[4/5] sm:aspect-[3/4] max-h-[72dvh] w-full overflow-hidden lg:aspect-auto lg:max-h-none lg:w-[40%] lg:shrink-0 lg:h-[calc(100dvh-4rem)] lg:sticky lg:top-0 touch-pan-y bg-[#1A2E1A]"
             style={isFeatured ? { perspective: '900px' } : undefined}
             onPointerMove={isFeatured ? onTilt : undefined}
             onPointerLeave={isFeatured ? () => setTilt({ x: 0.5, y: 0.5, on: false }) : undefined}
@@ -242,18 +246,23 @@ export function DetailShell({ image, imageAlt, eyebrow, title, subtitle, priceTe
             {actions && (
               <div className="absolute top-4 right-[4.25rem] lg:right-4 z-20 flex items-center gap-2">{actions}</div>
             )}
-            <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 text-[#F6F2EB]">
+            <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 lg:p-10 text-[#F6F2EB]">
               <p className="unio-v2-up text-[11px] tracking-[0.4em] text-[#D4AF37] font-mono uppercase break-words">{eyebrow}</p>
-              <h3 className="unio-v2-up2 font-serif text-[32px] sm:text-[40px] font-bold leading-[1.15] tracking-wide mt-2 break-words">{title}</h3>
+              <h3 className="unio-v2-up2 font-serif text-[32px] sm:text-[40px] lg:text-[44px] font-bold leading-[1.15] tracking-wide mt-2 break-words">{title}</h3>
               {subtitle && <p className="unio-v2-up3 text-sm italic text-[#E8E2D5]/85 mt-1.5 break-words">{subtitle}</p>}
               <p className="unio-v2-up3 font-mono font-bold text-[22px] text-[#E9CF8F] mt-3">{priceText}</p>
             </div>
           </div>
-          {/* 内容列 */}
-          <div className="flex-1 min-w-0 pt-2">{children}</div>
+          {/* 内容列：桌面端购买栏只占右栏，绝不横跨遮住左图标题 */}
+          <div className="flex-1 min-w-0 pt-2 flex flex-col">
+            <div className="flex-1">{children}</div>
+            <div className="hidden lg:block sticky bottom-0 z-20 bg-[#F9F7F2]/95 backdrop-blur border-t border-[#D4AF37]/40 px-12 pt-4 pb-5">
+              {buyBar}
+            </div>
+          </div>
         </div>
-        {/* 粘性购买栏 */}
-        <div className="sticky bottom-0 z-20 bg-[#F9F7F2]/95 backdrop-blur border-t border-[#D4AF37]/40 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {/* 粘性购买栏（手机/Pad 全宽；桌面见右栏内） */}
+        <div className="lg:hidden sticky bottom-0 z-20 bg-[#F9F7F2]/95 backdrop-blur border-t border-[#D4AF37]/40 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {buyBar}
         </div>
       </div>
@@ -467,7 +476,7 @@ export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featu
           ]}
         />
         {related.length > 0 && (
-          <div className="px-6 sm:px-10 pb-10">
+          <div className="px-6 sm:px-10 lg:px-12 pb-10">
             <p className="text-[11px] tracking-[0.35em] text-[#7A6C55] font-mono uppercase">
               {t(lang, '同系列作品', 'More From This Series')}
             </p>
