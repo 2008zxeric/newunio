@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import { motion, AnimatePresence } from 'motion/react';
 import { Package, Truck, CheckCircle2, XCircle, ClipboardList, Search, Download, BellRing } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -20,7 +21,27 @@ const FLOW: OrderStatus[] = ['pending', 'paid', 'prepared', 'shipped', 'delivere
  * 数据源：CartContext.orders（localStorage）
  */
 export function OrderManagement() {
-  const { orders, updateOrderStatus } = useCart();
+  const { orders: localOrders, updateOrderStatus } = useCart();
+  // 后台直读 Supabase orders（管理员 RLS）：不再只看本机 localStorage，跨设备订单全量可见
+  const [dbOrders, setDbOrders] = useState<Order[] | null>(null);
+  const [dbError, setDbError] = useState<string | null>(null);
+  const loadDb = async () => {
+    const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(500);
+    if (error) { setDbError(error.message); return; }
+    setDbError(null);
+    setDbOrders((data || []).map((r: any) => ({
+      id: r.id, items: Array.isArray(r.items) ? r.items : [], totalPrice: Number(r.total_price || 0),
+      wechatId: r.wechat_id || '', status: (r.status || 'pending') as OrderStatus,
+      trackingNumber: r.tracking_number || undefined, note: r.note || undefined,
+      createdAt: r.created_at || new Date().toISOString(),
+    })));
+  };
+  useEffect(() => { loadDb(); }, []);
+  const orders = useMemo(() => {
+    if (!dbOrders) return localOrders;
+    const ids = new Set(dbOrders.map((o) => o.id));
+    return [...dbOrders, ...localOrders.filter((o) => !ids.has(o.id))];
+  }, [dbOrders, localOrders]);
   const [filter, setFilter] = useState<'all' | OrderStatus>('all');
   const [search, setSearch] = useState('');
   const [trackingInput, setTrackingInput] = useState<Record<string, string>>({});
@@ -87,6 +108,10 @@ export function OrderManagement() {
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between text-xs text-slate-500">
+        <span>{dbOrders ? `已同步数据库订单 ${dbOrders.length} 单（全量）` : dbError ? `数据库读取失败：${dbError}（显示本机订单）` : '正在同步数据库订单…'}</span>
+        <button onClick={loadDb} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#d2c4ad] font-semibold">刷新</button>
+      </div>
       {(waitlistOrders.length > 0 || soldOrders.length > 0) && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2">
           <p className="font-bold text-amber-800 flex items-center gap-2 text-sm">

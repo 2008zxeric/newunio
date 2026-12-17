@@ -41,6 +41,7 @@ const MENU_ITEMS = [
   { type: 'divider', label: '内容管理' },
   { path: '/admin/products', icon: Package, label: '产品管理', perm: 'view_products' as PermissionAction },
   { path: '/admin/orders', icon: ClipboardList, label: '订单管理', perm: 'view_products' as PermissionAction },
+  { path: '/admin/picks', icon: Star, label: '本月严选', perm: 'view_products' as PermissionAction },
   { path: '/admin/members', icon: Crown, label: '会员管理', perm: 'view_products' as PermissionAction },
   { path: '/admin/countries', icon: Globe, label: '国家管理', perm: 'view_countries' as PermissionAction },
   { path: '/admin/banners', icon: Image, label: '海报管理', perm: 'view_banners' as PermissionAction },
@@ -67,6 +68,9 @@ const MENU_ITEMS = [
 const PAGE_TITLES: Record<string, string> = {
   '/admin': '仪表盘',
   '/admin/products': '产品管理',
+  '/admin/picks': '本月严选',
+  '/admin/orders': '订单管理',
+  '/admin/members': '会员管理',
   '/admin/countries': '国家管理',
   '/admin/banners': '海报管理',
   '/admin/texts': '文字管理',

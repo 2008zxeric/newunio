@@ -1,0 +1,53 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ShoppingCart, BellRing, Users, DollarSign } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+
+interface Kpi { orders30: number; paid30: number; revenueCny30: number; waitlist: number; members: number; loaded: boolean }
+
+/** 成交 KPI 条：近30天订单/已付款/营收、待处理到货提醒、会员数。管理员 RLS 下直读 orders/members。 */
+export function CommerceKpi() {
+  const [k, setK] = useState<Kpi>({ orders30: 0, paid30: 0, revenueCny30: 0, waitlist: 0, members: 0, loaded: false });
+  useEffect(() => {
+    (async () => {
+      try {
+        const since = new Date(Date.now() - 30 * 864e5).toISOString();
+        const [ord, mem] = await Promise.all([
+          supabase.from('orders').select('status,total_price,note,created_at').gte('created_at', since).limit(1000),
+          supabase.from('members').select('id', { count: 'exact', head: true }),
+        ]);
+        const rows = ord.data || [];
+        const paid = rows.filter((r: any) => ['paid', 'prepared', 'shipped', 'delivered'].includes(r.status) || String(r.note || '').includes('PayPal 已付款'));
+        setK({
+          orders30: rows.length,
+          paid30: paid.length,
+          revenueCny30: paid.reduce((s: number, r: any) => s + (Number(r.total_price) || 0), 0),
+          waitlist: rows.filter((r: any) => String(r.note || '').startsWith('到货提醒') && r.status === 'pending').length,
+          members: mem.count || 0,
+          loaded: true,
+        });
+      } catch { setK((p) => ({ ...p, loaded: true })); }
+    })();
+  }, []);
+  const cards = [
+    { label: '近30天订单', value: k.loaded ? k.orders30 : '…', icon: ShoppingCart, to: '/admin/orders', accent: '#D75437' },
+    { label: '已付款订单', value: k.loaded ? k.paid30 : '…', icon: DollarSign, to: '/admin/orders', accent: '#059669' },
+    { label: '近30天营收 ¥', value: k.loaded ? k.revenueCny30.toLocaleString() : '…', icon: DollarSign, to: '/admin/orders', accent: '#D4AF37' },
+    { label: '到货提醒待补货', value: k.loaded ? k.waitlist : '…', icon: BellRing, to: '/admin/orders', accent: '#F59E0B' },
+    { label: '会员总数', value: k.loaded ? k.members : '…', icon: Users, to: '/admin/members', accent: '#1C39BB' },
+  ];
+  return (
+    <div>
+      <p className="text-[11px] font-bold tracking-widest text-[#5C725C] uppercase mb-2">成交总览 · Commerce</p>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {cards.map((c) => (
+          <Link key={c.label} to={c.to} className="p-4 rounded-2xl bg-[#1A2E1A] text-white hover:shadow-lg transition-all">
+            <c.icon size={16} style={{ color: c.accent }} />
+            <p className="text-2xl font-bold mt-2">{c.value}</p>
+            <p className="text-[11px] text-white/60 mt-0.5">{c.label}</p>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
