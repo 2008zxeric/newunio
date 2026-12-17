@@ -245,7 +245,7 @@ const trio = product.scentPyramid?.top
 : [
 { label: t(lang, '产地', 'Origin'), value: isEn && /[一-鿿]/.test(product.origin)? 'See notes': product.origin},
 { label: t(lang, '系列', 'Series'), value: isEn? SERIES_LABEL[product.series]?.en: SERIES_LABEL[product.series]?.zh},
-{ label: t(lang, '规格', 'Size'), value: formatPrice(priceStr, currency)},
+{ label: t(lang, '编号', 'Work No.'), value: product.code},
 ];
 
 const buyBar = (
@@ -294,7 +294,7 @@ className="flex-1 min-h-[48px] rounded-full bg-[#D75437] text-white text-sm font
 </div>
 <p className="text-[11px] text-[#7A6C55] text-center">
 {stock > 0
-? t(lang, `现货 ${stock} 件 · 满 $49 包邮，未满运费 $12 · 超出库存可登记到货提醒`, `In stock (${stock}) · Free shipping over $49, otherwise $12 · Extra quantity can join the waitlist`)
+? t(lang, `现货 ${stock} 件 · 超出库存可登记到货提醒`, `In stock (${stock}) · Extra quantity can join the waitlist`)
 : t(lang, '暂时无货：加入购物车登记到货提醒，补货后第一时间联系您', 'Out of stock: add to cart to join the waitlist')}
 </p>
 </div>
@@ -304,7 +304,7 @@ return (
 <DetailShell
 image={product.image}
 imageAlt={isEn? product.en: product.cn}
-eyebrow={`UNIO · ${product.code}`}
+eyebrow={isEn ? SERIES_LABEL[product.series]?.en : SERIES_LABEL[product.series]?.zh}
 title={isEn? product.en: product.cn}
 subtitle={[isEn? product.cn: product.en, product.latinName].filter(Boolean).join(' · ')}
 priceText={formatPrice(priceStr, currency)}
