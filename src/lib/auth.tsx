@@ -327,31 +327,37 @@ export function useAuth(): AuthContextType {
 
 // ---- 密码管理（Supabase-based） ----
 
-/** 修改用户密码 — 写入 Supabase password_hash */
+/** 修改用户密码 — 优先 Supabase Auth（登录实际校验处），同步 legacy hash 兜底 */
 export async function updateUserPassword(
   operatorId: string,
   targetUsername: string,
   newPassword: string
 ): Promise<{ success: boolean; error?: string }> {
-  if (!targetUsername || !newPassword || newPassword.length < 4) {
-    return { success: false, error: '密码至少4个字符' };
+  if (!targetUsername || !newPassword || newPassword.length < 6) {
+    return { success: false, error: '密码至少6个字符' };
   }
-
-  const newHash = hashPasswordSync(newPassword);
-
-  const { error } = await supabase
-    .from('admin_users')
-    .update({ password_hash: newHash })
-    .eq('username', targetUsername);
-
-  if (error) {
-    return { success: false, error: error.message };
+  const target = targetUsername.trim().toLowerCase();
+  // 当前 Auth 会话用户（登录走 supabase.auth.signInWithPassword）
+  const { data: sessionData } = await supabase.auth.getSession();
+  const sessionEmail = sessionData?.session?.user?.email?.toLowerCase() || '';
+  const isSelf = sessionEmail === `${target}@unioaroma.com`;
+  if (!sessionEmail) {
+    return { success: false, error: '登录会话已失效，请退出后用当前密码重新登录再改密' };
   }
-
-  await writeAuditLog(operatorId, 'update', 'user_password', null, {
-    target_username: targetUsername,
-  });
-
+  if (!isSelf) {
+    return { success: false, error: '只能修改自己账号的密码；其他管理员密码请联系系统维护重置' };
+  }
+  const { error: authError } = await supabase.auth.updateUser({ password: newPassword });
+  if (authError) {
+    return { success: false, error: authError.message };
+  }
+  // 同步 legacy hash（过渡兜底校验保持一致，失败不影响 Auth 已生效）
+  try {
+    await supabase.from('admin_users')
+      .update({ password_hash: hashPasswordSync(newPassword) })
+      .eq('username', target);
+  } catch {}
+  await writeAuditLog(operatorId, 'update', 'user_password', null, { target_username: target });
   return { success: true };
 }
 

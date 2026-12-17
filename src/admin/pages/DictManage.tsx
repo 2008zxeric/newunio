@@ -787,8 +787,8 @@ export function AdminUsers() {
   // 修改密码
   const handlePasswordSave = async () => {
     if (!pwdModal || !currentUser) return;
-    if (newPwd.length < 4) {
-      warning('密码至少4个字符'); return;
+    if (newPwd.length < 6) {
+      warning('密码至少6个字符'); return;
     }
     setSavingPwd(true);
     try {
@@ -840,9 +840,9 @@ export function AdminUsers() {
               <p className="text-xs text-[#8AA08A]">@{pwdModal.username}</p>
             </div>
             <div className="space-y-2">
-              <label className="block text-xs text-[#6B856B] mb-1.5">新密码（至少4位）</label>
+              <label className="block text-xs text-[#6B856B] mb-1.5">新密码（至少6位）</label>
               <input
-                type="text"
+                type="password"
                 value={newPwd}
                 onChange={e => setNewPwd(e.target.value)}
                 placeholder="输入新密码"
@@ -852,7 +852,7 @@ export function AdminUsers() {
             </div>
             <div className="flex justify-end gap-3">
               <button onClick={() => { setPwdModal(null); setNewPwd(''); }} className="px-5 py-2 text-sm text-[#5C725C] hover:text-[#1A2E1A] rounded-xl hover:bg-[#EEF4EF]">取消</button>
-              <button onClick={handlePasswordSave} disabled={savingPwd || newPwd.length < 4} className="px-5 py-2 bg-[#4A7C59] text-white rounded-xl text-sm disabled:opacity-50">
+              <button onClick={handlePasswordSave} disabled={savingPwd || newPwd.length < 6} className="px-5 py-2 bg-[#4A7C59] text-white rounded-xl text-sm disabled:opacity-50">
                 {savingPwd ? '保存中...' : '确认修改'}
               </button>
             </div>
