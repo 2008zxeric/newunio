@@ -13,6 +13,498 @@ import { ALL_PRODUCTS, SERIES_META } from '../data/catalogData';
 import { ProductItem } from '../types';
 import { matchProductWithPinyin } from '../utils/pinyinSearch';
 import { UnioLogo } from './UnioLogo';
+import { useLang } from '../lib/useLang';
+import { useCurrency, formatPrice } from '../lib/useCurrency';
+import { PRODUCT_EN_NOTES } from '../data/productEn';
+
+/** 英文模式文案层：中文为数据/逻辑值不变，en 时按字典显示（温暖专业、无医疗宣称；Alice 仅背景） */
+const BOOK_EN: Record<string,string> = {
+ "UNIO · 元香": "UNIO AROMA",
+ "元香": "UNIO",
+ "敬 品牌创始人 Alice 刘元红女士": "In memory of Alice Liu, founder of UNIO",
+ "P.02 · 扉页：元境生境纯粹之美 FLYLEAF": "P.02 · FLYLEAF — The Pure Beauty of Origin",
+ "“从极境撷取芳香，因世界元于一息。”": "“Gathered from the far reaches of the earth, for the world breathes as one.”",
+ "元系 · 124款": "Yuan · 124",
+ "单方与基底油": "Single oils & carriers",
+ "合系 · 50款": "He · 50",
+ "身心灵复方": "Body · Mind · Soul blends",
+ "生系 · 41款": "Sheng · 41",
+ "有机纯露水相": "Organic hydrosols",
+ "香系 · 10款": "Xiang · 10",
+ "空间器物与扩香": "Space objects & diffusion",
+ "P.03 · 品牌起源与融合秩序": "P.03 · Origin & the Order of Harmony",
+ "UNIO 元香创立于 2003 年。“UNIO”取意“融合与统一”，代表自然与生命的和谐共生。立足全球 105 处产地地标原产地直采与 GC-MS 色谱严格检测，我们将对生命的温度沉淀为一套可追溯的纯素香气秩序。": "UNIO was founded in 2003. “UNIO” means union — nature and life in harmony. Sourced directly from 105 origin landmarks and checked batch by batch with GC-MS, our work is a traceable, plant-based order of scent, made with warmth.",
+ "“元”取自创始人中间名。23 年真实临床日记与独立芳疗精神，已永久沉淀为 UNIO 品牌不随波逐流的坚韧灵魂。岁岁闻香，岁岁念你。": "“Yuan” comes from our founder Alice’s name. More than two decades of real aromatherapy notes and an independent spirit live on in UNIO. Year after year, scent after scent, we remember her.",
+ "品牌创元": "The founding",
+ "芳疗沉淀": "Years of practice",
+ "全球原产地": "Origins worldwide",
+ "独家配方": "House formulas",
+ "45 页全册目录指南": "Contents · 45 pages",
+ "八大章节，收录 225 款作品与商业合作全景。": "Eight chapters: 225 works and the full picture of working with us.",
+ "按品牌起源、蒸馏检测、四大系列、检索图谱与商业落地方案逻辑编排，方便阅读与商务采购。": "Arranged from origin and testing, through the four series and master index, to partnership — easy to read, easy to buy from.",
+ "主要章节索引:": "Chapters:",
+ "品牌原点与故事": "Origin & story",
+ "哲学 P.05": "Philosophy P.05",
+ "元系 P.10": "Yuan P.10",
+ "合系 P.20": "He P.20",
+ "生系 P.24": "Sheng P.24",
+ "香系 P.28": "Xiang P.28",
+ "总图谱 P.31": "Master Index P.31",
+ "商业 P.35": "Partnership P.35",
+ "学院 P.41": "Academy P.41",
+ "封底 P.45": "Back Cover P.45",
+ "P.05 · Brand Philosophy / 核心主张": "P.05 · Brand Philosophy",
+ "万物有灵 · 取法自然 · 身心共振": "All things have spirit · Learn from nature · Body and mind in resonance",
+ "元香不是单一产品，而是一套可持续生长的芳香秩序。": "UNIO is not a single product, but a living order of scent that keeps growing.",
+ "源于自然 · 归于觉知": "From nature · Back to awareness",
+ "融万物于一息。": "All things, in one breath.",
+ "松针与绿意蔓延，清冽瓶身盛载岁月沉淀。从原生叶片到一滴精油，UNIO 以纯粹与可追溯的哲学敬畏生命。": "Pine needles and spreading green; a clear bottle holding years of patience. From leaf to a single drop, UNIO honours life with purity and traceability.",
+ "P.06 · Global Origins / 全球原产地地图": "P.06 · Global Origins",
+ "寻找最适宜气味落脚的原产地。": "We look for the place where each scent truly belongs.",
+ "保加利亚 Kazanlak": "Kazanlak, Bulgaria",
+ "法国 Provence": "Provence, France",
+ "印度 Mysore": "Mysore, India",
+ "意大利 Calabria": "Calabria, Italy",
+ "澳洲 NSW": "NSW, Australia",
+ "马达加斯加": "Madagascar",
+ "大马士革玫瑰": "Damask Rose",
+ "真正薰衣草 / 鼠尾草": "True Lavender / Clary Sage",
+ "老山檀香 / 岩兰草": "Sandalwood / Vetiver",
+ "佛手柑 / 苦橙叶": "Bergamot / Petitgrain",
+ "茶树 / 尤加利": "Tea Tree / Eucalyptus",
+ "依兰依兰 / 绿花白千层": "Ylang Ylang / Niaouli",
+ "全球产地原植物插画 / 矢量地图预留": "Origin botanical artwork",
+ "预留 1:1 配图框 · IMAGE PLACEHOLDER": "IMAGE PLACEHOLDER",
+ "后期可直接在此替换为实拍大图或矢量插图": "Photography to come",
+ "P.07 · Extraction Standards / 萃取与蒸馏工艺": "P.07 · Extraction Standards",
+ "遵循物理冷压与铜锅低温蒸馏法则。": "Physical cold-pressing and low-temperature copper distillation — nothing else.",
+ "01 / 水蒸气蒸馏": "01 / Steam distillation",
+ "专用于花叶与树脂。精准控制蒸汽压力与温度，保留植物完整活性芳香分子。": "For flowers, leaves and resins. Steam pressure and temperature are held precisely to keep the plant’s aromatic character whole.",
+ "02 / 首道头道蒸馏": "02 / First distillation",
+ "有机无公害农场头道水相蒸馏提取": "First-run distillation from clean organic farms",
+ "03 / 物理冷压萃取": "03 / Cold pressing",
+ "柑橘果皮与基础植物油采用全程低温物理榨压，不使用化学溶剂萃取。": "Citrus peel and carrier oils are pressed cold throughout — no chemical solvents.",
+ "P.08 · Testing & Safety / 国际检测与安全规范": "P.08 · Testing & Safety",
+ "GC-MS 色谱/质谱联用图谱": "GC-MS chromatography",
+ "精准测定单方精油中包含的成百上千种挥发性化合物比重，确保无添加人工合成单体香料或重金属残留。": "We measure the hundreds of volatile compounds in each oil, checking that nothing synthetic has been added.",
+ "COA 与 MSDS 国际安全认证": "COA & MSDS documentation",
+ "完全符合 IFRA（国际香料协会）安全限量标准，具备完整 MSDS 材料安全数据表，支持商业空间与理疗机构无忧采购。": "Formulated within IFRA safety limits, with full MSDS documentation for commercial and professional buyers.",
+ "每批次均具备完整质检档案。": "Every batch delivered with its quality record.",
+ "P.09 · Three R&D Studios / 三大实验室": "P.09 · Three Studios",
+ "三大研发工作室": "Three studios",
+ "成都、宁波、泰国芭提雅三地工作室，提供产地观察与多元气味试验。": "Studios in Chengdu, Ningbo and Pattaya — origin observation and scent experiments across climates.",
+ "成都 · 配方与一人一方中心": "Chengdu · Blending & personal formulas",
+ "负责芳疗个案记录、一人一方调配诊断与智能配方算法迭代。": "Aromatherapy case notes, personal blending, and our formula-matching system.",
+ "宁波 · 空间美学与器物工坊": "Ningbo · Space & objects atelier",
+ "专注于紫晶瓶包装、手作无火扩香与美学器物设计与打样。": "Violet-glass packaging, handmade flameless diffusers and scented objects.",
+ "芭提雅 · 亚热带植物基地": "Pattaya · Subtropical botanical base",
+ "开展热带花卉、树脂萃取与跨国芳香植物栽培实验。": "Tropical flowers, resin extraction and cross-border cultivation trials.",
+ "YUAN SERIES OVERVIEW / 元系列 124款总览": "YUAN SERIES OVERVIEW / 124 single oils & carriers",
+ "元系列 (Yuan Series) 124 款单方精油与植物基底油总案": "Yuan Series — 124 singles & carriers",
+ "按五行“金 · 木 · 水 · 火 · 土”五种植物气能，结合 38 款冷压基础植物油，构成了包含 124 款天然植物萃取物的单方典藏库。": "Ordered by the five elements — Metal, Wood, Water, Fire, Earth — with 38 cold-pressed carriers: a library of 124 natural plant extracts.",
+ "金系 Metal (18款)": "Metal (18)",
+ "呼吸、理气与清澈 (尤加利、白千层)": "Breath and clarity (eucalyptus, cajeput)",
+ "木系 Wood (36款)": "Wood (36)",
+ "疏肝、舒展与森林气息 (冷杉、丝柏)": "Stretch and forest air (fir, cypress)",
+ "水系 Water (11款)": "Water (11)",
+ "固本、沉静与深层下行 (岩兰草、檀香)": "Roots and stillness (vetiver, sandalwood)",
+ "火系 Fire (10款)": "Fire (10)",
+ "温煦、欢愉与心轮开启 (依兰、甜橙)": "Warmth and joy (ylang ylang, sweet orange)",
+ "土系 Earth (11款)": "Earth (11)",
+ "中正、归元与消化理气 (小豆蔻、茴香)": "Centre and return (cardamom, fennel)",
+ "基础油 Base Oils (38款)": "Base Oils (38)",
+ "冷压稀释油与浸泡油脂 (荷荷巴、阿甘)": "Cold-pressed and infused oils (jojoba, argan)",
+ "五行单方精油": "Five-element single oils",
+ "冷压有机植物基底油": "Cold-pressed organic carriers",
+ "P.19 · Blending Science / 单方精油调配与稀释比例": "P.19 · Blending Science",
+ "科学稀释，发挥植物最大协同效应。": "Dilute with care, and plants work beautifully together.",
+ "1% 敏感/面部比例": "1% · sensitive / facial",
+ "10ml 基础油 + 2 滴精油": "10 ml carrier + 2 drops",
+ "适用于面部日常护理、眼周及敏感肌肤安抚。": "For daily facial care, eye area and sensitive skin.",
+ "2.5% 身体日常比例": "2.5% · everyday body",
+ "10ml 基础油 + 5 滴精油": "10 ml carrier + 5 drops",
+ "适用于全身按摩、肩颈放松及日常淋巴理疗。": "For body massage, neck and shoulders, everyday rituals.",
+ "5% 局部调理比例": "5% · local care",
+ "10ml 基础油 + 10 滴精油": "10 ml carrier + 10 drops",
+ "适用于关节、肌肉紧绷或特定局部高强度护理。": "For joints, tight muscles and focused local care.",
+ "HE SERIES OVERVIEW / 合系列 50款协同复方": "HE SERIES OVERVIEW / 50 synergy blends",
+ "合系列 · 50款身心灵协同复方 (He Synergy Blends)": "He Series — 50 blends for body, mind and soul",
+ "针对现代都市人群的健康需求，将多重单方精油按分子协同效应精准复配，分为“身 Body · 心 Mind · 灵 Soul”三大维度，共 50 款复方作品。": "For modern city life: single oils composed in synergy across three dimensions — Body, Mind, Soul. Fifty blends in all.",
+ "身 Body · 身体平衡 (18款)": "Body · balance (18)",
+ "归元、清肌、舒敏、通络、焕能等 18 款身体护理复方。": "Eighteen body-care blends for everyday rituals.",
+ "心 Mind · 情绪安定 (16款)": "Mind · emotional ease (16)",
+ "安神、定心、解忧、舒压、清解等 16 款心灵释压复方。": "Sixteen blends for rest, focus and letting go.",
+ "灵 Soul · 精神冥想 (16款)": "Soul · meditation (16)",
+ "开悟、寻真、禅意、灵感、觉照等 16 款灵魂潜修复方。": "Sixteen blends for yoga, meditation and inner dialogue.",
+ "SHENG SERIES OVERVIEW / 生系列 41款纯露水相": "SHENG SERIES OVERVIEW / 41 hydrosols",
+ "生系列 · 41款蒸馏有机植物纯露 (Sheng Hydrosols)": "Sheng Series — 41 distilled organic hydrosols",
+ "蒸馏天然植物时冷凝结晶的首道纯露水，富含植物水溶性活性成分与微量精油，分为清净、润养与舒缓三大水相。": "The first condensed water of distillation, rich in water-soluble plant compounds and a trace of essential oil — in three families: Purify, Nourish, Soothe.",
+ "清净 Purify (14款)": "Purify (14)",
+ "茶树、迷迭香、橙花等水油平衡水相。": "Tea tree, rosemary, neroli — balancing waters.",
+ "润养 Nourish (14款)": "Nourish (14)",
+ "大马士革玫瑰、天竺葵等弹润保湿水相。": "Damask rose, geranium — hydrating waters.",
+ "舒缓 Soothe (13款)": "Soothe (13)",
+ "罗马洋甘菊、薰衣草等敏感退红水相。": "Roman chamomile, lavender — calming waters.",
+ "JING SERIES OVERVIEW / 香系列 10款空间与器物": "XIANG SERIES OVERVIEW / 10 space objects",
+ "香系列 · 10款空间香氛与禅思器物 (Jing Realm & Zen)": "Xiang Series — 10 objects for scented space and quiet ritual",
+ "让气味延伸至居室空间与日常仪式中。包含 5 款无火扩香/喷雾，与 5 款手作线香与黄铜托盘器物。": "Scent, extended into rooms and daily ritual: five flameless diffusers and mists, five handmade incense and brass objects.",
+ "香境 Realm (5款)": "Realm (5)",
+ "空间气味喷雾、天然火山石扩香礼盒与无火精油扩香。": "Room mists, volcanic-stone diffuser sets, flameless diffusion.",
+ "禅思 Zen (5款)": "Zen (5)",
+ "原生沉香线香、手作黄铜香座与竹木收纳托盘。": "Agarwood incense sticks, handmade brass stands, bamboo trays.",
+ "MASTER INDEX PART 1 / 225款图谱 (元系列 124款单方与基底)": "MASTER INDEX PART 1 / Yuan — 124 singles & carriers",
+ "YUAN SERIES MASTER INDEX · 点击任意条目即可调取 100% 原产地检定卡": "YUAN MASTER INDEX · Tap any entry for its origin record",
+ "MASTER INDEX PART 2 / 合系列 (50款复方) & 生系列 (41款有机纯露)": "MASTER INDEX PART 2 / He (50 blends) & Sheng (41 hydrosols)",
+ "HE & SHENG MASTER INDEX · 点击项目查看配方成分与试香感受": "HE & SHENG MASTER INDEX · Tap for ingredients and scent notes",
+ "MASTER INDEX PART 3 / 香系列 (10款器物) & 全系价格梯度结构": "MASTER INDEX PART 3 / Xiang (10 objects) & price architecture",
+ "UNIO 225 款作品四阶价格金字塔": "Four tiers across 225 works",
+ "入门感知阶": "Discovery tier",
+ "有机蒸馏纯露、经典单方入门款（甜橙、薄荷、尤加利）及试香卡包。": "Organic hydrosols, classic starter singles (sweet orange, peppermint, eucalyptus) and scent-card sets.",
+ "日常疗愈阶": "Everyday tier",
+ "合系列 50 款复方精油、高品质单方（大西洋雪松、高地薰衣草、茶树）。": "The 50 He blends and fine singles (Atlas cedarwood, alpine lavender, tea tree).",
+ "进阶结界阶": "Advanced tier",
+ "珍稀花朵萃取（罗马洋甘菊、橙花）、香系列扩香器物与商业定制香氛。": "Rare florals (Roman chamomile, neroli), Xiang objects and custom commercial scents.",
+ "元境珍藏阶": "Collector tier",
+ "印度老山檀香、大马士革玫瑰纯精油、野生沉香纯油与高定尊享木盒。": "Mysore sandalwood, pure Damask rose, wild agarwood and bespoke wooden cases.",
+ "INTERACTIVE SEARCH GATEWAY / 全网动态交互检索": "INTERACTIVE SEARCH",
+ "启动 225 款全功能搜索 Filter": "Search all 225 works",
+ "可按中文名、英文名、植物学名、拉丁学名、产地、提取部位、价格与五行归属秒级筛选。": "Filter in seconds by name, botanical name, origin, plant part, price or element.",
+ "进入 UNIO 交互式产品目录库": "Open the interactive catalog",
+ "随时开启 225 款作品多维度搜索。": "Search 225 works across every dimension, anytime.",
+ "225 款产品构成完备体系，涵盖单方、基础油、复方、纯露与空间器物。": "225 works, one complete system: singles, carriers, blends, hydrosols and objects.",
+ "P.35 · Commercial Scenting / 商业空间与高端酒店SPA香氛": "P.35 · Commercial Scenting",
+ "精品美学酒店 · 高端 SPA · 艺术展厅空间": "Boutique hotels · Spas · Galleries",
+ "公区新风冷香扩香、客房睡眠安抚备品与专属气味卡片。": "Lobby diffusion, in-room sleep amenities and signature scent cards.",
+ "冷香扩香 · 睡眠备品": "Diffusion · Sleep amenities",
+ "专业冷链发货与长期使用培训指导。": "Cold-chain delivery and long-term staff training.",
+ "P.36 · Corporate Gifts / 企业团体订制与VIP尊享礼盒": "P.36 · Corporate Gifts",
+ "企业高级礼盒定制 Custom Gifts": "Custom corporate gift sets",
+ "节日礼赠 · 年会伴手礼 · 品牌专属烫印": "Festivals · Annual events · Foil-stamped branding",
+ "定制紫晶瓶烫金 Logo、专属香气卡与高定手作木质香盒，为端午、中秋及品牌周年庆提供高雅尊荣礼赠。": "Foil-stamped violet glass, scent cards and handmade wooden cases for festivals and anniversaries.",
+ "支持定制：瓶身刻字 / 烫金卡片 / 木盒激光雕刻 / 封套设计": "Customisation: bottle engraving / foil cards / laser-engraved wood / sleeves",
+ "MOQ 50 套起": "From 50 sets",
+ "VIP 客户专属调配 VIP Salon": "VIP Salon — private blending",
+ "为银行、高尔夫俱乐部、车主会等高端 VIP 客户提供定制调香体验，并建立永久追溯的气味档案。": "Private blending experiences for VIP clients, with a permanent scent archive.",
+ "专属气味档案": "Personal scent archive",
+ "包含服务：一对一诊疗问讯 / 调香师定制 / 个人调配配方留存": "Includes: 1-on-1 consultation / perfumer-made blend / formula kept on file",
+ "P.37 · Nature Spectrum / 元境自然图谱：花草石山河湖海": "P.37 · Nature Spectrum",
+ "🌸 花 (Flowers)": "🌸 Flowers",
+ "大马士革玫瑰 · 茉莉 · 洋甘菊。抚慰情绪，滋养女性心气。": "Damask rose · jasmine · chamomile — tender and comforting.",
+ "🌿 草/森林 (Forests)": "🌿 Forests",
+ "高原薰衣草 · 薄荷 · 尤加利 · 沉香冷杉。净化空间，畅通呼吸。": "Alpine lavender · peppermint · eucalyptus · fir — clear, open air.",
+ "🪨 石 (Stones/Aroma)": "🪨 Stones",
+ "火山岩 · 紫水晶 · 汉白玉香盘。扩香媒介与金石质感相映。": "Volcanic rock · amethyst · marble — diffusion with mineral weight.",
+ "⛰️ 山/雪山 (Mountains)": "⛰️ Mountains",
+ "喜马拉雅雪松 · 高山冰川泉水。沉稳定轴，接地生根。": "Himalayan cedar · glacial water — grounded and steady.",
+ "🌊 河/湖/海 (Waters & Oceans)": "🌊 Waters",
+ "元境水相蒸馏纯露 · 海盐冷萃 · 澄澈如镜的深层心灵疗愈。": "Distilled hydrosols and sea-salt coolness, clear as a mirror.",
+ "❄️ 冰雪/松针 (Glacier Ice)": "❄️ Glacier Ice",
+ "清冽透彻的空气质感，将雪山冰川的纯净能量注入每一滴作品。": "Crisp, transparent air — glacier purity in every drop.",
+ "P.38 · OEM/ODM Manufacturing / 高定配方代工与配方研发": "P.38 · White Label & OEM/ODM",
+ "高定配方打样 Formula R&D": "Formula R&D",
+ "依托 23 年临床经验与 225 款成熟作品库，最快 7 天内完成专属香气配方打样与色谱检测。": "Two decades of practice and 225 proven works — samples and GC-MS checks in as little as seven days.",
+ "小批量柔性灌装 Flexible Production": "Flexible small-batch filling",
+ "打破传统代工工厂高门槛，支持百件级小批量灌装与贴牌，降低独立品牌试错成本。": "No factory-scale minimums: filling and labelling from a few hundred units, so independent brands can test affordably.",
+ "支持起订：最小 100 瓶起灌 / 紫晶瓶与环保包材全套匹配": "From 100 bottles / violet glass and eco packaging matched",
+ "配方储备：225+ 现成配方 / 单批次 GC-MS 检测保障": "225+ ready formulas / GC-MS checked per batch",
+ "三大工作室研发 · 柔性起订 · 标准灌装": "Three studios · Flexible minimums · Standard filling",
+ "P.39 · Corporate Wellness / 企业健康与员工芳疗减压工作坊": "P.39 · Corporate Wellness",
+ "企业员工减压芳疗课": "Workplace scent & stress sessions",
+ "为知名企业 HR 团队提供“职场香气减压”体验课，指导员工现场手作个性化滚珠精油与睡眠喷雾。": "Hands-on sessions for HR teams — staff blend their own roll-ons and sleep mists.",
+ "高管私人定制静心研习": "Executive quiet retreats",
+ "在竹林与茶室空间为高管层定制深层冥想与香气定轴仪式，释放长期经营压力。": "Meditation and scent rituals for leadership teams, in bamboo and tea-room settings.",
+ "企业团建 · 高管减压 · 线下手作工作坊": "Team building · Executive calm · Hands-on workshops",
+ "P.40 · Partner Policies / 经销商与加盟合作政策": "P.40 · Partner Policies",
+ "透明、稳健的合作伙伴支持体系。": "Transparent, steady support for partners.",
+ "区域独家保护政策": "Regional exclusivity",
+ "严格的区域价格管控体系，确保经销商合理利润与品牌形象。": "Firm regional price discipline protects partner margins and the brand.",
+ "买手店 & 展厅配货": "Boutiques & showrooms",
+ "低起订量试调、样品陈列托盘与陈列美学物料全套支持。": "Low trial minimums, sample trays and full display materials.",
+ "定期调换货机制": "Seasonal exchange",
+ "灵活的季节产品调换支持，降低合作伙伴库存周转风险。": "Flexible seasonal exchanges lower inventory risk.",
+ "零售与 VIP 尊享价全覆盖": "Retail & VIP pricing, fully covered",
+ "P.41 · UNIO Academy / 芳疗师培与气味沙龙": "P.41 · UNIO Academy",
+ "传递专业芳疗知识与感官美学。": "Professional aromatherapy knowledge, taught with sensory beauty.",
+ "芳疗师实战研修班": "Aromatherapist practicum",
+ "包含单方精油分子学、复方协同比重、一人一方诊断法与理疗手法研习。": "Single-oil chemistry, synergy ratios, personal-formula method and hands-on practice.",
+ "品牌气味沙龙与体验课": "Scent salons & taster classes",
+ "为合作空间提供线下调香沙龙、节气气味体验与生活方式分享讲座。": "Blending salons, solar-term scent experiences and lifestyle talks for partner spaces.",
+ "P.42 · Sustainability / 可持续承诺与环保": "P.42 · Sustainability",
+ "尊重自然生命，守护纯净生态。": "Respect for living nature; care for a clean ecology.",
+ "公平贸易与有机农场": "Fair trade & organic farms",
+ "与全球中小独立农场直接合作，支持可持续采摘与土壤保护。": "Direct partnerships with small independent farms; sustainable harvest and soil care.",
+ "纯自然无化学添加": "Natural, nothing synthetic added",
+ "沿用早期档案中严选的全球原生与有机蒸馏原料，具备 COA / MSDS 专业报告。": "Carefully chosen native and organic distilled materials, with COA / MSDS records.",
+ "100% 零残忍 (Cruelty-Free)": "100% cruelty-free",
+ "绝不进行任何动物实验，所有测试均在志愿者与实验室完成。": "Never tested on animals — volunteers and laboratory only.",
+ "紫晶瓶高避光可循环": "Violet glass, light-protective & reusable",
+ "采用能够阻隔可见光的高级紫晶玻璃瓶，可反复清洗并回收。": "Premium violet glass blocks visible light; washable and recyclable.",
+ "P.43 · Case Studies / 精选合作空间案例": "P.43 · Case Studies",
+ "气味融入生活场景的真实记录。": "Real records of scent woven into daily life.",
+ "CASE 01 · 杭州松林山居酒店": "CASE 01 · Pine Mountain Hotel, Hangzhou",
+ "精品美学酒店": "Boutique hotel",
+ "山林主题专属全区香氛": "Forest-themed scenting throughout",
+ "结合木系冷杉与水系岩兰草，为山居客房打造“入山息心”主题散香方案，提升客户留存与赞誉。": "Fir and vetiver composed a “rest in the mountains” scent for guest rooms — guests stayed longer and said so.",
+ "空间实景照片预留 / 酒店大堂或客房": "Hotel photography to come",
+ "CASE 02 · 成都静心瑜伽舍": "CASE 02 · Quiet Yoga House, Chengdu",
+ "瑜伽与冥想美学空间": "Yoga & meditation space",
+ "灵系复方与纯露习练伴手礼": "Soul blends & hydrosol gifts",
+ "引入开悟 (H-11) 与玫瑰纯露，作为会员高阶课后冷敷与芳疗伴手礼，深受会员好评。": "Soul blends and rose hydrosol became post-class rituals and member gifts — much loved.",
+ "空间实景照片预留 / 瑜伽舍与伴手礼": "Studio photography to come",
+ "P.44 · Partnership Guide / 品牌合作与接洽流程": "P.44 · Partnership Guide",
+ "标准化商务流程 · 高效专业响应": "A clear process, answered promptly.",
+ "需求初诊与沟通": "1 · First conversation",
+ "明确空间调性、礼赠预算或代工需求。": "Space character, gift budget, or manufacturing needs — we clarify together.",
+ "香气寄样与打样": "2 · Samples",
+ "寄送 2-3 款主题香气样品与包材小样。": "Two or three scent samples with packaging swatches.",
+ "签约与打样确认": "3 · Agreement",
+ "签署商务合同并确认生产标准样卡。": "Contract signed; production standard confirmed.",
+ "标准化交付与售后": "4 · Delivery & care",
+ "P.45 · 封底与商务接洽": "P.45 · Back Cover & Enquiries",
+ "让植物、身体与空间在更长的时间里相遇。期待与您携手开启长期芳香合作。": "Let plants, body and space meet over a longer time. We would be glad to begin a lasting partnership with you.",
+ "官方网站: unioaroma.com": "Website: unioaroma.com",
+ "商务合作: partner@unioaroma.com": "Partnerships: partner@unioaroma.com",
+ "微信公众号: UNIO元香官方": "WeChat: UNIO元香官方",
+ "全球展厅: 成都 · 宁波 · 芭提雅": "Studios: Chengdu · Ningbo · Pattaya",
+ "成都 · 宁波 · 泰国芭提雅 跨域研发。": "Chengdu · Ningbo · Pattaya — research across climates.",
+ "点击卡片可查看成分明细、萃取部位与检定报告": "Tap a card for ingredients, plant part and test record",
+ "冷压离心离析技术，未精炼全活性脂质": "Cold-pressed, unrefined, fully active lipids",
+ "精准分子协同复配，支持一人一方微调": "Composed in synergy; personal fine-tuning available",
+ "金系 Metal (18款) · 呼吸与理气": "Metal (18) · Breath & clarity",
+ "以白千层、尤加利、乳香等为主，清醒通透，舒缓上呼吸道。": "Cajeput, eucalyptus and frankincense — clear and open.",
+ "木系 Wood Part 1 (16款) · 疏肝与舒展": "Wood Part 1 (16) · Stretch & forest",
+ "包含松针、丝柏、樟树等，散发郁郁森林气息，提升机体活力。": "Pine, cypress and camphor — deep forest air.",
+ "木系 Wood Part 2 (20款) · 树脂与森林沉降": "Wood Part 2 (20) · Resins & stillness",
+ "包含沉香、冷杉、杜松子等珍稀木质萃取，带来安稳与静心支持。": "Agarwood, fir and juniper — rare woods for steadiness.",
+ "水系 Water (11款) · 固本与沉静": "Water (11) · Roots & stillness",
+ "岩兰草、老山檀香、广藿香等根部与深层油脂，凝神固本。": "Vetiver, sandalwood and patchouli — deep roots, quiet mind.",
+ "火系 Fire (10款) · 温煦与欢愉": "Fire (10) · Warmth & joy",
+ "依兰依兰、甜橙、黑胡椒等，唤醒热情与温暖能量。": "Ylang ylang, sweet orange and black pepper — warmth awakened.",
+ "土系 Earth (11款) · 中正与归元": "Earth (11) · Centre & return",
+ "小豆蔻、藏茴香、莳萝等，温和理气，帮助运化与接地感。": "Cardamom, caraway and dill — gentle, grounding, digestive ease.",
+ "基础植物油 Part 1 (20款) · 冷压油脂": "Base Oils Part 1 (20) · Cold-pressed",
+ "荷荷巴油、阿甘油、甜杏仁油等高纯度调配基底。": "Jojoba, argan and sweet almond — high-purity blending bases.",
+ "基础植物油 Part 2 (19款) · 稀有与浸泡油": "Base Oils Part 2 (19) · Rare & infused",
+ "圣约翰草浸泡油、金盏花油、玫瑰果油等强效修护油脂。": "St John’s wort, calendula and rosehip — rich, restorative oils.",
+ "身 Body · 18款身体平衡复方": "Body · 18 balance blends",
+ "关注肌肉张力、血液循环与生理节律照护。": "For muscle tension, circulation and daily rhythm care.",
+ "心 Mind · 16款情绪减压复方": "Mind · 16 easing blends",
+ "安抚焦虑、改善睡眠质量与平复思绪。": "For anxious days, better sleep and a quieter mind.",
+ "灵 Soul · 16款冥想灵感复方": "Soul · 16 meditation blends",
+ "助益瑜伽、禅修与深层自我对话。": "For yoga, meditation and deep self-dialogue.",
+ "清净系 Purify (14款) · 水油平衡与收敛": "Purify (14) · Balance & refine",
+ "净化毛孔、调理油脂与收敛肤感。": "For pores, oil balance and a refined feel.",
+ "润养系 Nourish (14款) · 深度补水与弹润": "Nourish (14) · Deep hydration",
+ "强健屏障、改善暗沉与深度注水。": "For barrier support, dullness and deep hydration.",
+ "舒缓系 Soothe (13款) · 敏感修护与退红": "Soothe (13) · Sensitive care",
+ "抚平刺痛、安抚泛红与脆弱肌肤修护。": "For stinging, redness and fragile skin.",
+ "香境 Realm (5款) · 空间扩香与喷雾": "Realm (5) · Diffusion & mists",
+ "以气味重构空间氛围与居室节奏。": "Scent reshaping the mood and rhythm of a room.",
+ "禅思 Zen (5款) · 沉香线香与手作器物": "Zen (5) · Incense & handmade objects",
+ "静心品香与手工质感器物。": "Quiet incense appreciation and handmade texture.",
+ "收录 18 款身体调理复方：呼吸清咽、暖宫温经、舒缓肩颈、深眠体感等，每款含 3-5 成分科学配方构成与 Alice 配方试验手记。": "18 body blends, each of 3–5 composed ingredients with Alice’s blending notes.",
+ "收录 16 款心智调频复方：深度专注、减压平息、安睡深眠、灵感涌动等。": "16 mind blends: deep focus, pressure release, sound sleep, inspiration.",
+ "收录 16 款灵魂安顿复方：极境归真、觉知开悟、心轮绽放、禅修定慧等。": "16 soul blends: return, awakening, heart-opening, meditation.",
+ "有机植物纯露水相，补水湿敷、抗敏退红、控油修护。": "Organic hydrosol waters for hydration, calm and balance.",
+ "空间黑岩扩香器物，禅修安神、静心养气。": "Dark-stone diffusion objects for meditation and quiet.",
+ "225 款全系作品速览：四大系列完整价格表与档案编号索引。": "All 225 works at a glance: full price list and archive index.",
+ "225款 完整索引与矩阵": "225 · Complete index",
+ "元系列 (124款) 单方与基础油": "Yuan (124) singles & carriers",
+ "合系列 (50款) 身心灵协同复方": "He (50) body-mind-soul blends",
+ "生系列 (41款) 有机纯露水相": "Sheng (41) organic hydrosols",
+ "香系列 (10款) 空间扩香与器物": "Xiang (10) space objects",
+ "合系列 (身心灵协力复方) 与生系列 (活性水相纯露) 检索矩阵": "He blends & Sheng hydrosols — search matrix",
+ "香系列 (Jing Ambient Objects) 与 225 款全图谱价格金字塔": "Xiang objects & the 225-work price pyramid",
+ "一人一方与配方算法": "Personal formulas & matching",
+ "一人一方前诊与日常身心气场调和": "Personal consultation and everyday balance",
+ "一人一方前诊精油调配、身体按摩基底油与有机纯露敷面。": "Personal blending, massage carriers and hydrosol compresses.",
+ "商业方案与空间定制": "Commercial & space customisation",
+ "含详细成分比例、COA 检测卡与调配建议。": "With ingredient ratios, COA card and blending guidance.",
+ "结合芳疗师 20 年经验与智能匹配系统，针对个人体质与状态调配专属方案。": "Two decades of aromatherapy practice with a matching system, composed for your state today.",
+ "空间意境香气": "Scented space",
+ "无火扩香 · 沉香线香": "Flameless diffusion · Agarwood incense",
+ "灵系复方天然无火扩香、手作沉香线香与氛围空间喷雾。": "Soul blends as flameless diffusion, handmade incense and room mists.",
+ "改善睡眠 · 提振专注": "Sleep · Focus",
+ "深度冥想 · 身心安顿": "Meditation · Settling",
+ "前诊调配 · 按摩油": "Personal blending · Massage oils",
+ "细密温和水相微小水分子": "Fine, gentle water molecules",
+ "纯正天然与源头检定": "Natural, verified at source",
+ "GC-MS 色谱档案备查 · 全球产地直供": "GC-MS records on file · Direct from origin",
+ "38款": "38 works",
+ "86款": "86 works",
+ "元/合/生/香 四大系列": "Four series: Yuan / He / Sheng / Xiang",
+ "元境寻香，": "Seeking scent at the origin,",
+ "元 · 植物单方精油与基础植物油": "Yuan · Single oils & carriers",
+ "合 · 身 · 心 · 灵 三维协同复方": "He · Body, mind & soul blends",
+ "生 · 有机头道蒸馏水相": "Sheng · First-distillation hydrosols",
+ "香 · 空间扩香与手作禅意器物": "Xiang · Space diffusion & handmade objects",
+ "生系列 41 款纯露仅冷凝萃取第一阶段饱和水相，富含高浓度微量溶脂性精油分子。": "Sheng hydrosols take only the first saturated water of distillation, rich in trace oil molecules.",
+ "上一页": "Previous",
+ "下一页": "Next",
+ "上一页 [←]": "Previous [←]",
+ "下一页 [→]": "Next [→]",
+ "点击翻至上一页": "Previous page",
+ "点击翻至下一页": "Next page",
+ "点击左侧翻回上一页": "Tap left for previous",
+ "点击右侧翻向下一页": "Tap right for next",
+ "单页翻阅": "Single page",
+ "全景平铺": "Overview",
+ "连续卷轴": "Scroll",
+ "海报全景总览": "Poster overview",
+ "点击任意缩略页即可跳转阅读该页 · 每页均完整呈现 1:1 内容": "Tap any thumbnail to read that page at full size",
+ "章节速达:": "Chapters:",
+ "快速跳转至指定页": "Jump to page",
+ "快速跳转到任意页": "Jump to any page",
+ "直达指定页": "Go to page",
+ "输入 1 至 45 页码，或点击下方主要章节标记。": "Enter a page from 1 to 45, or tap a chapter below.",
+ "跳转": "Go",
+ "跳转:": "Jump:",
+ "封面": "Cover",
+ "封面 P.01": "Cover P.01",
+ "扉页 P.02": "Flyleaf P.02",
+ "起源 P.03": "Origin P.03",
+ "目录 P.04": "Contents P.04",
+ "总图谱": "Master Index",
+ "封底": "Back cover",
+ "官方联系与展厅": "Contact & studios",
+ "100% 全屏": "Fullscreen",
+ "100% 全屏沉浸阅读": "Fullscreen reading",
+ "缩放 / 退出全屏 (Esc)": "Zoom / exit fullscreen (Esc)",
+ "自动翻页": "Auto-flip",
+ "开启自动巡航": "Start auto-flip",
+ "暂停自动巡航": "Pause auto-flip",
+ "点击开启自动巡航翻页": "Start auto-flip",
+ "点击暂停自动巡航翻页": "Pause auto-flip",
+ "古典优雅配乐": "Classical piano",
+ "配乐已静音": "Music muted",
+ "配乐静音": "Mute music",
+ "点击开启古典优雅钢琴配乐": "Play classical piano",
+ "点击开启古典优雅钢琴配乐与翻页音效": "Play piano & page sounds",
+ "古典优雅钢琴配乐 (萨蒂: 吉诺佩蒂No.1) 已开启": "Classical piano on (Satie: Gymnopédie No.1)",
+ "古典优雅钢琴配乐 (萨蒂: 吉诺佩蒂No.1) 与翻页音效已开启": "Piano & page sounds on (Satie: Gymnopédie No.1)",
+ "左右划动手势 / 点击边缘 / 键盘 (← →) 均可翻页": "Swipe, tap edges, or use ← → keys",
+ "画册翻页": "Turn pages",
+ "导出 / 下载画册 (1:1)": "Export / download (1:1)",
+ "画册 1:1 本地导出与桌面保存": "Export & save the book",
+ "支持一次性打包导出全书 45 页高清 JPEG 压缩包、单文件离线 HTML 或 1:1 矢量 PDF。": "Export all 45 pages as a JPEG bundle, a single offline HTML file, or a 1:1 vector PDF.",
+ "推荐 · 高清全图集": "Recommended · Full image set",
+ "打包导出全部 45 页 (ZIP)": "Export all 45 pages (ZIP)",
+ "自动逐页高清捕捉全书 45 页画面，打包压缩为单文件 ZIP 包（下载解压即得 P.01-P.45 高清图片）。": "Captures every page in high resolution into one ZIP (P.01–P.45 images inside).",
+ "单文件 1:1 离线 HTML": "Single-file offline HTML",
+ "下载 HTML (.html)": "Download HTML (.html)",
+ "下载为单文件 `.html`，放到桌面后无需联网即可双击在浏览器中直接翻阅 45 页画册。": "One .html file on your desktop — open it offline and flip through all 45 pages.",
+ "1:1 矢量 PDF 导出": "1:1 vector PDF",
+ "另存为 1:1 PDF": "Save as 1:1 PDF",
+ "打印 / PDF": "Print / PDF",
+ "调用标准矢量 1:1 格式，直接通过浏览器另存为矢量 PDF，完美保持 A4/画刊级高保真排版。": "Vector 1:1 via your browser’s Save-as-PDF, keeping print-grade layout.",
+ "当前页 JPEG 单图": "Current page as JPEG",
+ "一次性打包导出全部 45 页 JPEG": "Export all 45 pages as JPEG",
+ "正在处理...": "Working…",
+ "正在生成 1:1 高清打印图像（请稍候）...": "Rendering high-resolution page…",
+ "正在捕捉当前 1:1 页面高分辨率画面...": "Capturing current page…",
+ "准备开始一次性打包全部 45 页高清 JPEG，请稍候...": "Preparing to bundle all 45 pages…",
+ "全部 45 页高清画面捕捉完成，正在打包压缩 ZIP 压缩包...": "All 45 pages captured — building ZIP…",
+ "🎉 全部 45 页高清 JPEG 压缩包 (ZIP) 已成功导出并开始下载！": "🎉 All 45 pages exported — download started!",
+ "正在捕捉全书 45 页完整 1:1 结构与底图，生成单文件离线 HTML 画册...": "Capturing all 45 pages for the offline HTML book…",
+ "全书 45 页离线交互 HTML 画册已完美成功导出并开始下载！": "Offline HTML book exported — download started!",
+ "已唤起 1:1 PDF 打印窗口，请在目标打印机中选择“另存为 PDF”": "Print window open — choose “Save as PDF”",
+ "导出 JPEG 图像时出错，请重试": "JPEG export failed, please retry",
+ "一次性打包导出 JPEG 时出错，请重试": "Bundle export failed, please retry",
+ "导出 HTML 时出错，请重试": "HTML export failed, please retry",
+ "打印导出时出错，请重试": "Print export failed, please retry",
+ "未找到画册页面，请先切换至画册视图": "Book page not found — switch to book view first",
+ "页面容器丢失": "Page container missing",
+ "正在构建压缩包...": "Building archive…",
+ "UNIO 元香 (45页离线画册)": "UNIO AROMA (45-page offline book)",
+ "UNIO 元香 - 45页品牌画册与全景采购指南 (1:1 离线完整版)": "UNIO AROMA — 45-Page Brand Book & Buying Guide (offline)",
+ "UNIO AROMA · 2003-2026 · 双击本文件即可离线阅读，支持键盘 ← → / A D / 空格翻页": "UNIO AROMA · 2003–2026 · Offline reading; ← → / A D / Space to turn pages",
+ "UNIO AROMA 品牌典藏画册 · 2003-2026": "UNIO AROMA Brand Book · 2003–2026",
+ "ORIGINAL HARMONY SANCTUARY · 支持电子版与高清 JPEG 导出。": "ORIGINAL HARMONY SANCTUARY · Digital & high-resolution JPEG export.",
+ "P.01 品牌封面 Cover (极简象征)": "P.01 Cover",
+ "P.02 扉页：元境生境纯粹之美 Flyleaf": "P.02 Flyleaf — Pure Beauty of Origin",
+ "P.03 品牌起源与 Alice 档案 Origin & Alice Archive": "P.03 Origin & Alice Archive",
+ "P.04 全册 45 页目录指南 Master Contents": "P.04 Master Contents",
+ "P.05 芳香哲学与五行相生 Philosophy": "P.05 Philosophy",
+ "P.06 全球原产地 Origins Map": "P.06 Origins Map",
+ "P.07 元境萃取 Distillation": "P.07 Distillation",
+ "P.08 元境检测 Testing & Safety": "P.08 Testing & Safety",
+ "P.09 香气工坊 Studios": "P.09 Studios",
+ "P.10 元系概述 Yuan Overview": "P.10 Yuan Overview",
+ "P.11 元系 金 Elemental Metal": "P.11 Yuan · Metal",
+ "P.12 元系 木 Elemental Wood Part 1": "P.12 Yuan · Wood Part 1",
+ "P.13 元系 木 Elemental Wood Part 2": "P.13 Yuan · Wood Part 2",
+ "P.14 元系 水 Elemental Water": "P.14 Yuan · Water",
+ "P.15 元系 火 Elemental Fire": "P.15 Yuan · Fire",
+ "P.16 元系 土 Elemental Earth": "P.16 Yuan · Earth",
+ "P.17 植物基底油 Base Oils Part 1": "P.17 Base Oils Part 1",
+ "P.18 植物基底油 Base Oils Part 2": "P.18 Base Oils Part 2",
+ "P.19 配方哲学 Blending Science": "P.19 Blending Science",
+ "P.20 合系概述 He Series Overview": "P.20 He Overview",
+ "P.21 合系 身 Body": "P.21 He · Body",
+ "P.22 合系 心 Mind": "P.22 He · Mind",
+ "P.23 合系 灵 Soul": "P.23 He · Soul",
+ "P.24 生系概述 Sheng Series Overview": "P.24 Sheng Overview",
+ "P.25 生系 净 Purify": "P.25 Sheng · Purify",
+ "P.26 生系 养 Nourish": "P.26 Sheng · Nourish",
+ "P.27 生系 舒 Soothe": "P.27 Sheng · Soothe",
+ "P.28 香系概述 Jing Series Overview": "P.28 Xiang Overview",
+ "P.29 香系 香境 Realm": "P.29 Xiang · Realm",
+ "P.30 香系 禅思 Zen": "P.30 Xiang · Zen",
+ "P.31 全系总图谱 Master Index Pt 1": "P.31 Master Index Pt 1",
+ "P.32 全系总图谱 Master Index Pt 2": "P.32 Master Index Pt 2",
+ "P.33 全系总图谱 Master Index Pt 3": "P.33 Master Index Pt 3",
+ "P.34 交互检索 Interactive Search": "P.34 Interactive Search",
+ "P.35 商业空间与酒店SPA香氛 Commercial Scenting & Hotel": "P.35 Commercial Scenting & Hotels",
+ "P.36 企业团体订制与VIP礼盒 Custom Corporate Gifts": "P.36 Corporate Gifts",
+ "P.37 元境自然图谱：花草石山河湖海 Nature Spectrum": "P.37 Nature Spectrum",
+ "P.38 高定配方代工与OEM/ODM White Label & OEM/ODM": "P.38 White Label & OEM/ODM",
+ "P.39 企业健康与员工芳疗工作坊 Wellness Salons": "P.39 Wellness Salons",
+ "P.40 渠道加盟与独家保护 Boutique Wholesale Policy": "P.40 Wholesale Policy",
+ "P.41 学院与芳疗师赋能 UNIO Academy": "P.41 UNIO Academy",
+ "P.42 绿色生态与可持续 Organic Farm Sustainability": "P.42 Sustainability",
+ "P.43 商业跨界与空间案例 B2B Case Showcase": "P.43 Case Showcase",
+ "P.44 品牌愿景与永续典藏 Brand Vision": "P.44 Brand Vision",
+ "P.45 封底与商务联系 Back Cover & Business Enquiries": "P.45 Back Cover & Enquiries",
+ "五行": "Five elements",
+ "金": "Metal",
+ "木": "Wood",
+ "水": "Water",
+ "火": "Fire",
+ "土": "Earth",
+ "基础": "Base",
+ "身体": "Body",
+ "心智": "Mind",
+ "灵魂": "Soul",
+ "清净": "Purify",
+ "润养": "Nourish",
+ "舒缓": "Soothe",
+ "香境": "Realm",
+ "禅思": "Zen",
+ "元系 金": "Yuan · Metal",
+ "元系 木": "Yuan · Wood",
+ "元系 水": "Yuan · Water",
+ "元系 火": "Yuan · Fire",
+ "元系 土": "Yuan · Earth",
+ "合系 身": "He · Body",
+ "合系 心": "He · Mind",
+ "合系 灵": "He · Soul",
+ "生系": "Sheng",
+ "香系": "Xiang",
+ "五行属金的单方精油与基础油，清冽提神、呼吸畅通。": "Metal-element singles and carriers — clear and breath-opening.",
+ "五行属木的单方精油，舒展肝气、生机焕发。": "Wood-element singles — stretching, green, alive.",
+ "五行属水的单方精油，沉静滋养、平衡情绪。": "Water-element singles — quiet, nourishing, balancing.",
+ "五行属火的单方精油，温暖身心、提振阳气。": "Fire-element singles — warm and uplifting.",
+ "五行属土的单方精油，安神定志、大地气息。": "Earth-element singles — settled, earthy, steady.",
+ "上一页 (← / A 键)": "Previous (← / A)",
+ "下一页 (→ / D 键)": "Next (→ / D)",
+ "上一页 (← / 键盘)": "Previous (←)",
+ "下一页 (→ / 键盘)": "Next (→)",
+ "包含详细成分比例、COA 检测卡与调配建议。": "Ingredient ratios, COA card and blending guidance inside.",
+ "天然原石、沉香与匠人手作美学器物": "Natural stone, agarwood and handmade objects",
+ "高端 SPA & 疗愈馆": "Spas & wellness houses",
+ "全球原萃": "Global origin"
+};
+
 
 import { elementToPNGDataURL, printElementAsPNG } from '../utils/printExport';
 import { 
@@ -154,6 +646,12 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
   onNavigateToCatalog,
   initialFullscreen = false
 }) => {
+  const lang = useLang();
+  const currency = useCurrency();
+  const tr = (s: string) => (lang === 'en' ? (BOOK_EN[s] || s) : s);
+  const pName = (p: ProductItem) => (lang === 'en' ? (p.en || p.cn) : p.cn);
+  const pDesc = (p: ProductItem) => (lang === 'en' ? (PRODUCT_EN_NOTES[p.code] || p.en || '') : (p.shortDesc || ''));
+  const pPrice = (p: ProductItem) => (p.prices[0] ? formatPrice(p.prices[0], currency) : '');
   const [viewMode, setViewMode] = useState<'flip' | 'overview'>('flip');
   const [currentPage, setCurrentPage] = useState<number>(0);
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
@@ -552,7 +1050,7 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
     if (isCapturing) return;
     setIsCapturing(true);
     setExportProgress(0);
-    setExportStatus('准备开始一次性打包全部 45 页高清 JPEG，请稍候...');
+    setExportStatus(tr('准备开始一次性打包全部 45 页高清 JPEG，请稍候...'));
     
     const originalPage = currentPage;
     const originalViewMode = viewMode;
@@ -566,7 +1064,7 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
         const pageNumStr = String(i + 1).padStart(2, '0');
         const pct = Math.round(((i + 1) / TOTAL_PAGES) * 100);
         setExportProgress(pct);
-        setExportStatus(`正在生成第 ${i + 1} / ${TOTAL_PAGES} 页 (P.${pageNumStr}) 高清 JPEG [${pct}%]...`);
+        setExportStatus(lang === 'en' ? `Rendering page ${i + 1} / ${TOTAL_PAGES} (P.${pageNumStr}) [${pct}%]…` : `正在生成第 ${i + 1} / ${TOTAL_PAGES} 页 (P.${pageNumStr}) 高清 JPEG [${pct}%]...`);
 
         // Wait 150ms for React DOM to settle
         await new Promise((resolve) => setTimeout(resolve, 150));
@@ -587,9 +1085,9 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
         zip.file(`UNIO_BrandBook_P${pageNumStr}.jpg`, base64Data, { base64: true });
       }
 
-      setExportStatus('全部 45 页高清画面捕捉完成，正在打包压缩 ZIP 压缩包...');
+      setExportStatus(tr('全部 45 页高清画面捕捉完成，正在打包压缩 ZIP 压缩包...'));
       const zipContent = await zip.generateAsync({ type: 'blob' }, (metadata) => {
-        setExportStatus(`正在构建压缩包... [${Math.round(metadata.percent)}%]`);
+        setExportStatus(lang === 'en' ? `Building archive… [${Math.round(metadata.percent)}%]` : `正在构建压缩包... [${Math.round(metadata.percent)}%]`);
       });
 
       const link = document.createElement('a');
@@ -599,10 +1097,10 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
       link.click();
       document.body.removeChild(link);
 
-      setExportStatus('🎉 全部 45 页高清 JPEG 压缩包 (ZIP) 已成功导出并开始下载！');
+      setExportStatus(tr('🎉 全部 45 页高清 JPEG 压缩包 (ZIP) 已成功导出并开始下载！'));
     } catch (err) {
       console.error('Batch JPEG Zip Export Error:', err);
-      setExportStatus('一次性打包导出 JPEG 时出错，请重试');
+      setExportStatus(tr('一次性打包导出 JPEG 时出错，请重试'));
     } finally {
       setCurrentPage(originalPage);
       setViewMode(originalViewMode);
@@ -614,12 +1112,12 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
   const handleExportCurrentPageJPEG = async () => {
     const el = document.getElementById('brand-book-page-container');
     if (!el) {
-      setExportStatus('未找到画册页面，请先切换至画册视图');
+      setExportStatus(tr('未找到画册页面，请先切换至画册视图'));
       return;
     }
     try {
       setIsCapturing(true);
-      setExportStatus('正在捕捉当前 1:1 页面高分辨率画面...');
+      setExportStatus(tr('正在捕捉当前 1:1 页面高分辨率画面...'));
       
       let imgData = '';
       try {
@@ -627,7 +1125,7 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
         imgData = await elementToPNGDataURL(el, 2, '#2c2a26', 'jpeg', 0.95, true);
       } catch (err) {
         console.error('elementToPNGDataURL failed:', err);
-        setExportStatus('导出 JPEG 图像时出错，请重试');
+        setExportStatus(tr('导出 JPEG 图像时出错，请重试'));
         return;
       }
 
@@ -637,10 +1135,10 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      setExportStatus(`P.${currentPage + 1} 页画册 JPEG 图像已成功保存！`);
+      setExportStatus(lang === 'en' ? `Page P.${currentPage + 1} JPEG saved!` : `P.${currentPage + 1} 页画册 JPEG 图像已成功保存！`);
     } catch (err) {
       console.error('JPEG Export Error:', err);
-      setExportStatus('导出 JPEG 图像时出错，请重试');
+      setExportStatus(tr('导出 JPEG 图像时出错，请重试'));
     } finally {
       setIsCapturing(false);
     }
@@ -649,8 +1147,8 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
   // 2. Export Standalone 1:1 Offline Interactive HTML File
   const handleExportOfflineHTML = async () => {
     try {
-      setExportStatus('正在捕捉全书 45 页完整 1:1 结构与底图，生成单文件离线 HTML 画册...');
-      const pageTitles = BOOK_PAGE_TITLES;
+      setExportStatus(tr('正在捕捉全书 45 页完整 1:1 结构与底图，生成单文件离线 HTML 画册...'));
+      const pageTitles = lang === 'en' ? BOOK_PAGE_TITLES.map((s) => BOOK_EN[s] || s) : BOOK_PAGE_TITLES;
 
       // 每页章节内容描述（保证 45 页全部有内容）
       const pageDescs = pageTitles.map((t: string) => {
@@ -719,7 +1217,7 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
       const assetMap = new Map<string, string>();
       const registerAsset = async (src: string) => {
         if (!src || assetMap.has(src)) return;
-        setExportStatus(`正在封装素材 ${assetMap.size + 1}，生成单文件离线 HTML...`);
+        setExportStatus(lang === 'en' ? `Packing asset ${assetMap.size + 1}, building offline HTML…` : `正在封装素材 ${assetMap.size + 1}，生成单文件离线 HTML...`);
         const dataUrl = await imgToDataURL(src);
         const abs = new URL(src, window.location.origin).href;
         assetMap.set(src, dataUrl);
@@ -780,7 +1278,7 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>UNIO 元香 - 45页品牌画册与全景采购指南 (1:1 离线完整版)</title>
+  <title>{tr("UNIO 元香 - 45页品牌画册与全景采购指南 (1:1 离线完整版)")}</title>
   <style>
     ${cssText}
     * { box-sizing: border-box; }
@@ -808,17 +1306,17 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
 <body class="min-h-screen flex flex-col justify-between p-3 sm:p-6 md:p-8 offline-brand-bg">
 
   <header class="no-print w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-white/15">
-    <h1 class="font-serif text-lg font-bold text-[#d2c4ad]">UNIO 元香 (45页离线画册)</h1>
+    <h1 class="font-serif text-lg font-bold text-[#d2c4ad]">{tr("UNIO 元香 (45页离线画册)")}</h1>
     <div class="flex items-center bg-black/60 p-1 rounded-full border border-white/15 text-xs text-[#d2c4ad]">
-      <button id="btn-mode-flip" onclick="setMode('flip')" class="px-3.5 py-1.5 rounded-full bg-[#d2c4ad] text-[#2c2a26] font-bold">单页翻阅</button>
-      <button id="btn-mode-grid" onclick="setMode('grid')" class="px-3.5 py-1.5 rounded-full hover:text-white">全景平铺</button>
-      <button id="btn-mode-scroll" onclick="setMode('scroll')" class="px-3.5 py-1.5 rounded-full hover:text-white">连续卷轴</button>
+      <button id="btn-mode-flip" onclick="setMode('flip')" class="px-3.5 py-1.5 rounded-full bg-[#d2c4ad] text-[#2c2a26] font-bold">{tr("单页翻阅")}</button>
+      <button id="btn-mode-grid" onclick="setMode('grid')" class="px-3.5 py-1.5 rounded-full hover:text-white">{tr("全景平铺")}</button>
+      <button id="btn-mode-scroll" onclick="setMode('scroll')" class="px-3.5 py-1.5 rounded-full hover:text-white">{tr("连续卷轴")}</button>
     </div>
     <div class="flex items-center gap-2">
       <select id="page-jump" onchange="jumpTo(this.value)" class="bg-black/60 border border-white/15 text-[#d2c4ad] text-xs rounded-full px-3 py-1.5 font-mono">
         ${pageTitles.map((t, i) => `<option value="${i}">P.${String(i + 1).padStart(2, '0')} · ${t}</option>`).join('')}
       </select>
-      <button onclick="window.print()" class="px-3.5 py-1.5 rounded-full bg-[#d2c4ad] text-[#2c2a26] text-xs font-bold">打印 / PDF</button>
+      <button onclick="window.print()" class="px-3.5 py-1.5 rounded-full bg-[#d2c4ad] text-[#2c2a26] text-xs font-bold">{tr("打印 / PDF")}</button>
     </div>
   </header>
 
@@ -836,7 +1334,7 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
   </main>
 
   <footer class="no-print w-full max-w-6xl mx-auto pt-4 mt-6 border-t border-white/10 text-center text-[11px] text-[#b4aca2] font-mono">
-    UNIO AROMA · 2003-2026 · 双击本文件即可离线阅读，支持键盘 ← → / A D / 空格翻页
+    {tr("UNIO AROMA · 2003-2026 · 双击本文件即可离线阅读，支持键盘 ← → / A D / 空格翻页")}
   </footer>
 
   <div id="print-all" class="hidden"></div>
@@ -936,19 +1434,19 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      setExportStatus('全书 45 页离线交互 HTML 画册已完美成功导出并开始下载！');
+      setExportStatus(tr('全书 45 页离线交互 HTML 画册已完美成功导出并开始下载！'));
     } catch (err) {
       console.error('HTML Export Error:', err);
-      setExportStatus('导出 HTML 时出错，请重试');
+      setExportStatus(tr('导出 HTML 时出错，请重试'));
     }
   };
 const handleExportPDFPrint = async () => {
     const el = document.getElementById('brand-book-page-container');
     if (!el) {
-      setExportStatus('未找到画册页面，请先切换至画册视图');
+      setExportStatus(tr('未找到画册页面，请先切换至画册视图'));
       return;
     }
-    setExportStatus('正在生成 1:1 高清打印图像（请稍候）...');
+    setExportStatus(tr('正在生成 1:1 高清打印图像（请稍候）...'));
     try {
       // 等待翻页动画完成，避免抓取到 transform/opacity 中间态导致图层错乱
       await new Promise((r) => setTimeout(r, 450));
@@ -960,10 +1458,10 @@ const handleExportPDFPrint = async () => {
       freshEl.style.opacity = '1';
       await printElementAsPNG(freshEl, 2, true);
       freshEl.style.transform = prevTransform;
-      setExportStatus('已唤起 1:1 PDF 打印窗口，请在目标打印机中选择“另存为 PDF”');
+      setExportStatus(tr('已唤起 1:1 PDF 打印窗口，请在目标打印机中选择“另存为 PDF”'));
     } catch (err) {
       console.error('PDF Print Export Error:', err);
-      setExportStatus('打印导出时出错，请重试');
+      setExportStatus(tr('打印导出时出错，请重试'));
     }
   };
 
@@ -1057,7 +1555,7 @@ const handleExportPDFPrint = async () => {
           <div 
             onClick={(e) => { e.stopPropagation(); handlePrevPage(); }}
             className="absolute left-0 top-0 bottom-0 w-12 sm:w-16 z-30 cursor-pointer group opacity-0 hover:opacity-100 transition-opacity bg-gradient-to-r from-black/60 via-black/20 to-transparent flex items-center justify-start pl-2"
-            title="点击翻至上一页"
+            title={tr('点击翻至上一页')}
           >
             <div className="p-2 rounded-full bg-[#2c2a26]/90 border border-[#d2c4ad]/50 text-[#d2c4ad] shadow-2xl group-hover:scale-110 transition-transform flex items-center gap-1">
               <ChevronLeft className="w-4 h-4" />
@@ -1069,7 +1567,7 @@ const handleExportPDFPrint = async () => {
           <div 
             onClick={(e) => { e.stopPropagation(); handleNextPage(); }}
             className="absolute right-0 top-0 bottom-0 w-12 sm:w-16 z-30 cursor-pointer group opacity-0 hover:opacity-100 transition-opacity bg-gradient-to-l from-black/60 via-black/20 to-transparent flex items-center justify-end pr-2"
-            title="点击翻至下一页"
+            title={tr('点击翻至下一页')}
           >
             <div className="p-2 rounded-full bg-[#2c2a26]/90 border border-[#d2c4ad]/50 text-[#d2c4ad] shadow-2xl group-hover:scale-110 transition-transform flex items-center gap-1">
               <ChevronRight className="w-4 h-4" />
@@ -1149,7 +1647,7 @@ const handleExportPDFPrint = async () => {
                   UnioAroma
                 </h1>
                 <p className="font-serif text-xl sm:text-2xl tracking-[0.4em] text-[#d2c4ad] uppercase font-light">
-                  UNIO · 元香
+                  {tr("UNIO · 元香")}
                 </p>
               </div>
             </div>
@@ -1169,7 +1667,7 @@ const handleExportPDFPrint = async () => {
               <div className="flex items-center gap-2">
                 <UnioLogo size={28} color="#d2c4ad" />
                 <span className="text-xs tracking-[0.25em] text-[#d2c4ad] uppercase font-mono font-semibold">
-                  P.02 · 扉页：元境生境纯粹之美 FLYLEAF
+                  {tr("P.02 · 扉页：元境生境纯粹之美 FLYLEAF")}
                 </span>
               </div>
               <span className="text-[10px] tracking-widest text-[#b4aca2] uppercase font-mono">
@@ -1185,7 +1683,7 @@ const handleExportPDFPrint = async () => {
 
               <div className="p-6 rounded-2xl bg-black/50 border border-[#d2c4ad]/25 backdrop-blur-md space-y-3 max-w-xl shadow-2xl">
                 <p className="text-sm md:text-base leading-relaxed text-[#f6f2eb] font-serif italic">
-                  “从极境撷取芳香，因世界元于一息。”
+                  {tr("“从极境撷取芳香，因世界元于一息。”")}
                 </p>
                 <p className="text-xs text-[#b4aca2] font-light leading-relaxed">
                   CRAFT {YEARS_OF_JOURNEY} Years · COLLECTIONS 4 Series · ORIGINS Global Botanicals 105 处全球产地地标原产地直采。
@@ -1194,20 +1692,20 @@ const handleExportPDFPrint = async () => {
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full pt-2 font-mono text-center text-xs">
                 <div className="p-3 rounded-xl bg-black/50 border border-white/15 backdrop-blur-sm">
-                  <span className="block text-[#d2c4ad] font-serif font-bold text-sm">元系 · 124款</span>
-                  <span className="text-[10px] text-[#b4aca2]">单方与基底油</span>
+                  <span className="block text-[#d2c4ad] font-serif font-bold text-sm">{tr("元系 · 124款")}</span>
+                  <span className="text-[10px] text-[#b4aca2]">{tr("单方与基底油")}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-black/50 border border-white/15 backdrop-blur-sm">
-                  <span className="block text-[#d2c4ad] font-serif font-bold text-sm">合系 · 50款</span>
-                  <span className="text-[10px] text-[#b4aca2]">身心灵复方</span>
+                  <span className="block text-[#d2c4ad] font-serif font-bold text-sm">{tr("合系 · 50款")}</span>
+                  <span className="text-[10px] text-[#b4aca2]">{tr("身心灵复方")}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-black/50 border border-white/15 backdrop-blur-sm">
-                  <span className="block text-[#d2c4ad] font-serif font-bold text-sm">生系 · 41款</span>
-                  <span className="text-[10px] text-[#b4aca2]">有机纯露水相</span>
+                  <span className="block text-[#d2c4ad] font-serif font-bold text-sm">{tr("生系 · 41款")}</span>
+                  <span className="text-[10px] text-[#b4aca2]">{tr("有机纯露水相")}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-black/50 border border-white/15 backdrop-blur-sm">
-                  <span className="block text-[#d2c4ad] font-serif font-bold text-sm">香系 · 10款</span>
-                  <span className="text-[10px] text-[#b4aca2]">空间器物与扩香</span>
+                  <span className="block text-[#d2c4ad] font-serif font-bold text-sm">{tr("香系 · 10款")}</span>
+                  <span className="text-[10px] text-[#b4aca2]">{tr("空间器物与扩香")}</span>
                 </div>
               </div>
             </div>
@@ -1228,38 +1726,38 @@ const handleExportPDFPrint = async () => {
                 <div>
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d2c4ad]/15 border border-[#d2c4ad]/30 text-[#d2c4ad] text-xs font-mono tracking-wider uppercase mb-2.5">
                     <Sparkles className="w-3.5 h-3.5 text-[#d2c4ad]" />
-                    <span>P.03 · 品牌起源与融合秩序</span>
+                    <span>{tr("P.03 · 品牌起源与融合秩序")}</span>
                   </div>
                   <h2 className="font-serif text-3xl md:text-5xl font-normal leading-tight text-[#f6f2eb] mb-2.5">
-                    元境寻香，<br />
-                    <span className="text-[#d2c4ad]">融万物于一息。</span>
+                    {tr("元境寻香，")}<br />
+                    <span className="text-[#d2c4ad]">{tr("融万物于一息。")}</span>
                   </h2>
                   <p className="text-xs md:text-sm leading-relaxed text-[#b4aca2]">
-                    UNIO 元香创立于 2003 年。“UNIO”取意“融合与统一”，代表自然与生命的和谐共生。立足全球 105 处产地地标原产地直采与 GC-MS 色谱严格检测，我们将对生命的温度沉淀为一套可追溯的纯素香气秩序。
+                    {tr("UNIO 元香创立于 2003 年。“UNIO”取意“融合与统一”，代表自然与生命的和谐共生。立足全球 105 处产地地标原产地直采与 GC-MS 色谱严格检测，我们将对生命的温度沉淀为一套可追溯的纯素香气秩序。")}
                   </p>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-white/5 backdrop-blur-md border border-white/15 text-xs text-[#f6f2eb]/90 leading-relaxed border-l-2 border-l-[#d2c4ad] space-y-1">
-                  <p className="font-serif text-sm text-[#d2c4ad] italic">“从极境撷取芳香，因世界元于一息。”</p>
+                  <p className="font-serif text-sm text-[#d2c4ad] italic">{tr("“从极境撷取芳香，因世界元于一息。”")}</p>
                   <p className="text-[10px] text-[#b4aca2] pt-0.5">ORIGINAL HARMONY SANCTUARY · {CHINESE_YEAR_JOURNEY}寻香，始于觉知。</p>
                 </div>
 
                 <div className="grid grid-cols-4 gap-2 text-center">
                   <div className="p-2 rounded-lg bg-white/5 backdrop-blur-md border border-white/10">
                     <span className="font-serif text-lg text-[#d2c4ad] font-bold">2003</span>
-                    <span className="block text-[9px] text-[#b4aca2]">品牌创元</span>
+                    <span className="block text-[9px] text-[#b4aca2]">{tr("品牌创元")}</span>
                   </div>
                   <div className="p-2 rounded-lg bg-white/5 backdrop-blur-md border border-white/10">
                     <span className="font-serif text-lg text-[#d2c4ad] font-bold">50+</span>
-                    <span className="block text-[9px] text-[#b4aca2]">全球原产地</span>
+                    <span className="block text-[9px] text-[#b4aca2]">{tr("全球原产地")}</span>
                   </div>
                   <div className="p-2 rounded-lg bg-white/5 backdrop-blur-md border border-white/10">
                     <span className="font-serif text-lg text-[#d2c4ad] font-bold">226</span>
-                    <span className="block text-[9px] text-[#b4aca2]">独家配方</span>
+                    <span className="block text-[9px] text-[#b4aca2]">{tr("独家配方")}</span>
                   </div>
                   <div className="p-2 rounded-lg bg-white/5 backdrop-blur-md border border-white/10">
                     <span className="font-serif text-lg text-[#d2c4ad] font-bold">23Y</span>
-                    <span className="block text-[9px] text-[#b4aca2]">芳疗沉淀</span>
+                    <span className="block text-[9px] text-[#b4aca2]">{tr("芳疗沉淀")}</span>
                   </div>
                 </div>
 
@@ -1267,10 +1765,10 @@ const handleExportPDFPrint = async () => {
                 <div className="p-3 rounded-xl bg-black/40 border border-[#d2c4ad]/20 backdrop-blur-md space-y-1">
                   <div className="flex items-center gap-1.5 text-[#d2c4ad] font-serif text-xs">
                     <Heart className="w-3 h-3 text-[#d2c4ad] opacity-80" />
-                    <span className="tracking-wide font-medium">敬 品牌创始人 Alice 刘元红女士</span>
+                    <span className="tracking-wide font-medium">{tr("敬 品牌创始人 Alice 刘元红女士")}</span>
                   </div>
                   <p className="text-[11px] text-[#b4aca2] leading-relaxed font-light">
-                    “元”取自创始人中间名。23 年真实临床日记与独立芳疗精神，已永久沉淀为 UNIO 品牌不随波逐流的坚韧灵魂。岁岁闻香，岁岁念你。
+                    {tr("“元”取自创始人中间名。23 年真实临床日记与独立芳疗精神，已永久沉淀为 UNIO 品牌不随波逐流的坚韧灵魂。岁岁闻香，岁岁念你。")}
                   </p>
                 </div>
               </div>
@@ -1291,10 +1789,10 @@ const handleExportPDFPrint = async () => {
                 <div className="relative z-10 space-y-2 my-auto py-4">
                   <span className="text-[11px] uppercase tracking-[0.25em] text-[#d2c4ad] font-semibold block">HERITAGE & BOTANICAL ORDER</span>
                   <h3 className="font-serif text-2xl font-normal text-white leading-tight">
-                    源于自然 · 归于觉知
+                    {tr("源于自然 · 归于觉知")}
                   </h3>
                   <p className="text-xs text-[#f6f2eb]/90 leading-relaxed font-light">
-                    松针与绿意蔓延，清冽瓶身盛载岁月沉淀。从原生叶片到一滴精油，UNIO 以纯粹与可追溯的哲学敬畏生命。
+                    {tr("松针与绿意蔓延，清冽瓶身盛载岁月沉淀。从原生叶片到一滴精油，UNIO 以纯粹与可追溯的哲学敬畏生命。")}
                   </p>
                 </div>
 
@@ -1317,18 +1815,18 @@ const handleExportPDFPrint = async () => {
           <>
             <div className="relative z-10 flex items-center justify-between border-b border-white/10 pb-3">
               <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold">P.04 · MASTER MANUAL CONTENTS</span>
-              <span className="text-xs text-[#b4aca2]">45 页全册目录指南</span>
+              <span className="text-xs text-[#b4aca2]">{tr("45 页全册目录指南")}</span>
             </div>
 
             <div className="relative z-10 my-auto grid md:grid-cols-2 gap-6 py-4">
               <div className="space-y-3">
-                <h2 className="font-serif text-2xl text-[#f6f2eb]">八大章节，收录 225 款作品与商业合作全景。</h2>
+                <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("八大章节，收录 225 款作品与商业合作全景。")}</h2>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  按品牌起源、蒸馏检测、四大系列、检索图谱与商业落地方案逻辑编排，方便阅读与商务采购。
+                  {tr("按品牌起源、蒸馏检测、四大系列、检索图谱与商业落地方案逻辑编排，方便阅读与商务采购。")}
                 </p>
                 <div className="p-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                  <p className="font-serif text-xs text-[#d2c4ad] mb-1">“从极境撷取芳香，因世界元于一息。”</p>
-                  <p className="text-[10px] text-[#b4aca2]">ORIGINAL HARMONY SANCTUARY · 支持电子版与高清 JPEG 导出。</p>
+                  <p className="font-serif text-xs text-[#d2c4ad] mb-1">{tr("“从极境撷取芳香，因世界元于一息。”")}</p>
+                  <p className="text-[10px] text-[#b4aca2]">{tr("ORIGINAL HARMONY SANCTUARY · 支持电子版与高清 JPEG 导出。")}</p>
                 </div>
               </div>
 
@@ -1346,7 +1844,7 @@ const handleExportPDFPrint = async () => {
                   <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors">
                     <div className="flex items-center gap-2.5">
                       <span className="font-serif text-xs text-[#d2c4ad] font-bold">{item.no}</span>
-                      <span className="text-xs text-[#f6f2eb]">{item.title}</span>
+                      <span className="text-xs text-[#f6f2eb]">{tr(item.title)}</span>
                     </div>
                     <span className="text-[10px] text-[#d2c4ad] font-mono">{item.page}</span>
                   </div>
@@ -1366,41 +1864,41 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.05 · Brand Philosophy / 核心主张</div>
-              <h2 className="font-serif text-2xl md:text-3xl text-[#f6f2eb]">元香不是单一产品，而是一套可持续生长的芳香秩序。</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.05 · Brand Philosophy / 核心主张")}</div>
+              <h2 className="font-serif text-2xl md:text-3xl text-[#f6f2eb]">{tr("元香不是单一产品，而是一套可持续生长的芳香秩序。")}</h2>
             </div>
 
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-3.5 my-auto">
               <div className="p-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs text-[#d2c4ad] font-serif font-bold">
                   <Award className="w-4 h-4" />
-                  <span>纯正天然与源头检定</span>
+                  <span>{tr("纯正天然与源头检定")}</span>
                 </div>
-                <p className="text-xs text-[#b4aca2]">沿用早期档案中严选的全球原生与有机蒸馏原料，具备 COA / MSDS 专业报告。</p>
+                <p className="text-xs text-[#b4aca2]">{tr("沿用早期档案中严选的全球原生与有机蒸馏原料，具备 COA / MSDS 专业报告。")}</p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs text-[#d2c4ad] font-serif font-bold">
                   <Sparkles className="w-4 h-4" />
-                  <span>一人一方与配方算法</span>
+                  <span>{tr("一人一方与配方算法")}</span>
                 </div>
-                <p className="text-xs text-[#b4aca2]">结合芳疗师 20 年经验与智能匹配系统，针对个人体质与状态调配专属方案。</p>
+                <p className="text-xs text-[#b4aca2]">{tr("结合芳疗师 20 年经验与智能匹配系统，针对个人体质与状态调配专属方案。")}</p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs text-[#d2c4ad] font-serif font-bold">
                   <MapPin className="w-4 h-4" />
-                  <span>三大研发工作室</span>
+                  <span>{tr("三大研发工作室")}</span>
                 </div>
-                <p className="text-xs text-[#b4aca2]">成都、宁波、泰国芭提雅三地工作室，提供产地观察与多元气味试验。</p>
+                <p className="text-xs text-[#b4aca2]">{tr("成都、宁波、泰国芭提雅三地工作室，提供产地观察与多元气味试验。")}</p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs text-[#d2c4ad] font-serif font-bold">
                   <BookOpen className="w-4 h-4" />
-                  <span>元/合/生/香 四大系列</span>
+                  <span>{tr("元/合/生/香 四大系列")}</span>
                 </div>
-                <p className="text-xs text-[#b4aca2]">225 款产品构成完备体系，涵盖单方、基础油、复方、纯露与空间器物。</p>
+                <p className="text-xs text-[#b4aca2]">{tr("225 款产品构成完备体系，涵盖单方、基础油、复方、纯露与空间器物。")}</p>
               </div>
             </div>
 
@@ -1416,8 +1914,8 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.06 · Global Origins / 全球原产地地图</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">寻找最适宜气味落脚的原产地。</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.06 · Global Origins / 全球原产地地图")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("寻找最适宜气味落脚的原产地。")}</h2>
             </div>
 
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-3 my-auto">
@@ -1432,8 +1930,8 @@ const handleExportPDFPrint = async () => {
                 ].map((loc, idx) => (
                   <div key={idx} className="p-2.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-0.5">
                     <span className="text-xs">{loc.icon}</span>
-                    <div className="font-serif text-xs text-[#d2c4ad] font-bold">{loc.country}</div>
-                    <p className="text-[10px] text-[#b4aca2]">{loc.items}</p>
+                    <div className="font-serif text-xs text-[#d2c4ad] font-bold">{tr(loc.country)}</div>
+                    <p className="text-[10px] text-[#b4aca2]">{tr(loc.items)}</p>
                   </div>
                 ))}
               </div>
@@ -1454,32 +1952,32 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.07 · Extraction Standards / 萃取与蒸馏工艺</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">遵循物理冷压与铜锅低温蒸馏法则。</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.07 · Extraction Standards / 萃取与蒸馏工艺")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("遵循物理冷压与铜锅低温蒸馏法则。")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-3 gap-3 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">01 / 水蒸气蒸馏</span>
+                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">{tr("01 / 水蒸气蒸馏")}</span>
                 <p className="text-xs text-[#f6f2eb] font-serif">Low-Temp Steam Distillation</p>
                 <p className="text-[11px] text-[#b4aca2] leading-relaxed">
-                  专用于花叶与树脂。精准控制蒸汽压力与温度，保留植物完整活性芳香分子。
+                  {tr("专用于花叶与树脂。精准控制蒸汽压力与温度，保留植物完整活性芳香分子。")}
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">02 / 首道头道蒸馏</span>
+                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">{tr("02 / 首道头道蒸馏")}</span>
                 <p className="text-xs text-[#f6f2eb] font-serif">First-Fraction Hydrosol</p>
                 <p className="text-[11px] text-[#b4aca2] leading-relaxed">
-                  生系列 41 款纯露仅冷凝萃取第一阶段饱和水相，富含高浓度微量溶脂性精油分子。
+                  {tr("生系列 41 款纯露仅冷凝萃取第一阶段饱和水相，富含高浓度微量溶脂性精油分子。")}
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">03 / 物理冷压萃取</span>
+                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">{tr("03 / 物理冷压萃取")}</span>
                 <p className="text-xs text-[#f6f2eb] font-serif">Cold-Pressed Botanical Oil</p>
                 <p className="text-[11px] text-[#b4aca2] leading-relaxed">
-                  柑橘果皮与基础植物油采用全程低温物理榨压，不使用化学溶剂萃取。
+                  {tr("柑橘果皮与基础植物油采用全程低温物理榨压，不使用化学溶剂萃取。")}
                 </p>
               </div>
             </div>
@@ -1496,28 +1994,28 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.08 · Testing & Safety / 国际检测与安全规范</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">每批次均具备完整质检档案。</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.08 · Testing & Safety / 国际检测与安全规范")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("每批次均具备完整质检档案。")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-2 gap-4 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-3">
                 <div className="flex items-center gap-2 text-xs text-[#d2c4ad] font-bold">
                   <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                  <span>GC-MS 色谱/质谱联用图谱</span>
+                  <span>{tr("GC-MS 色谱/质谱联用图谱")}</span>
                 </div>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  精准测定单方精油中包含的成百上千种挥发性化合物比重，确保无添加人工合成单体香料或重金属残留。
+                  {tr("精准测定单方精油中包含的成百上千种挥发性化合物比重，确保无添加人工合成单体香料或重金属残留。")}
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-3">
                 <div className="flex items-center gap-2 text-xs text-[#d2c4ad] font-bold">
                   <Award className="w-5 h-5 text-amber-300" />
-                  <span>COA 与 MSDS 国际安全认证</span>
+                  <span>{tr("COA 与 MSDS 国际安全认证")}</span>
                 </div>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  完全符合 IFRA（国际香料协会）安全限量标准，具备完整 MSDS 材料安全数据表，支持商业空间与理疗机构无忧采购。
+                  {tr("完全符合 IFRA（国际香料协会）安全限量标准，具备完整 MSDS 材料安全数据表，支持商业空间与理疗机构无忧采购。")}
                 </p>
               </div>
             </div>
@@ -1534,27 +2032,27 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.09 · Three R&D Studios / 三大实验室</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">成都 · 宁波 · 泰国芭提雅 跨域研发。</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.09 · Three R&D Studios / 三大实验室")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("成都 · 宁波 · 泰国芭提雅 跨域研发。")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-3 gap-3 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <span className="text-xs text-[#d2c4ad] font-mono font-bold block">CHENGDU STUDIO</span>
-                <h4 className="font-serif text-sm text-[#f6f2eb]">成都 · 配方与一人一方中心</h4>
-                <p className="text-[11px] text-[#b4aca2]">负责芳疗个案记录、一人一方调配诊断与智能配方算法迭代。</p>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("成都 · 配方与一人一方中心")}</h4>
+                <p className="text-[11px] text-[#b4aca2]">{tr("负责芳疗个案记录、一人一方调配诊断与智能配方算法迭代。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <span className="text-xs text-[#d2c4ad] font-mono font-bold block">NINGBO STUDIO</span>
-                <h4 className="font-serif text-sm text-[#f6f2eb]">宁波 · 空间美学与器物工坊</h4>
-                <p className="text-[11px] text-[#b4aca2]">专注于紫晶瓶包装、手作无火扩香与美学器物设计与打样。</p>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("宁波 · 空间美学与器物工坊")}</h4>
+                <p className="text-[11px] text-[#b4aca2]">{tr("专注于紫晶瓶包装、手作无火扩香与美学器物设计与打样。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <span className="text-xs text-[#d2c4ad] font-mono font-bold block">PATTAYA STUDIO</span>
-                <h4 className="font-serif text-sm text-[#f6f2eb]">芭提雅 · 亚热带植物基地</h4>
-                <p className="text-[11px] text-[#b4aca2]">开展热带花卉、树脂萃取与跨国芳香植物栽培实验。</p>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("芭提雅 · 亚热带植物基地")}</h4>
+                <p className="text-[11px] text-[#b4aca2]">{tr("开展热带花卉、树脂萃取与跨国芳香植物栽培实验。")}</p>
               </div>
             </div>
 
@@ -1572,42 +2070,42 @@ const handleExportPDFPrint = async () => {
             <div className="relative z-10 space-y-2">
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold">
-                  YUAN SERIES OVERVIEW / 元系列 124款总览
+                  {tr("YUAN SERIES OVERVIEW / 元系列 124款总览")}
                 </span>
                 <span className="text-[10px] text-[#b4aca2] font-mono">125 ITEMS</span>
               </div>
               <h2 className="font-serif text-2xl md:text-3xl text-[#f6f2eb]">
-                元 · 植物单方精油与基础植物油
+                {tr("元 · 植物单方精油与基础植物油")}
               </h2>
               <p className="text-xs text-[#b4aca2] leading-relaxed">
-                按五行“金 · 木 · 水 · 火 · 土”五种植物气能，结合 38 款冷压基础植物油，构成了包含 124 款天然植物萃取物的单方典藏库。
+                {tr("按五行“金 · 木 · 水 · 火 · 土”五种植物气能，结合 38 款冷压基础植物油，构成了包含 124 款天然植物萃取物的单方典藏库。")}
               </p>
             </div>
 
             <div className="relative z-10 grid grid-cols-2 md:grid-cols-3 gap-2.5 my-auto text-xs">
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">金系 Metal (18款)</span>
-                <span className="text-[10px] text-[#b4aca2]">呼吸、理气与清澈 (尤加利、白千层)</span>
+                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">{tr("金系 Metal (18款)")}</span>
+                <span className="text-[10px] text-[#b4aca2]">{tr("呼吸、理气与清澈 (尤加利、白千层)")}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">木系 Wood (36款)</span>
-                <span className="text-[10px] text-[#b4aca2]">疏肝、舒展与森林气息 (冷杉、丝柏)</span>
+                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">{tr("木系 Wood (36款)")}</span>
+                <span className="text-[10px] text-[#b4aca2]">{tr("疏肝、舒展与森林气息 (冷杉、丝柏)")}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">水系 Water (11款)</span>
-                <span className="text-[10px] text-[#b4aca2]">固本、沉静与深层下行 (岩兰草、檀香)</span>
+                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">{tr("水系 Water (11款)")}</span>
+                <span className="text-[10px] text-[#b4aca2]">{tr("固本、沉静与深层下行 (岩兰草、檀香)")}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">火系 Fire (10款)</span>
-                <span className="text-[10px] text-[#b4aca2]">温煦、欢愉与心轮开启 (依兰、甜橙)</span>
+                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">{tr("火系 Fire (10款)")}</span>
+                <span className="text-[10px] text-[#b4aca2]">{tr("温煦、欢愉与心轮开启 (依兰、甜橙)")}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">土系 Earth (11款)</span>
-                <span className="text-[10px] text-[#b4aca2]">中正、归元与消化理气 (小豆蔻、茴香)</span>
+                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">{tr("土系 Earth (11款)")}</span>
+                <span className="text-[10px] text-[#b4aca2]">{tr("中正、归元与消化理气 (小豆蔻、茴香)")}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">基础油 Base Oils (38款)</span>
-                <span className="text-[10px] text-[#b4aca2]">冷压稀释油与浸泡油脂 (荷荷巴、阿甘)</span>
+                <span className="font-serif text-sm text-[#d2c4ad] font-bold block">{tr("基础油 Base Oils (38款)")}</span>
+                <span className="text-[10px] text-[#b4aca2]">{tr("冷压稀释油与浸泡油脂 (荷荷巴、阿甘)")}</span>
               </div>
             </div>
 
@@ -1655,27 +2153,27 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.19 · Blending Science / 单方精油调配与稀释比例</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">科学稀释，发挥植物最大协同效应。</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.19 · Blending Science / 单方精油调配与稀释比例")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("科学稀释，发挥植物最大协同效应。")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-3 gap-3 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">1% 敏感/面部比例</span>
-                <p className="text-xs text-[#f6f2eb] font-serif">10ml 基础油 + 2 滴精油</p>
-                <p className="text-[10px] text-[#b4aca2]">适用于面部日常护理、眼周及敏感肌肤安抚。</p>
+                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">{tr("1% 敏感/面部比例")}</span>
+                <p className="text-xs text-[#f6f2eb] font-serif">{tr("10ml 基础油 + 2 滴精油")}</p>
+                <p className="text-[10px] text-[#b4aca2]">{tr("适用于面部日常护理、眼周及敏感肌肤安抚。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">2.5% 身体日常比例</span>
-                <p className="text-xs text-[#f6f2eb] font-serif">10ml 基础油 + 5 滴精油</p>
-                <p className="text-[10px] text-[#b4aca2]">适用于全身按摩、肩颈放松及日常淋巴理疗。</p>
+                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">{tr("2.5% 身体日常比例")}</span>
+                <p className="text-xs text-[#f6f2eb] font-serif">{tr("10ml 基础油 + 5 滴精油")}</p>
+                <p className="text-[10px] text-[#b4aca2]">{tr("适用于全身按摩、肩颈放松及日常淋巴理疗。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">5% 局部调理比例</span>
-                <p className="text-xs text-[#f6f2eb] font-serif">10ml 基础油 + 10 滴精油</p>
-                <p className="text-[10px] text-[#b4aca2]">适用于关节、肌肉紧绷或特定局部高强度护理。</p>
+                <span className="text-xs text-[#d2c4ad] font-mono font-bold block">{tr("5% 局部调理比例")}</span>
+                <p className="text-xs text-[#f6f2eb] font-serif">{tr("10ml 基础油 + 10 滴精油")}</p>
+                <p className="text-[10px] text-[#b4aca2]">{tr("适用于关节、肌肉紧绷或特定局部高强度护理。")}</p>
               </div>
             </div>
 
@@ -1693,32 +2191,32 @@ const handleExportPDFPrint = async () => {
             <div className="relative z-10 space-y-2">
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold">
-                  HE SERIES OVERVIEW / 合系列 50款协同复方
+                  {tr("HE SERIES OVERVIEW / 合系列 50款协同复方")}
                 </span>
                 <span className="text-[10px] text-[#b4aca2] font-mono">50 BLENDS</span>
               </div>
               <h2 className="font-serif text-2xl md:text-3xl text-[#f6f2eb]">
-                合 · 身 · 心 · 灵 三维协同复方
+                {tr("合 · 身 · 心 · 灵 三维协同复方")}
               </h2>
               <p className="text-xs text-[#b4aca2] leading-relaxed">
-                针对现代都市人群的健康需求，将多重单方精油按分子协同效应精准复配，分为“身 Body · 心 Mind · 灵 Soul”三大维度，共 50 款复方作品。
+                {tr("针对现代都市人群的健康需求，将多重单方精油按分子协同效应精准复配，分为“身 Body · 心 Mind · 灵 Soul”三大维度，共 50 款复方作品。")}
               </p>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-3 gap-3 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-bold block">身 Body · 身体平衡 (18款)</span>
-                <p className="text-[11px] text-[#b4aca2]">归元、清肌、舒敏、通络、焕能等 18 款身体护理复方。</p>
+                <span className="text-xs text-[#d2c4ad] font-bold block">{tr("身 Body · 身体平衡 (18款)")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("归元、清肌、舒敏、通络、焕能等 18 款身体护理复方。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-bold block">心 Mind · 情绪安定 (16款)</span>
-                <p className="text-[11px] text-[#b4aca2]">安神、定心、解忧、舒压、清解等 16 款心灵释压复方。</p>
+                <span className="text-xs text-[#d2c4ad] font-bold block">{tr("心 Mind · 情绪安定 (16款)")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("安神、定心、解忧、舒压、清解等 16 款心灵释压复方。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-bold block">灵 Soul · 精神冥想 (16款)</span>
-                <p className="text-[11px] text-[#b4aca2]">开悟、寻真、禅意、灵感、觉照等 16 款灵魂潜修复方。</p>
+                <span className="text-xs text-[#d2c4ad] font-bold block">{tr("灵 Soul · 精神冥想 (16款)")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("开悟、寻真、禅意、灵感、觉照等 16 款灵魂潜修复方。")}</p>
               </div>
             </div>
 
@@ -1748,32 +2246,32 @@ const handleExportPDFPrint = async () => {
             <div className="relative z-10 space-y-2">
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold">
-                  SHENG SERIES OVERVIEW / 生系列 41款纯露水相
+                  {tr("SHENG SERIES OVERVIEW / 生系列 41款纯露水相")}
                 </span>
                 <span className="text-[10px] text-[#b4aca2] font-mono">41 HYDROSOLS</span>
               </div>
               <h2 className="font-serif text-2xl md:text-3xl text-[#f6f2eb]">
-                生 · 有机头道蒸馏水相
+                {tr("生 · 有机头道蒸馏水相")}
               </h2>
               <p className="text-xs text-[#b4aca2] leading-relaxed">
-                蒸馏天然植物时冷凝结晶的首道纯露水，富含植物水溶性活性成分与微量精油，分为清净、润养与舒缓三大水相。
+                {tr("蒸馏天然植物时冷凝结晶的首道纯露水，富含植物水溶性活性成分与微量精油，分为清净、润养与舒缓三大水相。")}
               </p>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-3 gap-3 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-bold block">清净 Purify (14款)</span>
-                <p className="text-[11px] text-[#b4aca2]">茶树、迷迭香、橙花等水油平衡水相。</p>
+                <span className="text-xs text-[#d2c4ad] font-bold block">{tr("清净 Purify (14款)")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("茶树、迷迭香、橙花等水油平衡水相。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-bold block">润养 Nourish (14款)</span>
-                <p className="text-[11px] text-[#b4aca2]">大马士革玫瑰、天竺葵等弹润保湿水相。</p>
+                <span className="text-xs text-[#d2c4ad] font-bold block">{tr("润养 Nourish (14款)")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("大马士革玫瑰、天竺葵等弹润保湿水相。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-bold block">舒缓 Soothe (13款)</span>
-                <p className="text-[11px] text-[#b4aca2]">罗马洋甘菊、薰衣草等敏感退红水相。</p>
+                <span className="text-xs text-[#d2c4ad] font-bold block">{tr("舒缓 Soothe (13款)")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("罗马洋甘菊、薰衣草等敏感退红水相。")}</p>
               </div>
             </div>
 
@@ -1803,27 +2301,27 @@ const handleExportPDFPrint = async () => {
             <div className="relative z-10 space-y-2">
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold">
-                  JING SERIES OVERVIEW / 香系列 10款空间与器物
+                  {tr("JING SERIES OVERVIEW / 香系列 10款空间与器物")}
                 </span>
                 <span className="text-[10px] text-[#b4aca2] font-mono">10 OBJECTS</span>
               </div>
               <h2 className="font-serif text-2xl md:text-3xl text-[#f6f2eb]">
-                香 · 空间扩香与手作禅意器物
+                {tr("香 · 空间扩香与手作禅意器物")}
               </h2>
               <p className="text-xs text-[#b4aca2] leading-relaxed">
-                让气味延伸至居室空间与日常仪式中。包含 5 款无火扩香/喷雾，与 5 款手作线香与黄铜托盘器物。
+                {tr("让气味延伸至居室空间与日常仪式中。包含 5 款无火扩香/喷雾，与 5 款手作线香与黄铜托盘器物。")}
               </p>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-2 gap-4 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-bold block">香境 Realm (5款)</span>
-                <p className="text-xs text-[#b4aca2]">空间气味喷雾、天然火山石扩香礼盒与无火精油扩香。</p>
+                <span className="text-xs text-[#d2c4ad] font-bold block">{tr("香境 Realm (5款)")}</span>
+                <p className="text-xs text-[#b4aca2]">{tr("空间气味喷雾、天然火山石扩香礼盒与无火精油扩香。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs text-[#d2c4ad] font-bold block">禅思 Zen (5款)</span>
-                <p className="text-xs text-[#b4aca2]">原生沉香线香、手作黄铜香座与竹木收纳托盘。</p>
+                <span className="text-xs text-[#d2c4ad] font-bold block">{tr("禅思 Zen (5款)")}</span>
+                <p className="text-xs text-[#b4aca2]">{tr("原生沉香线香、手作黄铜香座与竹木收纳托盘。")}</p>
               </div>
             </div>
 
@@ -1850,19 +2348,19 @@ const handleExportPDFPrint = async () => {
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold flex items-center gap-2">
                   <Sparkles className="w-3.5 h-3.5 text-[#d2c4ad]" />
-                  <span>MASTER INDEX PART 1 / 225款图谱 (元系列 124款单方与基底)</span>
+                  <span>{tr("MASTER INDEX PART 1 / 225款图谱 (元系列 124款单方与基底)")}</span>
                 </span>
                 <span className="text-[10px] text-[#b4aca2] font-mono bg-white/10 px-2 py-0.5 rounded">125 ITEMS · FULL SPECTRUM</span>
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h3 className="font-serif text-lg text-[#f6f2eb]">元系列 (Yuan Series) 124 款单方精油与植物基底油总案</h3>
-                <span className="text-[10px] text-[#d2c4ad] font-mono">GC-MS 色谱档案备查 · 全球产地直供</span>
+                <h3 className="font-serif text-lg text-[#f6f2eb]">{tr("元系列 (Yuan Series) 124 款单方精油与植物基底油总案")}</h3>
+                <span className="text-[10px] text-[#d2c4ad] font-mono">{tr("GC-MS 色谱档案备查 · 全球产地直供")}</span>
               </div>
               {/* Category Summary Bar */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono border-y border-white/10 py-1.5 text-[#b4aca2]">
-                <div><span className="text-[#d2c4ad] font-bold">86款</span> 五行单方精油</div>
-                <div><span className="text-[#d2c4ad] font-bold">38款</span> 冷压有机植物基底油</div>
-                <div><span className="text-[#d2c4ad] font-bold">100%</span> 纯自然无化学添加</div>
+                <div><span className="text-[#d2c4ad] font-bold">{tr("86款")}</span> {tr("五行单方精油")}</div>
+                <div><span className="text-[#d2c4ad] font-bold">{tr("38款")}</span> {tr("冷压有机植物基底油")}</div>
+                <div><span className="text-[#d2c4ad] font-bold">100%</span> {tr("纯自然无化学添加")}</div>
               </div>
             </div>
 
@@ -1877,13 +2375,13 @@ const handleExportPDFPrint = async () => {
                     <div className="space-y-0.5">
                       <div className="flex items-center justify-between">
                         <span className="text-[#d2c4ad] font-mono font-bold text-[9px]">{p.code}</span>
-                        <span className="text-[#b4aca2] font-mono text-[8px] bg-black/40 px-1 rounded">{p.prices[0]}</span>
+                        <span className="text-[#b4aca2] font-mono text-[8px] bg-black/40 px-1 rounded">{pPrice(p)}</span>
                       </div>
-                      <h4 className="font-serif text-[11px] text-[#f6f2eb] font-bold truncate group-hover:text-[#d2c4ad] transition-colors">{p.cn}</h4>
+                      <h4 className="font-serif text-[11px] text-[#f6f2eb] font-bold truncate group-hover:text-[#d2c4ad] transition-colors">{pName(p)}</h4>
                       <p className="text-[8px] text-[#b4aca2] font-mono truncate">{p.latinName || p.en}</p>
                     </div>
                     <div className="border-t border-white/10 pt-0.5 flex items-center justify-between text-[8px] text-[#d2c4ad]/80 font-mono">
-                      <span className="truncate">{p.origin || '全球原萃'}</span>
+                      <span className="truncate">{lang === 'en' ? tr('全球原萃') : (p.origin || '全球原萃')}</span>
                       <span className="text-[7px] text-[#b4aca2]">属{p.subgroup || '五行'}</span>
                     </div>
                   </div>
@@ -1892,7 +2390,7 @@ const handleExportPDFPrint = async () => {
             </div>
 
             <div className="relative z-10 border-t border-white/10 pt-2 flex justify-between items-center text-xs text-[#b4aca2]">
-              <span>YUAN SERIES MASTER INDEX · 点击任意条目即可调取 100% 原产地检定卡</span>
+              <span>{tr("YUAN SERIES MASTER INDEX · 点击任意条目即可调取 100% 原产地检定卡")}</span>
               <span className="font-mono">31 / 45</span>
             </div>
           </>
@@ -1906,11 +2404,11 @@ const handleExportPDFPrint = async () => {
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold flex items-center gap-2">
                   <Droplets className="w-3.5 h-3.5 text-[#d2c4ad]" />
-                  <span>MASTER INDEX PART 2 / 合系列 (50款复方) & 生系列 (41款有机纯露)</span>
+                  <span>{tr("MASTER INDEX PART 2 / 合系列 (50款复方) & 生系列 (41款有机纯露)")}</span>
                 </span>
                 <span className="text-[10px] text-[#b4aca2] font-mono bg-white/10 px-2 py-0.5 rounded">91 ITEMS</span>
               </div>
-              <h3 className="font-serif text-lg text-[#f6f2eb]">合系列 (身心灵协力复方) 与生系列 (活性水相纯露) 检索矩阵</h3>
+              <h3 className="font-serif text-lg text-[#f6f2eb]">{tr("合系列 (身心灵协力复方) 与生系列 (活性水相纯露) 检索矩阵")}</h3>
             </div>
 
             <div className="relative z-10 my-auto overflow-y-auto min-h-[520px] max-h-[660px] pr-1 space-y-4 no-scrollbar text-[10px]">
@@ -1918,9 +2416,9 @@ const handleExportPDFPrint = async () => {
               <div>
                 <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-white/10">
                   <span className="text-[#d2c4ad] font-serif font-bold text-xs flex items-center gap-1.5">
-                    <span>合系列 · 50款身心灵协同复方 (He Synergy Blends)</span>
+                    <span>{tr("合系列 · 50款身心灵协同复方 (He Synergy Blends)")}</span>
                   </span>
-                  <span className="text-[9px] font-mono text-[#b4aca2]">一人一方前诊与日常身心气场调和</span>
+                  <span className="text-[9px] font-mono text-[#b4aca2]">{tr("一人一方前诊与日常身心气场调和")}</span>
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-1.5">
                   {heProducts.map((p) => (
@@ -1932,11 +2430,11 @@ const handleExportPDFPrint = async () => {
                       <div>
                         <div className="flex items-center justify-between text-[8px]">
                           <span className="text-[#d2c4ad] font-mono font-bold">{p.code}</span>
-                          <span className="text-[#b4aca2] font-mono">{p.prices[0]}</span>
+                          <span className="text-[#b4aca2] font-mono">{pPrice(p)}</span>
                         </div>
-                        <h4 className="font-serif text-[11px] text-[#f6f2eb] font-bold truncate">{p.cn}</h4>
+                        <h4 className="font-serif text-[11px] text-[#f6f2eb] font-bold truncate">{pName(p)}</h4>
                       </div>
-                      <p className="text-[8px] text-[#b4aca2] truncate font-sans">{p.shortDesc || p.en}</p>
+                      <p className="text-[8px] text-[#b4aca2] truncate font-sans">{lang === 'en' ? pDesc(p) : (p.shortDesc || p.en)}</p>
                     </div>
                   ))}
                 </div>
@@ -1946,9 +2444,9 @@ const handleExportPDFPrint = async () => {
               <div>
                 <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-white/10">
                   <span className="text-[#d2c4ad] font-serif font-bold text-xs flex items-center gap-1.5">
-                    <span>生系列 · 41款蒸馏有机植物纯露 (Sheng Hydrosols)</span>
+                    <span>{tr("生系列 · 41款蒸馏有机植物纯露 (Sheng Hydrosols)")}</span>
                   </span>
-                  <span className="text-[9px] font-mono text-[#b4aca2]">细密温和水相微小水分子</span>
+                  <span className="text-[9px] font-mono text-[#b4aca2]">{tr("细密温和水相微小水分子")}</span>
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-1.5">
                   {shengProducts.map((p) => (
@@ -1960,9 +2458,9 @@ const handleExportPDFPrint = async () => {
                       <div>
                         <div className="flex items-center justify-between text-[8px]">
                           <span className="text-[#d2c4ad] font-mono font-bold">{p.code}</span>
-                          <span className="text-[#b4aca2] font-mono">{p.prices[0]}</span>
+                          <span className="text-[#b4aca2] font-mono">{pPrice(p)}</span>
                         </div>
-                        <h4 className="font-serif text-[11px] text-[#f6f2eb] font-bold truncate">{p.cn}</h4>
+                        <h4 className="font-serif text-[11px] text-[#f6f2eb] font-bold truncate">{pName(p)}</h4>
                       </div>
                       <p className="text-[8px] text-[#b4aca2] truncate font-sans">{p.latinName || p.en}</p>
                     </div>
@@ -1972,7 +2470,7 @@ const handleExportPDFPrint = async () => {
             </div>
 
             <div className="relative z-10 border-t border-white/10 pt-2 flex justify-between items-center text-xs text-[#b4aca2]">
-              <span>HE & SHENG MASTER INDEX · 点击项目查看配方成分与试香感受</span>
+              <span>{tr("HE & SHENG MASTER INDEX · 点击项目查看配方成分与试香感受")}</span>
               <span className="font-mono">32 / 45</span>
             </div>
           </>
@@ -1986,27 +2484,27 @@ const handleExportPDFPrint = async () => {
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold flex items-center gap-2">
                   <Award className="w-3.5 h-3.5 text-[#d2c4ad]" />
-                  <span>MASTER INDEX PART 3 / 香系列 (10款器物) & 全系价格梯度结构</span>
+                  <span>{tr("MASTER INDEX PART 3 / 香系列 (10款器物) & 全系价格梯度结构")}</span>
                 </span>
                 <span className="text-[10px] text-[#b4aca2] font-mono bg-white/10 px-2 py-0.5 rounded">10 ITEMS + TIER ANALYSIS</span>
               </div>
-              <h3 className="font-serif text-lg text-[#f6f2eb]">香系列 (Jing Ambient Objects) 与 225 款全图谱价格金字塔</h3>
+              <h3 className="font-serif text-lg text-[#f6f2eb]">{tr("香系列 (Jing Ambient Objects) 与 225 款全图谱价格金字塔")}</h3>
             </div>
 
             <div className="relative z-10 my-auto space-y-4 text-xs max-h-[460px] overflow-y-auto no-scrollbar">
               <div>
-                <span className="text-[#d2c4ad] font-serif font-bold block mb-2 text-xs">香系列 · 10款空间香氛与禅思器物 (Jing Realm & Zen)</span>
+                <span className="text-[#d2c4ad] font-serif font-bold block mb-2 text-xs">{tr("香系列 · 10款空间香氛与禅思器物 (Jing Realm & Zen)")}</span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-[10px]">
                   {jingProducts.map((p) => (
                     <div key={p.code} onClick={() => onSelectProduct(p)} className="p-2 rounded-xl bg-white/5 border border-white/10 hover:border-[#d2c4ad] cursor-pointer flex flex-col justify-between space-y-1">
                       <div>
                         <div className="flex justify-between text-[9px]">
                           <strong className="text-[#d2c4ad] font-mono">{p.code}</strong>
-                          <span className="text-[#b4aca2] font-mono">{p.prices[0]}</span>
+                          <span className="text-[#b4aca2] font-mono">{pPrice(p)}</span>
                         </div>
-                        <h4 className="font-serif font-bold text-[#f6f2eb] truncate text-xs mt-0.5">{p.cn}</h4>
+                        <h4 className="font-serif font-bold text-[#f6f2eb] truncate text-xs mt-0.5">{pName(p)}</h4>
                       </div>
-                      <p className="text-[8px] text-[#b4aca2] truncate">{p.shortDesc || '空间意境香气'}</p>
+                      <p className="text-[8px] text-[#b4aca2] truncate">{lang === 'en' ? pDesc(p) : (p.shortDesc || '空间意境香气')}</p>
                     </div>
                   ))}
                 </div>
@@ -2015,29 +2513,29 @@ const handleExportPDFPrint = async () => {
               {/* Extended Rich Price Gradient Box */}
               <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 space-y-3">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <span className="text-[#d2c4ad] font-serif font-bold text-xs">UNIO 225 款作品四阶价格金字塔</span>
-                  <span className="text-[10px] font-mono text-[#b4aca2]">零售与 VIP 尊享价全覆盖</span>
+                  <span className="text-[#d2c4ad] font-serif font-bold text-xs">{tr("UNIO 225 款作品四阶价格金字塔")}</span>
+                  <span className="text-[10px] font-mono text-[#b4aca2]">{tr("零售与 VIP 尊享价全覆盖")}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-[10px]">
                   <div className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
                     <span className="text-[#d2c4ad] font-bold block text-xs">¥128 - ¥268</span>
-                    <span className="text-[#f6f2eb] font-semibold block">入门感知阶</span>
-                    <p className="text-[#b4aca2] text-[9px] leading-relaxed">有机蒸馏纯露、经典单方入门款（甜橙、薄荷、尤加利）及试香卡包。</p>
+                    <span className="text-[#f6f2eb] font-semibold block">{tr("入门感知阶")}</span>
+                    <p className="text-[#b4aca2] text-[9px] leading-relaxed">{tr("有机蒸馏纯露、经典单方入门款（甜橙、薄荷、尤加利）及试香卡包。")}</p>
                   </div>
                   <div className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
                     <span className="text-[#d2c4ad] font-bold block text-xs">¥280 - ¥480</span>
-                    <span className="text-[#f6f2eb] font-semibold block">日常疗愈阶</span>
-                    <p className="text-[#b4aca2] text-[9px] leading-relaxed">合系列 50 款复方精油、高品质单方（大西洋雪松、高地薰衣草、茶树）。</p>
+                    <span className="text-[#f6f2eb] font-semibold block">{tr("日常疗愈阶")}</span>
+                    <p className="text-[#b4aca2] text-[9px] leading-relaxed">{tr("合系列 50 款复方精油、高品质单方（大西洋雪松、高地薰衣草、茶树）。")}</p>
                   </div>
                   <div className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
                     <span className="text-[#d2c4ad] font-bold block text-xs">¥580 - ¥980</span>
-                    <span className="text-[#f6f2eb] font-semibold block">进阶结界阶</span>
-                    <p className="text-[#b4aca2] text-[9px] leading-relaxed">珍稀花朵萃取（罗马洋甘菊、橙花）、香系列扩香器物与商业定制香氛。</p>
+                    <span className="text-[#f6f2eb] font-semibold block">{tr("进阶结界阶")}</span>
+                    <p className="text-[#b4aca2] text-[9px] leading-relaxed">{tr("珍稀花朵萃取（罗马洋甘菊、橙花）、香系列扩香器物与商业定制香氛。")}</p>
                   </div>
                   <div className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
                     <span className="text-[#d2c4ad] font-bold block text-xs">¥1280 - ¥3200</span>
-                    <span className="text-[#f6f2eb] font-semibold block">元境珍藏阶</span>
-                    <p className="text-[#b4aca2] text-[9px] leading-relaxed">印度老山檀香、大马士革玫瑰纯精油、野生沉香纯油与高定尊享木盒。</p>
+                    <span className="text-[#f6f2eb] font-semibold block">{tr("元境珍藏阶")}</span>
+                    <p className="text-[#b4aca2] text-[9px] leading-relaxed">{tr("印度老山檀香、大马士革玫瑰纯精油、野生沉香纯油与高定尊享木盒。")}</p>
                   </div>
                 </div>
               </div>
@@ -2057,25 +2555,25 @@ const handleExportPDFPrint = async () => {
             <div className="relative z-10 space-y-2">
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
                 <span className="text-xs tracking-widest text-[#d2c4ad] uppercase font-semibold">
-                  INTERACTIVE SEARCH GATEWAY / 全网动态交互检索
+                  {tr("INTERACTIVE SEARCH GATEWAY / 全网动态交互检索")}
                 </span>
                 <span className="text-[10px] text-[#b4aca2] font-mono">ONLINE TOOL</span>
               </div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">随时开启 225 款作品多维度搜索。</h2>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("随时开启 225 款作品多维度搜索。")}</h2>
               <p className="text-xs text-[#b4aca2]">
-                可按中文名、英文名、植物学名、拉丁学名、产地、提取部位、价格与五行归属秒级筛选。
+                {tr("可按中文名、英文名、植物学名、拉丁学名、产地、提取部位、价格与五行归属秒级筛选。")}
               </p>
             </div>
 
             <div className="relative z-10 my-auto text-center space-y-4 p-6 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 max-w-lg mx-auto">
               <Search className="w-8 h-8 text-[#d2c4ad] mx-auto" />
-              <h3 className="font-serif text-xl text-[#f6f2eb]">进入 UNIO 交互式产品目录库</h3>
-              <p className="text-xs text-[#b4aca2]">包含详细成分比例、COA 检测卡与调配建议。</p>
+              <h3 className="font-serif text-xl text-[#f6f2eb]">{tr("进入 UNIO 交互式产品目录库")}</h3>
+              <p className="text-xs text-[#b4aca2]">{tr("包含详细成分比例、COA 检测卡与调配建议。")}</p>
               <button
                 onClick={onNavigateToCatalog}
                 className="px-6 py-2.5 rounded-full bg-[#d2c4ad] text-[#2c2a26] text-xs font-bold hover:brightness-110 transition-all shadow-lg"
               >
-                启动 225 款全功能搜索 Filter
+                {tr("启动 225 款全功能搜索 Filter")}
               </button>
             </div>
 
@@ -2091,30 +2589,30 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.35 · Commercial Scenting / 商业空间与高端酒店SPA香氛</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">精品美学酒店 · 高端 SPA · 艺术展厅空间</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.35 · Commercial Scenting / 商业空间与高端酒店SPA香氛")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("精品美学酒店 · 高端 SPA · 艺术展厅空间")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-3 gap-3 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <Building className="w-5 h-5 text-[#d2c4ad]" />
-                <h4 className="font-serif text-sm text-[#f6f2eb]">精品美学酒店</h4>
-                <p className="text-[11px] text-[#b4aca2] leading-relaxed">公区新风冷香扩香、客房睡眠安抚备品与专属气味卡片。</p>
-                <div className="text-[10px] text-[#d2c4ad] pt-1 font-mono">冷香扩香 · 睡眠备品</div>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("精品美学酒店")}</h4>
+                <p className="text-[11px] text-[#b4aca2] leading-relaxed">{tr("公区新风冷香扩香、客房睡眠安抚备品与专属气味卡片。")}</p>
+                <div className="text-[10px] text-[#d2c4ad] pt-1 font-mono">{tr("冷香扩香 · 睡眠备品")}</div>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <Heart className="w-5 h-5 text-[#d2c4ad]" />
-                <h4 className="font-serif text-sm text-[#f6f2eb]">高端 SPA & 疗愈馆</h4>
-                <p className="text-[11px] text-[#b4aca2] leading-relaxed">一人一方前诊精油调配、身体按摩基底油与有机纯露敷面。</p>
-                <div className="text-[10px] text-[#d2c4ad] pt-1 font-mono">前诊调配 · 按摩油</div>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("高端 SPA & 疗愈馆")}</h4>
+                <p className="text-[11px] text-[#b4aca2] leading-relaxed">{tr("一人一方前诊精油调配、身体按摩基底油与有机纯露敷面。")}</p>
+                <div className="text-[10px] text-[#d2c4ad] pt-1 font-mono">{tr("前诊调配 · 按摩油")}</div>
               </div>
 
               <div className="p-4 rounded-xl bg-[#1c2923] border border-white/10 space-y-2">
                 <Leaf className="w-5 h-5 text-[#d2c4ad]" />
-                <h4 className="font-serif text-sm text-[#f6f2eb]">瑜伽与冥想美学空间</h4>
-                <p className="text-[11px] text-[#b4aca2] leading-relaxed">灵系复方天然无火扩香、手作沉香线香与氛围空间喷雾。</p>
-                <div className="text-[10px] text-[#d2c4ad] pt-1 font-mono">无火扩香 · 沉香线香</div>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("瑜伽与冥想美学空间")}</h4>
+                <p className="text-[11px] text-[#b4aca2] leading-relaxed">{tr("灵系复方天然无火扩香、手作沉香线香与氛围空间喷雾。")}</p>
+                <div className="text-[10px] text-[#d2c4ad] pt-1 font-mono">{tr("无火扩香 · 沉香线香")}</div>
               </div>
             </div>
 
@@ -2130,34 +2628,34 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.36 · Corporate Gifts / 企业团体订制与VIP尊享礼盒</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">节日礼赠 · 年会伴手礼 · 品牌专属烫印</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.36 · Corporate Gifts / 企业团体订制与VIP尊享礼盒")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("节日礼赠 · 年会伴手礼 · 品牌专属烫印")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-2 gap-4 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-serif text-[#d2c4ad] font-bold">企业高级礼盒定制 Custom Gifts</span>
-                  <span className="text-[9px] bg-[#d2c4ad]/20 text-[#d2c4ad] px-2 py-0.5 rounded font-mono">MOQ 50 套起</span>
+                  <span className="text-xs font-serif text-[#d2c4ad] font-bold">{tr("企业高级礼盒定制 Custom Gifts")}</span>
+                  <span className="text-[9px] bg-[#d2c4ad]/20 text-[#d2c4ad] px-2 py-0.5 rounded font-mono">{tr("MOQ 50 套起")}</span>
                 </div>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  定制紫晶瓶烫金 Logo、专属香气卡与高定手作木质香盒，为端午、中秋及品牌周年庆提供高雅尊荣礼赠。
+                  {tr("定制紫晶瓶烫金 Logo、专属香气卡与高定手作木质香盒，为端午、中秋及品牌周年庆提供高雅尊荣礼赠。")}
                 </p>
                 <div className="pt-2 text-[10px] text-[#d2c4ad] font-serif border-t border-white/10">
-                  支持定制：瓶身刻字 / 烫金卡片 / 木盒激光雕刻 / 封套设计
+                  {tr("支持定制：瓶身刻字 / 烫金卡片 / 木盒激光雕刻 / 封套设计")}
                 </div>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-serif text-[#d2c4ad] font-bold">VIP 客户专属调配 VIP Salon</span>
-                  <span className="text-[9px] bg-[#d2c4ad]/20 text-[#d2c4ad] px-2 py-0.5 rounded font-mono">专属气味档案</span>
+                  <span className="text-xs font-serif text-[#d2c4ad] font-bold">{tr("VIP 客户专属调配 VIP Salon")}</span>
+                  <span className="text-[9px] bg-[#d2c4ad]/20 text-[#d2c4ad] px-2 py-0.5 rounded font-mono">{tr("专属气味档案")}</span>
                 </div>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  为银行、高尔夫俱乐部、车主会等高端 VIP 客户提供定制调香体验，并建立永久追溯的气味档案。
+                  {tr("为银行、高尔夫俱乐部、车主会等高端 VIP 客户提供定制调香体验，并建立永久追溯的气味档案。")}
                 </p>
                 <div className="pt-2 text-[10px] text-[#d2c4ad] font-serif border-t border-white/10">
-                  包含服务：一对一诊疗问讯 / 调香师定制 / 个人调配配方留存
+                  {tr("包含服务：一对一诊疗问讯 / 调香师定制 / 个人调配配方留存")}
                 </div>
               </div>
             </div>
@@ -2174,39 +2672,39 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.37 · Nature Spectrum / 元境自然图谱：花草石山河湖海</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">万物有灵 · 取法自然 · 身心共振</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.37 · Nature Spectrum / 元境自然图谱：花草石山河湖海")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("万物有灵 · 取法自然 · 身心共振")}</h2>
             </div>
 
             <div className="relative z-10 grid grid-cols-2 md:grid-cols-4 gap-2.5 my-auto text-xs">
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1">
-                <span className="text-[#d2c4ad] font-bold block">🌸 花 (Flowers)</span>
-                <p className="text-[10px] text-[#b4aca2]">大马士革玫瑰 · 茉莉 · 洋甘菊。抚慰情绪，滋养女性心气。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("🌸 花 (Flowers)")}</span>
+                <p className="text-[10px] text-[#b4aca2]">{tr("大马士革玫瑰 · 茉莉 · 洋甘菊。抚慰情绪，滋养女性心气。")}</p>
               </div>
 
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1">
-                <span className="text-[#d2c4ad] font-bold block">🌿 草/森林 (Forests)</span>
-                <p className="text-[10px] text-[#b4aca2]">高原薰衣草 · 薄荷 · 尤加利 · 沉香冷杉。净化空间，畅通呼吸。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("🌿 草/森林 (Forests)")}</span>
+                <p className="text-[10px] text-[#b4aca2]">{tr("高原薰衣草 · 薄荷 · 尤加利 · 沉香冷杉。净化空间，畅通呼吸。")}</p>
               </div>
 
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1">
-                <span className="text-[#d2c4ad] font-bold block">🪨 石 (Stones/Aroma)</span>
-                <p className="text-[10px] text-[#b4aca2]">火山岩 · 紫水晶 · 汉白玉香盘。扩香媒介与金石质感相映。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("🪨 石 (Stones/Aroma)")}</span>
+                <p className="text-[10px] text-[#b4aca2]">{tr("火山岩 · 紫水晶 · 汉白玉香盘。扩香媒介与金石质感相映。")}</p>
               </div>
 
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1">
-                <span className="text-[#d2c4ad] font-bold block">⛰️ 山/雪山 (Mountains)</span>
-                <p className="text-[10px] text-[#b4aca2]">喜马拉雅雪松 · 高山冰川泉水。沉稳定轴，接地生根。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("⛰️ 山/雪山 (Mountains)")}</span>
+                <p className="text-[10px] text-[#b4aca2]">{tr("喜马拉雅雪松 · 高山冰川泉水。沉稳定轴，接地生根。")}</p>
               </div>
 
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1 col-span-2 md:col-span-2">
-                <span className="text-[#d2c4ad] font-bold block">🌊 河/湖/海 (Waters & Oceans)</span>
-                <p className="text-[10px] text-[#b4aca2]">元境水相蒸馏纯露 · 海盐冷萃 · 澄澈如镜的深层心灵疗愈。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("🌊 河/湖/海 (Waters & Oceans)")}</span>
+                <p className="text-[10px] text-[#b4aca2]">{tr("元境水相蒸馏纯露 · 海盐冷萃 · 澄澈如镜的深层心灵疗愈。")}</p>
               </div>
 
               <div className="p-3 rounded-xl bg-[#1c2923] border border-white/10 space-y-1 col-span-2 md:col-span-2">
-                <span className="text-[#d2c4ad] font-bold block">❄️ 冰雪/松针 (Glacier Ice)</span>
-                <p className="text-[10px] text-[#b4aca2]">清冽透彻的空气质感，将雪山冰川的纯净能量注入每一滴作品。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("❄️ 冰雪/松针 (Glacier Ice)")}</span>
+                <p className="text-[10px] text-[#b4aca2]">{tr("清冽透彻的空气质感，将雪山冰川的纯净能量注入每一滴作品。")}</p>
               </div>
             </div>
 
@@ -2222,28 +2720,28 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.38 · OEM/ODM Manufacturing / 高定配方代工与配方研发</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">三大工作室研发 · 柔性起订 · 标准灌装</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.38 · OEM/ODM Manufacturing / 高定配方代工与配方研发")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("三大工作室研发 · 柔性起订 · 标准灌装")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-2 gap-4 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs font-serif text-[#d2c4ad] font-bold block">高定配方打样 Formula R&D</span>
+                <span className="text-xs font-serif text-[#d2c4ad] font-bold block">{tr("高定配方打样 Formula R&D")}</span>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  依托 23 年临床经验与 225 款成熟作品库，最快 7 天内完成专属香气配方打样与色谱检测。
+                  {tr("依托 23 年临床经验与 225 款成熟作品库，最快 7 天内完成专属香气配方打样与色谱检测。")}
                 </p>
                 <div className="pt-2 text-[10px] text-[#d2c4ad] font-serif border-t border-white/10">
-                  配方储备：225+ 现成配方 / 单批次 GC-MS 检测保障
+                  {tr("配方储备：225+ 现成配方 / 单批次 GC-MS 检测保障")}
                 </div>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-xs font-serif text-[#d2c4ad] font-bold block">小批量柔性灌装 Flexible Production</span>
+                <span className="text-xs font-serif text-[#d2c4ad] font-bold block">{tr("小批量柔性灌装 Flexible Production")}</span>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  打破传统代工工厂高门槛，支持百件级小批量灌装与贴牌，降低独立品牌试错成本。
+                  {tr("打破传统代工工厂高门槛，支持百件级小批量灌装与贴牌，降低独立品牌试错成本。")}
                 </p>
                 <div className="pt-2 text-[10px] text-[#d2c4ad] font-serif border-t border-white/10">
-                  支持起订：最小 100 瓶起灌 / 紫晶瓶与环保包材全套匹配
+                  {tr("支持起订：最小 100 瓶起灌 / 紫晶瓶与环保包材全套匹配")}
                 </div>
               </div>
             </div>
@@ -2260,27 +2758,27 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.39 · Corporate Wellness / 企业健康与员工芳疗减压工作坊</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">企业团建 · 高管减压 · 线下手作工作坊</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.39 · Corporate Wellness / 企业健康与员工芳疗减压工作坊")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("企业团建 · 高管减压 · 线下手作工作坊")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-2 gap-4 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <Users className="w-5 h-5 text-[#d2c4ad]" />
-                <h4 className="font-serif text-sm text-[#f6f2eb]">企业员工减压芳疗课</h4>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("企业员工减压芳疗课")}</h4>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  为知名企业 HR 团队提供“职场香气减压”体验课，指导员工现场手作个性化滚珠精油与睡眠喷雾。
+                  {tr("为知名企业 HR 团队提供“职场香气减压”体验课，指导员工现场手作个性化滚珠精油与睡眠喷雾。")}
                 </p>
-                <div className="text-[10px] text-[#d2c4ad] font-mono">改善睡眠 · 提振专注</div>
+                <div className="text-[10px] text-[#d2c4ad] font-mono">{tr("改善睡眠 · 提振专注")}</div>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <Sparkles className="w-5 h-5 text-[#d2c4ad]" />
-                <h4 className="font-serif text-sm text-[#f6f2eb]">高管私人定制静心研习</h4>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("高管私人定制静心研习")}</h4>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  在竹林与茶室空间为高管层定制深层冥想与香气定轴仪式，释放长期经营压力。
+                  {tr("在竹林与茶室空间为高管层定制深层冥想与香气定轴仪式，释放长期经营压力。")}
                 </p>
-                <div className="text-[10px] text-[#d2c4ad] font-mono">深度冥想 · 身心安顿</div>
+                <div className="text-[10px] text-[#d2c4ad] font-mono">{tr("深度冥想 · 身心安顿")}</div>
               </div>
             </div>
 
@@ -2296,24 +2794,24 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.40 · Partner Policies / 经销商与加盟合作政策</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">透明、稳健的合作伙伴支持体系。</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.40 · Partner Policies / 经销商与加盟合作政策")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("透明、稳健的合作伙伴支持体系。")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-3 gap-3 my-auto text-xs">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-[#d2c4ad] font-bold block">买手店 & 展厅配货</span>
-                <p className="text-[11px] text-[#b4aca2]">低起订量试调、样品陈列托盘与陈列美学物料全套支持。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("买手店 & 展厅配货")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("低起订量试调、样品陈列托盘与陈列美学物料全套支持。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-[#d2c4ad] font-bold block">区域独家保护政策</span>
-                <p className="text-[11px] text-[#b4aca2]">严格的区域价格管控体系，确保经销商合理利润与品牌形象。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("区域独家保护政策")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("严格的区域价格管控体系，确保经销商合理利润与品牌形象。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-[#d2c4ad] font-bold block">定期调换货机制</span>
-                <p className="text-[11px] text-[#b4aca2]">灵活的季节产品调换支持，降低合作伙伴库存周转风险。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("定期调换货机制")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("灵活的季节产品调换支持，降低合作伙伴库存周转风险。")}</p>
               </div>
             </div>
 
@@ -2329,24 +2827,24 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.41 · UNIO Academy / 芳疗师培与气味沙龙</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">传递专业芳疗知识与感官美学。</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.41 · UNIO Academy / 芳疗师培与气味沙龙")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("传递专业芳疗知识与感官美学。")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-2 gap-4 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <GraduationCap className="w-5 h-5 text-[#d2c4ad]" />
-                <h4 className="font-serif text-sm text-[#f6f2eb]">芳疗师实战研修班</h4>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("芳疗师实战研修班")}</h4>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  包含单方精油分子学、复方协同比重、一人一方诊断法与理疗手法研习。
+                  {tr("包含单方精油分子学、复方协同比重、一人一方诊断法与理疗手法研习。")}
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
                 <Users className="w-5 h-5 text-[#d2c4ad]" />
-                <h4 className="font-serif text-sm text-[#f6f2eb]">品牌气味沙龙与体验课</h4>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("品牌气味沙龙与体验课")}</h4>
                 <p className="text-xs text-[#b4aca2] leading-relaxed">
-                  为合作空间提供线下调香沙龙、节气气味体验与生活方式分享讲座。
+                  {tr("为合作空间提供线下调香沙龙、节气气味体验与生活方式分享讲座。")}
                 </p>
               </div>
             </div>
@@ -2363,24 +2861,24 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.42 · Sustainability / 可持续承诺与环保</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">尊重自然生命，守护纯净生态。</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.42 · Sustainability / 可持续承诺与环保")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("尊重自然生命，守护纯净生态。")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-3 gap-3 my-auto text-xs">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-[#d2c4ad] font-bold block">100% 零残忍 (Cruelty-Free)</span>
-                <p className="text-[11px] text-[#b4aca2]">绝不进行任何动物实验，所有测试均在志愿者与实验室完成。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("100% 零残忍 (Cruelty-Free)")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("绝不进行任何动物实验，所有测试均在志愿者与实验室完成。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-[#d2c4ad] font-bold block">紫晶瓶高避光可循环</span>
-                <p className="text-[11px] text-[#b4aca2]">采用能够阻隔可见光的高级紫晶玻璃瓶，可反复清洗并回收。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("紫晶瓶高避光可循环")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("采用能够阻隔可见光的高级紫晶玻璃瓶，可反复清洗并回收。")}</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2">
-                <span className="text-[#d2c4ad] font-bold block">公平贸易与有机农场</span>
-                <p className="text-[11px] text-[#b4aca2]">与全球中小独立农场直接合作，支持可持续采摘与土壤保护。</p>
+                <span className="text-[#d2c4ad] font-bold block">{tr("公平贸易与有机农场")}</span>
+                <p className="text-[11px] text-[#b4aca2]">{tr("与全球中小独立农场直接合作，支持可持续采摘与土壤保护。")}</p>
               </div>
             </div>
 
@@ -2396,17 +2894,17 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.43 · Case Studies / 精选合作空间案例</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">气味融入生活场景的真实记录。</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.43 · Case Studies / 精选合作空间案例")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("气味融入生活场景的真实记录。")}</h2>
             </div>
 
             <div className="relative z-10 grid md:grid-cols-2 gap-4 my-auto">
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-xs text-[#d2c4ad] font-mono font-bold block font-serif mb-1">CASE 01 · 杭州松林山居酒店</span>
-                  <h4 className="font-serif text-sm text-[#f6f2eb] mb-1">山林主题专属全区香氛</h4>
+                  <span className="text-xs text-[#d2c4ad] font-mono font-bold block font-serif mb-1">{tr("CASE 01 · 杭州松林山居酒店")}</span>
+                  <h4 className="font-serif text-sm text-[#f6f2eb] mb-1">{tr("山林主题专属全区香氛")}</h4>
                   <p className="text-xs text-[#b4aca2] leading-relaxed">
-                    结合木系冷杉与水系岩兰草，为山居客房打造“入山息心”主题散香方案，提升客户留存与赞誉。
+                    {tr("结合木系冷杉与水系岩兰草，为山居客房打造“入山息心”主题散香方案，提升客户留存与赞誉。")}
                   </p>
                 </div>
                 <div className="mt-3">
@@ -2416,10 +2914,10 @@ const handleExportPDFPrint = async () => {
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-2 flex flex-col justify-between">
                 <div>
-                  <span className="text-xs text-[#d2c4ad] font-mono font-bold block font-serif mb-1">CASE 02 · 成都静心瑜伽舍</span>
-                  <h4 className="font-serif text-sm text-[#f6f2eb] mb-1">灵系复方与纯露习练伴手礼</h4>
+                  <span className="text-xs text-[#d2c4ad] font-mono font-bold block font-serif mb-1">{tr("CASE 02 · 成都静心瑜伽舍")}</span>
+                  <h4 className="font-serif text-sm text-[#f6f2eb] mb-1">{tr("灵系复方与纯露习练伴手礼")}</h4>
                   <p className="text-xs text-[#b4aca2] leading-relaxed">
-                    引入开悟 (H-11) 与玫瑰纯露，作为会员高阶课后冷敷与芳疗伴手礼，深受会员好评。
+                    {tr("引入开悟 (H-11) 与玫瑰纯露，作为会员高阶课后冷敷与芳疗伴手礼，深受会员好评。")}
                   </p>
                 </div>
                 <div className="mt-3">
@@ -2440,33 +2938,33 @@ const handleExportPDFPrint = async () => {
         return (
           <>
             <div className="relative z-10 space-y-1">
-              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">P.44 · Partnership Guide / 品牌合作与接洽流程</div>
-              <h2 className="font-serif text-2xl text-[#f6f2eb]">标准化商务流程 · 高效专业响应</h2>
+              <div className="text-xs tracking-widest text-[#d2c4ad] uppercase">{tr("P.44 · Partnership Guide / 品牌合作与接洽流程")}</div>
+              <h2 className="font-serif text-2xl text-[#f6f2eb]">{tr("标准化商务流程 · 高效专业响应")}</h2>
             </div>
 
             <div className="relative z-10 grid grid-cols-2 md:grid-cols-4 gap-3 my-auto text-xs">
               <div className="p-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1.5">
                 <span className="text-[10px] text-[#d2c4ad] font-mono font-bold block">STEP 01</span>
-                <h4 className="font-serif text-sm text-[#f6f2eb]">需求初诊与沟通</h4>
-                <p className="text-[11px] text-[#b4aca2]">明确空间调性、礼赠预算或代工需求。</p>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("需求初诊与沟通")}</h4>
+                <p className="text-[11px] text-[#b4aca2]">{tr("明确空间调性、礼赠预算或代工需求。")}</p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1.5">
                 <span className="text-[10px] text-[#d2c4ad] font-mono font-bold block">STEP 02</span>
-                <h4 className="font-serif text-sm text-[#f6f2eb]">香气寄样与打样</h4>
-                <p className="text-[11px] text-[#b4aca2]">寄送 2-3 款主题香气样品与包材小样。</p>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("香气寄样与打样")}</h4>
+                <p className="text-[11px] text-[#b4aca2]">{tr("寄送 2-3 款主题香气样品与包材小样。")}</p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1.5">
                 <span className="text-[10px] text-[#d2c4ad] font-mono font-bold block">STEP 03</span>
-                <h4 className="font-serif text-sm text-[#f6f2eb]">签约与打样确认</h4>
-                <p className="text-[11px] text-[#b4aca2]">签署商务合同并确认生产标准样卡。</p>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("签约与打样确认")}</h4>
+                <p className="text-[11px] text-[#b4aca2]">{tr("签署商务合同并确认生产标准样卡。")}</p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 space-y-1.5">
                 <span className="text-[10px] text-[#d2c4ad] font-mono font-bold block">STEP 04</span>
-                <h4 className="font-serif text-sm text-[#f6f2eb]">标准化交付与售后</h4>
-                <p className="text-[11px] text-[#b4aca2]">专业冷链发货与长期使用培训指导。</p>
+                <h4 className="font-serif text-sm text-[#f6f2eb]">{tr("标准化交付与售后")}</h4>
+                <p className="text-[11px] text-[#b4aca2]">{tr("专业冷链发货与长期使用培训指导。")}</p>
               </div>
             </div>
 
@@ -2484,7 +2982,7 @@ const handleExportPDFPrint = async () => {
           <>
             <div className="relative z-10 border-b border-white/15 pb-3 flex justify-between items-center text-xs">
               <span className="tracking-[0.25em] text-[#d2c4ad] uppercase font-semibold">UNIO AROMA · ENDING NOTE</span>
-              <span className="text-[#b4aca2]">P.45 · 封底与商务接洽</span>
+              <span className="text-[#b4aca2]">{tr("P.45 · 封底与商务接洽")}</span>
             </div>
 
             <div className="relative z-10 my-auto text-center space-y-5 max-w-lg mx-auto">
@@ -2493,18 +2991,18 @@ const handleExportPDFPrint = async () => {
               </div>
 
               <h1 className="font-serif text-4xl md:text-5xl text-[#f6f2eb]">
-                UNIO <span className="text-[#d2c4ad]">元香</span>
+                UNIO <span className="text-[#d2c4ad]">{tr("元香")}</span>
               </h1>
 
               <p className="text-xs md:text-sm text-[#f6f2eb]/80 leading-relaxed font-light">
-                让植物、身体与空间在更长的时间里相遇。期待与您携手开启长期芳香合作。
+                {tr("让植物、身体与空间在更长的时间里相遇。期待与您携手开启长期芳香合作。")}
               </p>
 
               <div className="p-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/10 text-xs text-left space-y-1.5 font-mono max-w-xs mx-auto text-[#d2c4ad]">
-                <p>官方网站: unioaroma.com</p>
-                <p>商务合作: partner@unioaroma.com</p>
-                <p>微信公众号: UNIO元香官方</p>
-                <p>全球展厅: 成都 · 宁波 · 芭提雅</p>
+                <p>{tr("官方网站: unioaroma.com")}</p>
+                <p>{tr("商务合作: partner@unioaroma.com")}</p>
+                <p>{tr("微信公众号: UNIO元香官方")}</p>
+                <p>{tr("全球展厅: 成都 · 宁波 · 芭提雅")}</p>
               </div>
             </div>
 
@@ -2546,8 +3044,8 @@ const handleExportPDFPrint = async () => {
             </span>
             <span className="text-[10px] text-[#b4aca2] font-mono">{prods.length} ITEMS</span>
           </div>
-          <h3 className="font-serif text-lg text-[#f6f2eb]">{title}</h3>
-          <p className="text-xs text-[#b4aca2]">{subtitle}</p>
+          <h3 className="font-serif text-lg text-[#f6f2eb]">{tr(title)}</h3>
+          <p className="text-xs text-[#b4aca2]">{tr(subtitle)}</p>
         </div>
 
         <div className="relative z-10 my-2 flex-1 overflow-y-auto min-h-[480px] max-h-[620px] pr-1 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 no-scrollbar">
@@ -2560,9 +3058,9 @@ const handleExportPDFPrint = async () => {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[9px] text-[#d2c4ad] font-mono font-bold">{p.code}</span>
-                  <span className="text-[9px] text-[#b4aca2] font-mono">{p.prices[0]}</span>
+                  <span className="text-[9px] text-[#b4aca2] font-mono">{pPrice(p)}</span>
                 </div>
-                <h4 className="font-serif text-xs text-[#f6f2eb] font-semibold truncate">{p.cn}</h4>
+                <h4 className="font-serif text-xs text-[#f6f2eb] font-semibold truncate">{pName(p)}</h4>
                 <p className="text-[9px] text-[#b4aca2] truncate">{p.en}</p>
               </div>
               <span className="text-[8px] text-[#d2c4ad]/80 mt-1 block truncate font-mono">{p.latinName}</span>
@@ -2571,7 +3069,7 @@ const handleExportPDFPrint = async () => {
         </div>
 
         <div className="relative z-10 border-t border-white/10 pt-2 flex items-center justify-between text-[10px] text-[#b4aca2]">
-          <span>点击卡片可查看成分明细、萃取部位与检定报告</span>
+          <span>{tr("点击卡片可查看成分明细、萃取部位与检定报告")}</span>
           <span className="font-mono">{pageNum} / 44</span>
         </div>
       </>
@@ -2592,8 +3090,8 @@ const handleExportPDFPrint = async () => {
             </span>
             <span className="text-[10px] text-[#b4aca2] font-mono">{prods.length} ITEMS</span>
           </div>
-          <h3 className="font-serif text-lg text-[#f6f2eb]">{title}</h3>
-          <p className="text-xs text-[#b4aca2]">{subtitle}</p>
+          <h3 className="font-serif text-lg text-[#f6f2eb]">{tr(title)}</h3>
+          <p className="text-xs text-[#b4aca2]">{tr(subtitle)}</p>
         </div>
 
         <div className="relative z-10 my-2 flex-1 overflow-y-auto min-h-[480px] max-h-[620px] pr-1 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 no-scrollbar">
@@ -2606,9 +3104,9 @@ const handleExportPDFPrint = async () => {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[9px] text-[#d2c4ad] font-mono font-bold">{p.code}</span>
-                  <span className="text-[9px] text-[#b4aca2] font-mono">{p.prices[0]}</span>
+                  <span className="text-[9px] text-[#b4aca2] font-mono">{pPrice(p)}</span>
                 </div>
-                <h4 className="font-serif text-xs text-[#f6f2eb] font-semibold truncate">{p.cn}</h4>
+                <h4 className="font-serif text-xs text-[#f6f2eb] font-semibold truncate">{pName(p)}</h4>
                 <p className="text-[9px] text-[#b4aca2] truncate">{p.en}</p>
               </div>
             </div>
@@ -2616,7 +3114,7 @@ const handleExportPDFPrint = async () => {
         </div>
 
         <div className="relative z-10 border-t border-white/10 pt-2 flex items-center justify-between text-[10px] text-[#b4aca2]">
-          <span>冷压离心离析技术，未精炼全活性脂质</span>
+          <span>{tr("冷压离心离析技术，未精炼全活性脂质")}</span>
           <span className="font-mono">{pageNum} / 44</span>
         </div>
       </>
@@ -2641,8 +3139,8 @@ const handleExportPDFPrint = async () => {
             </span>
             <span className="text-[10px] text-[#b4aca2] font-mono">{prods.length} BLENDS</span>
           </div>
-          <h3 className="font-serif text-lg text-[#f6f2eb]">{title}</h3>
-          <p className="text-xs text-[#b4aca2]">{subtitle}</p>
+          <h3 className="font-serif text-lg text-[#f6f2eb]">{tr(title)}</h3>
+          <p className="text-xs text-[#b4aca2]">{tr(subtitle)}</p>
         </div>
 
         <div className="relative z-10 my-2 flex-1 overflow-y-auto min-h-[440px] max-h-[580px] pr-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 no-scrollbar">
@@ -2656,17 +3154,17 @@ const handleExportPDFPrint = async () => {
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between items-center mb-0.5">
                   <span className="text-[10px] text-[#d2c4ad] font-mono font-bold">{p.code}</span>
-                  <span className="text-[10px] text-[#b4aca2] font-mono">{p.prices[0]}</span>
+                  <span className="text-[10px] text-[#b4aca2] font-mono">{pPrice(p)}</span>
                 </div>
-                <h4 className="font-serif text-xs text-[#f6f2eb] font-semibold truncate group-hover:text-[#d2c4ad] transition-colors">{p.cn} · {p.en}</h4>
-                <p className="text-[10px] text-[#b4aca2] line-clamp-1">{p.shortDesc}</p>
+                <h4 className="font-serif text-xs text-[#f6f2eb] font-semibold truncate group-hover:text-[#d2c4ad] transition-colors">{lang === 'en' ? p.en : `${p.cn} · ${p.en}`}</h4>
+                <p className="text-[10px] text-[#b4aca2] line-clamp-1">{pDesc(p)}</p>
               </div>
             </div>
           ))}
         </div>
 
         <div className="relative z-10 border-t border-white/10 pt-2 flex items-center justify-between text-[10px] text-[#b4aca2]">
-          <span>精准分子协同复配，支持一人一方微调</span>
+          <span>{tr("精准分子协同复配，支持一人一方微调")}</span>
           <span className="font-mono">{pageNum} / 44</span>
         </div>
       </>
@@ -2691,8 +3189,8 @@ const handleExportPDFPrint = async () => {
             </span>
             <span className="text-[10px] text-[#b4aca2] font-mono">{prods.length} HYDROSOLS</span>
           </div>
-          <h3 className="font-serif text-lg text-[#f6f2eb]">{title}</h3>
-          <p className="text-xs text-[#b4aca2]">{subtitle}</p>
+          <h3 className="font-serif text-lg text-[#f6f2eb]">{tr(title)}</h3>
+          <p className="text-xs text-[#b4aca2]">{tr(subtitle)}</p>
         </div>
 
         <div className="relative z-10 my-2 flex-1 overflow-y-auto min-h-[480px] max-h-[620px] pr-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 no-scrollbar">
@@ -2705,18 +3203,18 @@ const handleExportPDFPrint = async () => {
               <div>
                 <div className="flex justify-between items-center mb-1">
                   <span className="text-[9px] text-[#d2c4ad] font-mono font-bold">{p.code}</span>
-                  <span className="text-[9px] text-[#b4aca2] font-mono">{p.prices[0]}</span>
+                  <span className="text-[9px] text-[#b4aca2] font-mono">{pPrice(p)}</span>
                 </div>
-                <h4 className="font-serif text-xs text-[#f6f2eb] font-semibold truncate">{p.cn}</h4>
+                <h4 className="font-serif text-xs text-[#f6f2eb] font-semibold truncate">{pName(p)}</h4>
                 <p className="text-[9px] text-[#b4aca2] truncate">{p.en}</p>
               </div>
-              <p className="text-[9px] text-[#b4aca2] line-clamp-1 mt-1">{p.shortDesc}</p>
+              <p className="text-[9px] text-[#b4aca2] line-clamp-1 mt-1">{pDesc(p)}</p>
             </div>
           ))}
         </div>
 
         <div className="relative z-10 border-t border-white/10 pt-2 flex items-center justify-between text-[10px] text-[#b4aca2]">
-          <span>有机无公害农场头道水相蒸馏提取</span>
+          <span>{tr("有机无公害农场头道水相蒸馏提取")}</span>
           <span className="font-mono">{pageNum} / 44</span>
         </div>
       </>
@@ -2740,8 +3238,8 @@ const handleExportPDFPrint = async () => {
             </span>
             <span className="text-[10px] text-[#b4aca2] font-mono">{prods.length} OBJECTS</span>
           </div>
-          <h3 className="font-serif text-lg text-[#f6f2eb]">{title}</h3>
-          <p className="text-xs text-[#b4aca2]">{subtitle}</p>
+          <h3 className="font-serif text-lg text-[#f6f2eb]">{tr(title)}</h3>
+          <p className="text-xs text-[#b4aca2]">{tr(subtitle)}</p>
         </div>
 
         <div className="relative z-10 my-2 flex-1 overflow-y-auto min-h-[440px] max-h-[580px] pr-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 no-scrollbar">
@@ -2755,17 +3253,17 @@ const handleExportPDFPrint = async () => {
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between items-center mb-0.5">
                   <span className="text-[10px] text-[#d2c4ad] font-mono font-bold">{p.code}</span>
-                  <span className="text-[10px] text-[#b4aca2] font-mono">{p.prices[0]}</span>
+                  <span className="text-[10px] text-[#b4aca2] font-mono">{pPrice(p)}</span>
                 </div>
-                <h4 className="font-serif text-xs text-[#f6f2eb] font-semibold truncate group-hover:text-[#d2c4ad] transition-colors">{p.cn} · {p.en}</h4>
-                <p className="text-[10px] text-[#b4aca2] line-clamp-1">{p.shortDesc}</p>
+                <h4 className="font-serif text-xs text-[#f6f2eb] font-semibold truncate group-hover:text-[#d2c4ad] transition-colors">{lang === 'en' ? p.en : `${p.cn} · ${p.en}`}</h4>
+                <p className="text-[10px] text-[#b4aca2] line-clamp-1">{pDesc(p)}</p>
               </div>
             </div>
           ))}
         </div>
 
         <div className="relative z-10 border-t border-white/10 pt-2 flex items-center justify-between text-[10px] text-[#b4aca2]">
-          <span>天然原石、沉香与匠人手作美学器物</span>
+          <span>{tr("天然原石、沉香与匠人手作美学器物")}</span>
           <span className="font-mono">{pageNum} / 44</span>
         </div>
       </>
@@ -2789,7 +3287,7 @@ const handleExportPDFPrint = async () => {
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            <span>画册翻页</span>
+            <span>{tr("画册翻页")}</span>
           </button>
 
           <button
@@ -2801,7 +3299,7 @@ const handleExportPDFPrint = async () => {
             }`}
           >
             <LayoutGrid className="w-4 h-4" />
-            <span>海报全景总览</span>
+            <span>{tr("海报全景总览")}</span>
           </button>
 
           <button
@@ -2809,7 +3307,7 @@ const handleExportPDFPrint = async () => {
             className="flex items-center gap-1.5 px-4 py-2 bg-[#8C7E6A] hover:bg-[#2D2D2A] text-white rounded-full text-xs font-medium transition-all shadow-sm ml-1"
           >
             <Download className="w-4 h-4" />
-            <span>导出 / 下载画册 (1:1)</span>
+            <span>{tr("导出 / 下载画册 (1:1)")}</span>
           </button>
 
           <button
@@ -2817,7 +3315,7 @@ const handleExportPDFPrint = async () => {
             className="flex items-center gap-1.5 px-4 py-2 bg-[#2c2a26] hover:bg-[#1a241e] text-[#d2c4ad] rounded-full text-xs font-serif font-semibold transition-all shadow-md hover:scale-105 ml-1 border border-[#d2c4ad]/30"
           >
             <Maximize2 className="w-3.5 h-3.5 text-[#d2c4ad]" />
-            <span>100% 全屏沉浸阅读</span>
+            <span>{tr("100% 全屏沉浸阅读")}</span>
           </button>
         </div>
 
@@ -2827,7 +3325,7 @@ const handleExportPDFPrint = async () => {
             <button
               onClick={handlePrevPage}
               className="p-2 rounded-full bg-[#F9F7F2] border border-[#2D2D2A]/15 hover:bg-[#DED9D2] text-[#2D2D2A] transition-all"
-              title="上一页"
+              title={tr('上一页')}
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -2839,7 +3337,7 @@ const handleExportPDFPrint = async () => {
             <button
               onClick={handleNextPage}
               className="p-2 rounded-full bg-[#F9F7F2] border border-[#2D2D2A]/15 hover:bg-[#DED9D2] text-[#2D2D2A] transition-all"
-              title="下一页"
+              title={tr('下一页')}
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -2853,10 +3351,10 @@ const handleExportPDFPrint = async () => {
                     ? 'bg-[#1C2E20] text-[#E8DAC8] font-bold shadow-md animate-pulse'
                     : 'text-[#2D2D2A] hover:bg-[#DED9D2]'
                 }`}
-                title={isAutoFlipping ? '点击暂停自动巡航翻页' : '点击开启自动巡航翻页'}
+                title={tr(isAutoFlipping ? '点击暂停自动巡航翻页' : '点击开启自动巡航翻页')}
               >
                 {isAutoFlipping ? <Pause className="w-3.5 h-3.5 text-[#C5B49A]" /> : <Play className="w-3.5 h-3.5 text-[#8C7E6A]" />}
-                <span>{isAutoFlipping ? `巡航中 (${autoFlipSpeed}s)` : '自动翻页'}</span>
+                <span>{isAutoFlipping ? (lang === 'en' ? `Auto (${autoFlipSpeed}s)` : `巡航中 (${autoFlipSpeed}s)`) : tr('自动翻页')}</span>
               </button>
 
               {isAutoFlipping && (
@@ -2884,12 +3382,12 @@ const handleExportPDFPrint = async () => {
                   ? 'bg-[#1C2E20] text-[#E8DAC8] border-[#C5B49A]/60 shadow-md'
                   : 'bg-[#F9F7F2] text-[#8C7E6A] border-[#2D2D2A]/15 opacity-60 hover:opacity-100'
               }`}
-              title={isSoundEnabled ? '古典优雅钢琴配乐 (萨蒂: 吉诺佩蒂No.1) 与翻页音效已开启' : '点击开启古典优雅钢琴配乐与翻页音效'}
+              title={tr(isSoundEnabled ? '古典优雅钢琴配乐 (萨蒂: 吉诺佩蒂No.1) 与翻页音效已开启' : '点击开启古典优雅钢琴配乐与翻页音效')}
             >
               {isSoundEnabled ? (
                 <>
                   <Volume2 className="w-4 h-4 text-[#C5B49A]" />
-                  <span className="hidden sm:inline text-[11px] font-sans font-medium text-[#E8DAC8]">古典优雅配乐</span>
+                  <span className="hidden sm:inline text-[11px] font-sans font-medium text-[#E8DAC8]">{tr("古典优雅配乐")}</span>
                   <span className="inline-flex items-end gap-0.5 h-3 ml-0.5">
                     <span className="w-0.5 bg-[#C5B49A] animate-pulse h-2.5"></span>
                     <span className="w-0.5 bg-[#C5B49A] animate-pulse h-3.5"></span>
@@ -2899,7 +3397,7 @@ const handleExportPDFPrint = async () => {
               ) : (
                 <>
                   <VolumeX className="w-4 h-4" />
-                  <span className="hidden sm:inline text-[11px] font-sans">配乐已静音</span>
+                  <span className="hidden sm:inline text-[11px] font-sans">{tr("配乐已静音")}</span>
                 </>
               )}
             </button>
@@ -2908,7 +3406,7 @@ const handleExportPDFPrint = async () => {
 
         {/* Right: Quick Jump Sections */}
         <div className="flex items-center gap-1.5 text-xs overflow-x-auto no-scrollbar">
-          <span className="text-[#8C7E6A] text-[11px] hidden lg:inline font-mono">跳转:</span>
+          <span className="text-[#8C7E6A] text-[11px] hidden lg:inline font-mono">{tr("跳转:")}</span>
           {[
             { label: '封面 P.01', page: 0 },
             { label: '扉页 P.02', page: 1 },
@@ -2936,7 +3434,7 @@ const handleExportPDFPrint = async () => {
                   : 'bg-[#F9F7F2] border border-[#2D2D2A]/10 text-[#8C7E6A] hover:bg-[#DED9D2]'
               }`}
             >
-              {item.label}
+              {tr(item.label)}
             </button>
           ))}
         </div>
@@ -2952,13 +3450,13 @@ const handleExportPDFPrint = async () => {
             onClick={handlePrevPage}
             disabled={currentPage === 0}
             className="absolute -left-2 sm:-left-10 lg:-left-16 z-30 group flex flex-col items-center gap-1 p-2.5 sm:p-4 rounded-2xl bg-[#2c2a26]/90 hover:bg-[#2c2a26] text-[#d2c4ad] border border-[#d2c4ad]/35 shadow-2xl backdrop-blur-md disabled:opacity-20 disabled:cursor-not-allowed transition-all hover:scale-110 active:scale-95"
-            title="上一页 (← / 键盘)"
+            title={tr('上一页 (← / 键盘)')}
           >
             <ChevronLeft className="w-5 h-5 sm:w-7 sm:h-7 transition-transform group-hover:-translate-x-1 text-[#d2c4ad]" />
             <span className="text-[10px] font-mono tracking-widest font-bold uppercase hidden sm:block">
-              {currentPage > 0 ? `P.${String(currentPage).padStart(2, '0')}` : '封面'}
+              {currentPage > 0 ? `P.${String(currentPage).padStart(2, '0')}` : tr('封面')}
             </span>
-            <span className="text-[9px] text-[#b4aca2] font-mono hidden md:block">上一页</span>
+            <span className="text-[9px] text-[#b4aca2] font-mono hidden md:block">{tr("上一页")}</span>
           </button>
 
           {/* Book Canvas Stage with Touch Gestures */}
@@ -2993,13 +3491,13 @@ const handleExportPDFPrint = async () => {
             onClick={handleNextPage}
             disabled={currentPage === TOTAL_PAGES - 1}
             className="absolute -right-2 sm:-right-10 lg:-right-16 z-30 group flex flex-col items-center gap-1 p-2.5 sm:p-4 rounded-2xl bg-[#2c2a26]/90 hover:bg-[#2c2a26] text-[#d2c4ad] border border-[#d2c4ad]/35 shadow-2xl backdrop-blur-md disabled:opacity-20 disabled:cursor-not-allowed transition-all hover:scale-110 active:scale-95"
-            title="下一页 (→ / 键盘)"
+            title={tr('下一页 (→ / 键盘)')}
           >
             <ChevronRight className="w-5 h-5 sm:w-7 sm:h-7 transition-transform group-hover:translate-x-1 text-[#d2c4ad]" />
             <span className="text-[10px] font-mono tracking-widest font-bold uppercase hidden sm:block">
-              {currentPage < TOTAL_PAGES - 1 ? `P.${String(currentPage + 2).padStart(2, '0')}` : '封底'}
+              {currentPage < TOTAL_PAGES - 1 ? `P.${String(currentPage + 2).padStart(2, '0')}` : tr('封底')}
             </span>
-            <span className="text-[9px] text-[#b4aca2] font-mono hidden md:block">下一页</span>
+            <span className="text-[9px] text-[#b4aca2] font-mono hidden md:block">{tr("下一页")}</span>
           </button>
 
         </div>
@@ -3035,7 +3533,7 @@ const handleExportPDFPrint = async () => {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-serif text-lg text-[#d2c4ad] font-bold">海报全景总览 · {TOTAL_PAGES} 页全览</h3>
-              <p className="text-xs text-[#b4aca2] mt-0.5">点击任意缩略页即可跳转阅读该页 · 每页均完整呈现 1:1 内容</p>
+              <p className="text-xs text-[#b4aca2] mt-0.5">{tr("点击任意缩略页即可跳转阅读该页 · 每页均完整呈现 1:1 内容")}</p>
             </div>
             <span className="text-[10px] font-mono text-[#b4aca2] bg-white/5 px-2.5 py-1 rounded-full border border-[#d2c4ad]/20">
               {TOTAL_PAGES} PAGES · 1:1
@@ -3056,13 +3554,13 @@ const handleExportPDFPrint = async () => {
                   }
                 }}
                 className="group text-left focus:outline-none"
-                title={`P.${String(idx + 1).padStart(2, '0')} · ${BOOK_PAGE_TITLES[idx] || ''}`}
+                title={`P.${String(idx + 1).padStart(2, '0')} · ${tr(BOOK_PAGE_TITLES[idx] || '')}`}
               >
                 <div className="relative w-full aspect-[1/1.35] overflow-hidden rounded-lg border border-[#d2c4ad]/25 bg-[#2c2a26] transition-all group-hover:border-[#d2c4ad]/70 group-hover:shadow-lg group-hover:shadow-black/50 group-hover:scale-[1.02]">
                   <OverviewPageThumbnail pageIdx={idx} />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 py-1.5 flex items-center justify-between pointer-events-none">
                     <span className="font-mono text-[10px] text-[#d2c4ad]">P.{String(idx + 1).padStart(2, '0')}</span>
-                    <span className="text-[9px] text-[#b4aca2] truncate max-w-[70%]">{BOOK_PAGE_TITLES[idx] || ''}</span>
+                    <span className="text-[9px] text-[#b4aca2] truncate max-w-[70%]">{tr(BOOK_PAGE_TITLES[idx] || '')}</span>
                   </div>
                 </div>
               </div>
@@ -3083,7 +3581,7 @@ const handleExportPDFPrint = async () => {
                 P.{String(currentPage + 1).padStart(2, '0')} / P.{String(TOTAL_PAGES).padStart(2, '0')}
               </span>
               <span className="text-xs font-serif truncate max-w-[200px] sm:max-w-[280px]">
-                {BOOK_PAGE_TITLES[currentPage]}
+                {tr(BOOK_PAGE_TITLES[currentPage])}
               </span>
               <span className="text-[10px] text-[#b4aca2] hidden sm:inline font-mono">
                 ({Math.round(((currentPage + 1) / TOTAL_PAGES) * 100)}%)
@@ -3096,7 +3594,7 @@ const handleExportPDFPrint = async () => {
                 onClick={handlePrevPage}
                 disabled={currentPage === 0}
                 className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[#d2c4ad] disabled:opacity-20 disabled:cursor-not-allowed transition-all shrink-0"
-                title="上一页"
+                title={tr('上一页')}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -3116,7 +3614,7 @@ const handleExportPDFPrint = async () => {
                 onClick={handleNextPage}
                 disabled={currentPage === TOTAL_PAGES - 1}
                 className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[#d2c4ad] disabled:opacity-20 disabled:cursor-not-allowed transition-all shrink-0"
-                title="下一页"
+                title={tr('下一页')}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -3134,7 +3632,7 @@ const handleExportPDFPrint = async () => {
                 title={isAutoFlipping ? '暂停自动巡航' : '开启自动巡航'}
               >
                 {isAutoFlipping ? <Pause className="w-3.5 h-3.5 text-[#2c2a26]" /> : <Play className="w-3.5 h-3.5 text-[#d2c4ad]" />}
-                <span>{isAutoFlipping ? `巡航中 (${autoFlipSpeed}s)` : '自动翻页'}</span>
+                <span>{isAutoFlipping ? (lang === 'en' ? `Auto (${autoFlipSpeed}s)` : `巡航中 (${autoFlipSpeed}s)`) : tr('自动翻页')}</span>
               </button>
 
               <button
@@ -3149,7 +3647,7 @@ const handleExportPDFPrint = async () => {
                 {isSoundEnabled ? (
                   <>
                     <Volume2 className="w-3.5 h-3.5 text-[#d2c4ad]" />
-                    <span className="hidden sm:inline">古典优雅配乐</span>
+                    <span className="hidden sm:inline">{tr("古典优雅配乐")}</span>
                     <span className="inline-flex items-end gap-0.5 h-2.5">
                       <span className="w-0.5 bg-[#d2c4ad] animate-pulse h-2"></span>
                       <span className="w-0.5 bg-[#d2c4ad] animate-pulse h-2.5"></span>
@@ -3159,7 +3657,7 @@ const handleExportPDFPrint = async () => {
                 ) : (
                   <>
                     <VolumeX className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">配乐静音</span>
+                    <span className="hidden sm:inline">{tr("配乐静音")}</span>
                   </>
                 )}
               </button>
@@ -3170,7 +3668,7 @@ const handleExportPDFPrint = async () => {
                 title="快速跳转到任意页"
               >
                 <Hash className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">直达指定页</span>
+                <span className="hidden sm:inline">{tr("直达指定页")}</span>
               </button>
 
               <button
@@ -3178,7 +3676,7 @@ const handleExportPDFPrint = async () => {
                 className="px-3.5 py-1.5 rounded-full bg-[#d2c4ad] hover:bg-white text-[#2c2a26] font-bold text-[11px] font-mono flex items-center gap-1.5 transition-all shadow-md"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
-                <span>100% 全屏</span>
+                <span>{tr("100% 全屏")}</span>
               </button>
             </div>
 
@@ -3186,7 +3684,7 @@ const handleExportPDFPrint = async () => {
 
           {/* Bottom Row: Quick Section Bookmarks */}
           <div className="pt-2 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10px] font-mono">
-            <span className="text-[#b4aca2] shrink-0 mr-1 hidden sm:inline">章节速达:</span>
+            <span className="text-[#b4aca2] shrink-0 mr-1 hidden sm:inline">{tr("章节速达:")}</span>
             {[
             { label: '封面 P.01', page: 0 },
             { label: '扉页 P.02', page: 1 },
@@ -3214,7 +3712,7 @@ const handleExportPDFPrint = async () => {
                     : 'bg-white/5 border border-white/10 text-[#d2c4ad] hover:bg-white/15'
                 }`}
               >
-                {item.label}
+                {tr(item.label)}
               </button>
             ))}
           </div>
@@ -3236,9 +3734,9 @@ const handleExportPDFPrint = async () => {
             <div className="space-y-1">
               <h3 className="font-serif text-lg font-semibold text-[#e8dac8] flex items-center gap-2">
                 <Hash className="w-5 h-5 text-[#d2c4ad]" />
-                <span>快速跳转至指定页</span>
+                <span>{tr("快速跳转至指定页")}</span>
               </h3>
-              <p className="text-xs text-[#b4aca2]">输入 1 至 45 页码，或点击下方主要章节标记。</p>
+              <p className="text-xs text-[#b4aca2]">{tr("输入 1 至 45 页码，或点击下方主要章节标记。")}</p>
             </div>
 
             <div className="flex gap-2">
@@ -3248,7 +3746,7 @@ const handleExportPDFPrint = async () => {
                 max={TOTAL_PAGES}
                 value={jumpPageInput}
                 onChange={(e) => setJumpPageInput(e.target.value)}
-                placeholder={`当前 P.${currentPage + 1} (1-${TOTAL_PAGES})`}
+                placeholder={lang === 'en' ? `Page ${currentPage + 1} (1-${TOTAL_PAGES})` : `当前 P.${currentPage + 1} (1-${TOTAL_PAGES})`}
                 className="flex-1 px-4 py-2.5 rounded-xl bg-black/60 border border-[#d2c4ad]/30 text-[#f6f2eb] text-sm focus:outline-none focus:border-[#d2c4ad]"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -3272,12 +3770,12 @@ const handleExportPDFPrint = async () => {
                 }}
                 className="px-5 py-2.5 rounded-xl bg-[#d2c4ad] text-[#2c2a26] font-bold text-xs hover:bg-white transition-all"
               >
-                跳转
+                {tr("跳转")}
               </button>
             </div>
 
             <div className="pt-3 border-t border-white/10 space-y-2">
-              <span className="text-xs text-[#b4aca2] font-mono block">主要章节索引:</span>
+              <span className="text-xs text-[#b4aca2] font-mono block">{tr("主要章节索引:")}</span>
               <div className="grid grid-cols-2 gap-2 text-xs font-mono max-h-48 overflow-y-auto pr-1">
                 {[0, 1, 2, 3, 8, 18, 22, 26, 29, 32, 36, 39].map((pageNum) => (
                   <button
@@ -3324,10 +3822,10 @@ const handleExportPDFPrint = async () => {
                 <span>UNIO AROMA LOCAL EXPORT CENTER</span>
               </div>
               <h3 className="font-serif text-2xl font-semibold text-[#2D2D2A]">
-                画册 1:1 本地导出与桌面保存
+                {tr("画册 1:1 本地导出与桌面保存")}
               </h3>
               <p className="text-xs text-[#2D2D2A]/70">
-                支持一次性打包导出全书 45 页高清 JPEG 压缩包、单文件离线 HTML 或 1:1 矢量 PDF。
+                {tr("支持一次性打包导出全书 45 页高清 JPEG 压缩包、单文件离线 HTML 或 1:1 矢量 PDF。")}
               </p>
             </div>
 
@@ -3340,11 +3838,11 @@ const handleExportPDFPrint = async () => {
                   </div>
                   <div>
                     <h4 className="font-serif text-base font-bold text-[#d2c4ad] flex items-center gap-2 flex-wrap">
-                      <span>一次性打包导出全部 45 页 JPEG</span>
-                      <span className="text-[10px] font-sans font-normal px-2 py-0.5 bg-[#d2c4ad]/20 text-[#d2c4ad] rounded-full border border-[#d2c4ad]/30">推荐 · 高清全图集</span>
+                      <span>{tr("一次性打包导出全部 45 页 JPEG")}</span>
+                      <span className="text-[10px] font-sans font-normal px-2 py-0.5 bg-[#d2c4ad]/20 text-[#d2c4ad] rounded-full border border-[#d2c4ad]/30">{tr("推荐 · 高清全图集")}</span>
                     </h4>
                     <p className="text-xs text-[#F9F7F2]/80 mt-1 leading-relaxed">
-                      自动逐页高清捕捉全书 45 页画面，打包压缩为单文件 ZIP 包（下载解压即得 P.01-P.45 高清图片）。
+                      {tr("自动逐页高清捕捉全书 45 页画面，打包压缩为单文件 ZIP 包（下载解压即得 P.01-P.45 高清图片）。")}
                     </p>
                   </div>
                 </div>
@@ -3357,12 +3855,12 @@ const handleExportPDFPrint = async () => {
                   {isCapturing && exportProgress > 0 ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>正在处理 ({exportProgress}%)...</span>
+                      <span>{lang === 'en' ? `Working (${exportProgress}%)…` : `正在处理 (${exportProgress}%)...`}</span>
                     </>
                   ) : (
                     <>
                       <Download className="w-4 h-4" />
-                      <span>打包导出全部 45 页 (ZIP)</span>
+                      <span>{tr("打包导出全部 45 页 (ZIP)")}</span>
                     </>
                   )}
                 </button>
@@ -3378,7 +3876,7 @@ const handleExportPDFPrint = async () => {
                     />
                   </div>
                   <div className="flex justify-between text-[10px] text-[#d2c4ad]/80 font-mono">
-                    <span>处理进度: {exportProgress}%</span>
+                    <span>{lang === 'en' ? 'Progress' : '处理进度'}: {exportProgress}%</span>
                     <span>40 PAGES HIGH RES CAPTURE</span>
                   </div>
                 </div>
@@ -3394,9 +3892,9 @@ const handleExportPDFPrint = async () => {
                   <div className="w-9 h-9 rounded-xl bg-[#2D2D2A] text-[#d2c4ad] flex items-center justify-center">
                     <FileCode className="w-5 h-5" />
                   </div>
-                  <h4 className="font-serif text-sm font-bold text-[#2D2D2A]">单文件 1:1 离线 HTML</h4>
+                  <h4 className="font-serif text-sm font-bold text-[#2D2D2A]">{tr("单文件 1:1 离线 HTML")}</h4>
                   <p className="text-[11px] text-[#2D2D2A]/70 leading-relaxed">
-                    下载为单文件 `.html`，放到桌面后无需联网即可双击在浏览器中直接翻阅 45 页画册。
+                    {tr("下载为单文件 `.html`，放到桌面后无需联网即可双击在浏览器中直接翻阅 45 页画册。")}
                   </p>
                 </div>
                 <button
@@ -3405,7 +3903,7 @@ const handleExportPDFPrint = async () => {
                   className="w-full py-2 bg-[#2D2D2A] text-[#F9F7F2] hover:bg-[#8C7E6A] rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>下载 HTML (.html)</span>
+                  <span>{tr("下载 HTML (.html)")}</span>
                 </button>
               </div>
 
@@ -3415,9 +3913,9 @@ const handleExportPDFPrint = async () => {
                   <div className="w-9 h-9 rounded-xl bg-[#2D2D2A] text-[#d2c4ad] flex items-center justify-center">
                     <Printer className="w-5 h-5" />
                   </div>
-                  <h4 className="font-serif text-sm font-bold text-[#2D2D2A]">1:1 矢量 PDF 导出</h4>
+                  <h4 className="font-serif text-sm font-bold text-[#2D2D2A]">{tr("1:1 矢量 PDF 导出")}</h4>
                   <p className="text-[11px] text-[#2D2D2A]/70 leading-relaxed">
-                    调用标准矢量 1:1 格式，直接通过浏览器另存为矢量 PDF，完美保持 A4/画刊级高保真排版。
+                    {tr("调用标准矢量 1:1 格式，直接通过浏览器另存为矢量 PDF，完美保持 A4/画刊级高保真排版。")}
                   </p>
                 </div>
                 <button
@@ -3426,7 +3924,7 @@ const handleExportPDFPrint = async () => {
                   className="w-full py-2 bg-[#2D2D2A] text-[#F9F7F2] hover:bg-[#8C7E6A] rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>另存为 1:1 PDF</span>
+                  <span>{tr("另存为 1:1 PDF")}</span>
                 </button>
               </div>
 
@@ -3436,9 +3934,9 @@ const handleExportPDFPrint = async () => {
                   <div className="w-9 h-9 rounded-xl bg-[#2D2D2A] text-[#d2c4ad] flex items-center justify-center">
                     <Image className="w-5 h-5" />
                   </div>
-                  <h4 className="font-serif text-sm font-bold text-[#2D2D2A]">当前页 JPEG 单图</h4>
+                  <h4 className="font-serif text-sm font-bold text-[#2D2D2A]">{tr("当前页 JPEG 单图")}</h4>
                   <p className="text-[11px] text-[#2D2D2A]/70 leading-relaxed">
-                    仅导出当前页面 (P.{String(currentPage + 1).padStart(2, '0')}) 为 2x 高清 JPEG 图片。
+                    {lang === 'en' ? `Export only this page (P.${String(currentPage + 1).padStart(2, '0')}) as a 2x JPEG.` : `仅导出当前页面 (P.${String(currentPage + 1).padStart(2, '0')}) 为 2x 高清 JPEG 图片。`}
                   </p>
                 </div>
                 <button
@@ -3447,7 +3945,7 @@ const handleExportPDFPrint = async () => {
                   className="w-full py-2 bg-[#2D2D2A] text-[#F9F7F2] hover:bg-[#8C7E6A] rounded-xl text-xs font-medium transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{isCapturing ? '正在处理...' : `导出 P.${currentPage + 1} JPEG`}</span>
+                  <span>{isCapturing ? tr('正在处理...') : (lang === 'en' ? `Export P.${currentPage + 1} JPEG` : `导出 P.${currentPage + 1} JPEG`)}</span>
                 </button>
               </div>
 
@@ -3488,7 +3986,7 @@ const handleExportPDFPrint = async () => {
               {/* Single Scale Toggle: cycles height-fit → width-fit → zoom-in → exit */}
               <button
                 onClick={toggleFullscreenScale}
-                title="缩放 / 退出全屏 (Esc)"
+                title={tr('缩放 / 退出全屏 (Esc)')}
                 className="flex items-center justify-center w-10 h-10 rounded-full bg-black/60 border border-white/15 backdrop-blur-md text-[#d2c4ad] hover:bg-black/80 hover:scale-105 transition-all"
               >
                 <ArrowUpDown className="w-4.5 h-4.5" />
@@ -3506,7 +4004,7 @@ const handleExportPDFPrint = async () => {
               <div 
                 onClick={handlePrevPage}
                 className="absolute left-0 top-0 bottom-0 w-[12%] z-20 cursor-pointer group flex items-center justify-start pl-2 sm:pl-4 opacity-0 hover:opacity-100 transition-opacity"
-                title="点击左侧翻回上一页"
+                title={tr('点击左侧翻回上一页')}
               >
                 <div className="p-3 rounded-2xl bg-black/80 border border-[#d2c4ad]/40 text-[#d2c4ad] shadow-2xl backdrop-blur-md group-hover:scale-110 transition-transform">
                   <ChevronLeft className="w-6 h-6" />
@@ -3518,13 +4016,13 @@ const handleExportPDFPrint = async () => {
                 onClick={handlePrevPage}
                 disabled={currentPage === 0}
                 className="absolute left-2 sm:left-4 lg:left-8 z-30 group flex flex-col items-center gap-1.5 p-3 sm:p-4 rounded-2xl bg-black/80 hover:bg-black border border-[#d2c4ad]/40 text-[#d2c4ad] hover:text-white hover:scale-110 active:scale-95 disabled:opacity-10 disabled:cursor-not-allowed transition-all backdrop-blur-xl shadow-2xl"
-                title="上一页 (← / A 键)"
+                title={tr('上一页 (← / A 键)')}
               >
                 <ChevronLeft className="w-6 h-6 sm:w-8 sm:h-8 transition-transform group-hover:-translate-x-1" />
                 <span className="text-[10px] font-mono tracking-widest font-bold uppercase hidden sm:block">
-                  {currentPage > 0 ? `P.${String(currentPage).padStart(2, '0')}` : '封面'}
+                  {currentPage > 0 ? `P.${String(currentPage).padStart(2, '0')}` : tr('封面')}
                 </span>
-                <span className="text-[9px] text-[#b4aca2] font-mono hidden sm:block">上一页 [←]</span>
+                <span className="text-[9px] text-[#b4aca2] font-mono hidden sm:block">{tr("上一页 [←]")}</span>
               </button>
 
               {/* Main Immersive Page Render Box */}
@@ -3559,20 +4057,20 @@ const handleExportPDFPrint = async () => {
                 onClick={handleNextPage}
                 disabled={currentPage === TOTAL_PAGES - 1}
                 className="absolute right-2 sm:right-4 lg:right-8 z-30 group flex flex-col items-center gap-1.5 p-3 sm:p-4 rounded-2xl bg-black/80 hover:bg-black border border-[#d2c4ad]/40 text-[#d2c4ad] hover:text-white hover:scale-110 active:scale-95 disabled:opacity-10 disabled:cursor-not-allowed transition-all backdrop-blur-xl shadow-2xl"
-                title="下一页 (→ / D 键)"
+                title={tr('下一页 (→ / D 键)')}
               >
                 <ChevronRight className="w-6 h-6 sm:w-8 sm:h-8 transition-transform group-hover:translate-x-1" />
                 <span className="text-[10px] font-mono tracking-widest font-bold uppercase hidden sm:block">
-                  {currentPage < TOTAL_PAGES - 1 ? `P.${String(currentPage + 2).padStart(2, '0')}` : '封底'}
+                  {currentPage < TOTAL_PAGES - 1 ? `P.${String(currentPage + 2).padStart(2, '0')}` : tr('封底')}
                 </span>
-                <span className="text-[9px] text-[#b4aca2] font-mono hidden sm:block">下一页 [→]</span>
+                <span className="text-[9px] text-[#b4aca2] font-mono hidden sm:block">{tr("下一页 [→]")}</span>
               </button>
 
               {/* Screen Right 12% Tap Area for Instant Turn Forward */}
               <div 
                 onClick={handleNextPage}
                 className="absolute right-0 top-0 bottom-0 w-[12%] z-20 cursor-pointer group flex items-center justify-end pr-2 sm:pr-4 opacity-0 hover:opacity-100 transition-opacity"
-                title="点击右侧翻向下一页"
+                title={tr('点击右侧翻向下一页')}
               >
                 <div className="p-3 rounded-2xl bg-black/80 border border-[#d2c4ad]/40 text-[#d2c4ad] shadow-2xl backdrop-blur-md group-hover:scale-110 transition-transform">
                   <ChevronRight className="w-6 h-6" />
@@ -3602,7 +4100,7 @@ const handleExportPDFPrint = async () => {
               {/* Gesture & Keyboard Hints */}
               <div className="hidden md:flex items-center gap-2 text-[11px]">
                 <Sparkles className="w-3.5 h-3.5 text-[#d2c4ad]" />
-                <span>左右划动手势 / 点击边缘 / 键盘 (← →) 均可翻页</span>
+                <span>{tr("左右划动手势 / 点击边缘 / 键盘 (← →) 均可翻页")}</span>
               </div>
 
               {/* Quick Bookmarks Pills */}
@@ -3628,7 +4126,7 @@ const handleExportPDFPrint = async () => {
                         : 'bg-white/10 text-[#d2c4ad] hover:bg-white/20'
                     }`}
                   >
-                    {item.label}
+                    {tr(item.label)}
                   </button>
                 ))}
               </div>

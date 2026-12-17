@@ -1,8 +1,9 @@
 /**
- * 产品英文摘要（2026-12-17 中文定稿后对应撰写，224款全覆盖）
+ * 产品英文摘要（2026-12-17 中文定稿后对应撰写，225款全覆盖（含 DB 无此行的 Y-T-083））
  * 无医疗宣称，只写香气性格、产地与使用场景。
  */
 export const PRODUCT_EN_NOTES: Record<string, string> = {
+  "Y-T-083": "Indonesian patchouli — deep, earthy, and quietly sweet, the grounding base of many UNIO blends. Diffuse in the evening or dilute for a slow, steady ritual.",
   "H-B-001": "A clearing blend of Australian eucalyptus and French myrtle. Diffuse for fresh, open-feeling rooms, or dilute for chest and shoulder massage.",
   "H-B-002": "French cypress with Réunion rosemary — crisp, uplifting, and light. Dilute and massage upward on tired legs after long days.",
   "H-B-003": "Bulgarian rose softened with Chinese mugwort — a warm, feminine ritual blend. Dilute for gentle abdominal massage and quiet evenings.",

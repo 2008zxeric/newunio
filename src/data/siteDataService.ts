@@ -324,7 +324,7 @@ export const FALLBACK_COUNTRIES: Country[] = [
   }
 ];
 
-const PRODUCTS_LS_KEY = 'unio_products_ls_v1';
+const PRODUCTS_LS_KEY = 'unio_products_ls_v2'; // v2: 作废可能含无价卡的旧缓存
 
 /** 读取 localStorage 持久化产品缓存（TTL 内直接返回，刷新页面秒开不重新请求 Supabase） */
 function readProductsLsCache(): ProductItem[] | null {
@@ -402,13 +402,17 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         en: p.name_en || '',
         origin: normalizeOrigin(p.origin, ALL_PRODUCTS.find((cp) => cp.code === p.code)?.origin || '全球原产地'),
         latinName: p.scientific_name,
-        prices: [
-          p.price_5ml ? `5ml: ¥${p.price_5ml}` : null,
-          p.price_10ml ? `10ml: ¥${p.price_10ml}` : null,
-          p.price_15ml ? `15ml: ¥${p.price_15ml}` : null,
-          p.price_30ml ? `30ml: ¥${p.price_30ml}` : null,
-          p.price ? `¥${p.price}` : null,
-        ].filter(Boolean) as string[],
+        prices: (() => {
+          const dbPrices = [
+            p.price_5ml ? `5ml: ¥${p.price_5ml}` : null,
+            p.price_10ml ? `10ml: ¥${p.price_10ml}` : null,
+            p.price_15ml ? `15ml: ¥${p.price_15ml}` : null,
+            p.price_30ml ? `30ml: ¥${p.price_30ml}` : null,
+            p.price ? `¥${p.price}` : null,
+          ].filter(Boolean) as string[];
+          // DB 价格全空时回退本地目录价，避免前台无价（2026-12-16 健康检查发现 3 款无价）
+          return dbPrices.length ? dbPrices : (ALL_PRODUCTS.find((cp) => cp.code === p.code)?.prices || []);
+        })(),
         tag: p.element || p.category || '元境精油',
         shortDesc: p.short_desc || p.description?.slice(0, 30) || '有机萃取，纯素原生气息',
         description: p.detail_intro || p.description || '',
@@ -433,7 +437,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
               content: p.alice_lab || p.alice_lab_diary,
             }
           : ALL_PRODUCTS.find((cp) => cp.code === p.code)?.aliceDiary || undefined,
-        image: DB_IMAGE_MAP[p.code] || p.image_url || 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=800',
+        image: DB_IMAGE_MAP[p.code] || p.image_url || '/product-placeholder.svg',
         gallery_urls: p.gallery_urls || [],
         isActive: p.is_active !== false,
         stock: p.stock || 50,
@@ -510,7 +514,7 @@ export async function fetchCountriesFromSupabase(): Promise<Country[]> {
         CHINA_PROVINCES.some((p) => c.name_cn && c.name_cn.includes(p));
 
       const rawImg = c.image_url || c.scenery_url;
-      const fixedImg = fixUrl(rawImg) || 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1200';
+      const fixedImg = fixUrl(rawImg) || '/home-hero-bg.webp';
       const fixedScenery = fixUrl(c.scenery_url) || fixedImg;
 
       return {

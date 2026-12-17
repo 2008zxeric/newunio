@@ -283,11 +283,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
 
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-full overflow-hidden border border-[#2D2D2A]/20 shadow-md shrink-0">
-                      <img loading="lazy" decoding="async"
-                        src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=300"
-                        alt="Eric"
-                        className="w-full h-full object-cover"
-                      />
+                      <div aria-label="Eric" className="w-full h-full bg-[#2c2a26] text-[#d2c4ad] font-serif text-xl flex items-center justify-center">E</div>
                     </div>
                     <div>
                       <h4 className="font-serif text-xl text-[#2D2D2A] font-bold">Eric</h4>
@@ -321,11 +317,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
 
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-full overflow-hidden border border-[#2D2D2A]/20 shadow-md shrink-0">
-                      <img loading="lazy" decoding="async"
-                        src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=300"
-                        alt="Amanda"
-                        className="w-full h-full object-cover"
-                      />
+                      <div aria-label="Amanda" className="w-full h-full bg-[#1C2E20] text-[#D2C4AD] font-serif text-xl flex items-center justify-center">A</div>
                     </div>
                     <div>
                       <h4 className="font-serif text-xl text-[#2D2D2A] font-bold">Amanda</h4>

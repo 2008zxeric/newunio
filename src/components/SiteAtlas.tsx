@@ -7,6 +7,7 @@ import { UnioLogo } from './UnioLogo';
 import { matchPinyinOrText } from '../utils/pinyinSearch';
 import { LogoWatermark } from './LogoWatermark';
 import { useLang, t } from '../lib/useLang';
+import { useCurrency, formatPrice } from '../lib/useCurrency';
 
 interface SiteAtlasProps {
   onSelectProduct?: (product: ProductItem) => void;
@@ -14,6 +15,7 @@ interface SiteAtlasProps {
 
 export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
   const lang = useLang();
+  const currency = useCurrency();
   const [countries, setCountries] = useState<Country[]>([]);
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -179,7 +181,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
       <div className="relative rounded-3xl overflow-hidden bg-[#2c2a26] text-[#f6f2eb] p-6 md:p-10 border border-[#d2c4ad]/30 shadow-2xl">
         <div 
           className="absolute inset-0 opacity-20 bg-cover bg-center mix-blend-overlay"
-          style={{ backgroundImage: `url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1600')` }}
+          style={{ backgroundImage: `url('/home-hero-bg.webp')` }}
         />
         <LogoWatermark size={180} opacity={0.05} />
         <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
@@ -466,7 +468,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                             {lang === 'en' ? (p.en || p.cn) : p.cn}
                           </div>
                           <div className="text-[10px] text-[#8C7E6A] font-mono truncate">
-                            {p.code} · {p.prices[0]}
+                            {p.code} · {p.prices[0] ? formatPrice(p.prices[0], currency) : ''}
                           </div>
                         </div>
                         <ArrowUpRight className="w-3.5 h-3.5 text-[#8C7E6A] opacity-0 group-hover:opacity-100 transition-opacity" />

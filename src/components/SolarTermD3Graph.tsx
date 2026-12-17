@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as d3 from 'd3';
 import { Sparkles, ZoomIn, ZoomOut, RotateCcw, Info, Droplets, Heart, Compass, Shield } from 'lucide-react';
-import { SolarTermInfo, OilDetail, getOilDetail } from './SolarTermsBanner';
+import { SolarTermInfo, OilDetail, getOilDetail, SOLAR_EN } from './SolarTermsBanner';
+import { useLang, t } from '../lib/useLang';
 
 interface GraphNode extends d3.SimulationNodeDatum {
   id: string;
@@ -25,6 +26,14 @@ interface SolarTermD3GraphProps {
 }
 
 export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, onSelectOil }) => {
+  const lang = useLang();
+  const trNode = (s?: string) => {
+    if (!s || lang !== 'en') return s;
+    if (SOLAR_EN[s]) return SOLAR_EN[s];
+    return s.replace(/·生理调理$/, ' · body').replace(/·心理疗愈$/, ' · mood')
+      .replace(/^五行·(.+)行气场$/, (_m, e) => `${SOLAR_EN[e] || e} element`)
+      .replace(/[\u4e00-\u9fff]+/g, (m) => SOLAR_EN[m] || m);
+  };
   const [layoutTick, setLayoutTick] = useState(0);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -40,10 +49,10 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
     const termNodeId = `term-${activeTerm.id}`;
     const termNode: GraphNode = {
       id: termNodeId,
-      name: activeTerm.name,
+      name: lang === 'en' ? activeTerm.enName : activeTerm.name,
       type: 'term',
-      category: `当令节气 (${activeTerm.startMonth}月${activeTerm.startDay}日起)`,
-      details: activeTerm.climate,
+      category: lang === 'en' ? `In season from ${activeTerm.startMonth}/${activeTerm.startDay}` : `当令节气 (${activeTerm.startMonth}月${activeTerm.startDay}日起)`,
+      details: lang === 'en' ? (SOLAR_EN[activeTerm.summary] || activeTerm.enName) : activeTerm.climate,
       color: '#C58B3A', // Amber Gold
       radius: 28,
     };
@@ -55,8 +64,8 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
       id: elementNodeId,
       name: `五行·${activeTerm.element}行气场`,
       type: 'element',
-      category: '节气天时律动',
-      details: `根据《黄帝内经》，${activeTerm.name}属于${activeTerm.element}行时节。${activeTerm.climate}`,
+      category: lang === 'en' ? 'Seasonal rhythm' : '节气天时律动',
+      details: lang === 'en' ? `In the classical five-element view, ${activeTerm.enName} belongs to ${SOLAR_EN[activeTerm.element] || activeTerm.element}.` : `根据《黄帝内经》，${activeTerm.name}属于${activeTerm.element}行时节。${activeTerm.climate}`,
       color: '#A85852', // Warm Red/Terracotta
       radius: 20,
     };
@@ -77,8 +86,8 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
         id: oilNodeId,
         name: oilDetail.name,
         type: 'oil',
-        category: oilDetail.category,
-        details: `${oilDetail.latinName} · 五行属${oilDetail.element}`,
+        category: lang === 'en' ? (SOLAR_EN[oilDetail.category] || oilDetail.category) : oilDetail.category,
+        details: lang === 'en' ? `${oilDetail.latinName} · ${SOLAR_EN[oilDetail.element] || oilDetail.element} element` : `${oilDetail.latinName} · 五行属${oilDetail.element}`,
         color: '#2A5C36', // Deep Sage Green
         radius: 22,
       };
@@ -104,8 +113,8 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
         id: benefitNodeId,
         name: `${oilName}·生理调理`,
         type: 'benefit',
-        category: '肌肤与生理功效',
-        details: oilDetail.benefits,
+        category: lang === 'en' ? 'Traditionally used for' : '肌肤与生理功效',
+        details: lang === 'en' ? (SOLAR_EN[oilDetail.benefits] || oilDetail.benefits) : oilDetail.benefits,
         color: '#8C5A2B', // Warm Brown
         radius: 17,
       };
@@ -123,8 +132,8 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
         id: emotionNodeId,
         name: `${oilName}·心理疗愈`,
         type: 'emotion',
-        category: '情绪与精神属性',
-        details: oilDetail.emotionalBenefits,
+        category: lang === 'en' ? 'The feeling it brings' : '情绪与精神属性',
+        details: lang === 'en' ? (SOLAR_EN[oilDetail.emotionalBenefits] || oilDetail.emotionalBenefits) : oilDetail.emotionalBenefits,
         color: '#3B5998', // Deep Indigo Blue
         radius: 17,
       };
@@ -138,7 +147,7 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
     });
 
     return { nodes: nodesList, links: linksList };
-  }, [activeTerm]);
+  }, [activeTerm, lang]);
 
   // Set default selected node as Central Solar Term Node
   useEffect(() => {
@@ -258,7 +267,7 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
       .data(linksCopy)
       .enter()
       .append('text')
-      .text((d) => d.relation)
+      .text((d) => lang === 'en' ? (({'天时相生':'season','当令推崇':'in season','五行同调':'same element','理疗作用':'body','心智抚慰':'mood'} as Record<string,string>)[d.relation] || d.relation) : d.relation)
       .attr('font-size', '10px')
       .attr('fill', 'rgba(232, 218, 200, 0.75)')
       .attr('text-anchor', 'middle')
@@ -331,7 +340,7 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
     // Node Labels inside Circle or below
     node
       .append('text')
-      .text((d) => d.name)
+      .text((d) => trNode(d.name) || d.name)
       .attr('text-anchor', 'middle')
       .attr('dy', '.35em')
       .attr('font-size', (d) => (d.type === 'term' ? '12px' : '10px'))
@@ -372,31 +381,31 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
           <div className="flex items-center gap-2 mb-1">
             <span className="px-2.5 py-0.5 rounded-md bg-[#C58B3A]/20 text-[#C58B3A] text-[10px] font-mono font-bold tracking-wider uppercase border border-[#C58B3A]/30 flex items-center gap-1">
               <Sparkles className="w-3 h-3" />
-              <span>D3.js 芳疗图谱力导向模型</span>
+              <span>{t(lang, "D3.js 芳疗图谱力导向模型", "Seasonal scent map")}</span>
             </span>
-            <span className="text-[10px] font-mono text-[#b4aca2]">可自由拖拽 / 缩放 / 点击交互</span>
+            <span className="text-[10px] font-mono text-[#b4aca2]">{t(lang, "可自由拖拽 / 缩放 / 点击交互", "Drag / zoom / tap to explore")}</span>
           </div>
           <h3 className="text-base sm:text-lg font-serif font-bold text-[#E8DAC8] flex items-center gap-2">
-            <span>【{activeTerm.name}】精油功效与节气特征关联知识图谱</span>
+            <span>{lang === 'en' ? `${activeTerm.enName} · Oils & Season Map` : `【${activeTerm.name}】精油功效与节气特征关联知识图谱`}</span>
           </h3>
         </div>
 
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-[#b4aca2]">
           <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#C58B3A]" /> 节气中心
+            <span className="w-2.5 h-2.5 rounded-full bg-[#C58B3A]" /> {t(lang, "节气中心", "Solar term")}
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#A85852]" /> 五行气场
+            <span className="w-2.5 h-2.5 rounded-full bg-[#A85852]" /> {t(lang, "五行气场", "Element")}
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#2A5C36]" /> 核心精油
+            <span className="w-2.5 h-2.5 rounded-full bg-[#2A5C36]" /> {t(lang, "核心精油", "Core oils")}
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#8C5A2B]" /> 生理功效
+            <span className="w-2.5 h-2.5 rounded-full bg-[#8C5A2B]" /> {t(lang, "生理功效", "Body")}
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#3B5998]" /> 心理疗愈
+            <span className="w-2.5 h-2.5 rounded-full bg-[#3B5998]" /> {t(lang, "心理疗愈", "Mood")}
           </span>
         </div>
       </div>
@@ -411,7 +420,7 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
             <div className="flex items-center justify-between gap-2">
               <span className="font-serif font-bold text-[#C58B3A] text-xs flex items-center gap-1">
                 <Info className="w-3.5 h-3.5" />
-                <span>{(hoveredNode || selectedNode)?.name}</span>
+                <span>{trNode((hoveredNode || selectedNode)?.name)}</span>
               </span>
               <span className="text-[9px] font-mono bg-white/10 text-[#b4aca2] px-1.5 py-0.5 rounded">
                 {(hoveredNode || selectedNode)?.category}
@@ -424,7 +433,7 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
         )}
 
         <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/10 text-[9px] font-mono text-[#b4aca2]">
-          提示: 点击精油节点可展开完整功效档案
+          {t(lang, "提示: 点击精油节点可展开完整功效档案", "Tip: tap an oil node for its full profile")}
         </div>
       </div>
 
@@ -437,7 +446,7 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
                 className="w-3 h-3 rounded-full shrink-0"
                 style={{ backgroundColor: selectedNode.color }}
               />
-              <span className="font-serif font-bold text-sm text-[#E8DAC8]">{selectedNode.name}</span>
+              <span className="font-serif font-bold text-sm text-[#E8DAC8]">{trNode(selectedNode.name)}</span>
               <span className="text-[10px] font-mono text-[#C58B3A] bg-[#C58B3A]/10 px-2 py-0.5 rounded border border-[#C58B3A]/20">
                 {selectedNode.category}
               </span>
@@ -447,7 +456,7 @@ export const SolarTermD3Graph: React.FC<SolarTermD3GraphProps> = ({ activeTerm, 
                 onClick={() => onSelectOil && onSelectOil(getOilDetail(selectedNode.name))}
                 className="px-2.5 py-1 rounded bg-[#C58B3A] text-[#0C120E] text-[10px] font-serif font-bold hover:bg-[#d99c43] transition-colors cursor-pointer"
               >
-                查看完整精油档案 →
+                {t(lang, "查看完整精油档案 →", "Full oil profile →")}
               </button>
             )}
           </div>
