@@ -95,9 +95,9 @@ return (
 <p className="px-6 sm:px-10 text-[11px] tracking-[0.35em] text-[#7A6C55] font-mono uppercase">
 {lang === 'en'? 'The Ritual · How to Use': '使用仪式'}
 </p>
-<div className="flex gap-3 overflow-x-auto px-6 sm:px-10 pt-4 pb-2 snap-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+<div className="grid grid-cols-1 sm:grid-cols-3 gap-3 px-6 sm:px-10 pt-4 pb-2">
 {steps.map((s, i) => (
-<div key={i} className="snap-start shrink-0 w-[72%] sm:w-[46%] rounded-2xl bg-[#1A2E1A] text-[#E8E2D5] p-5 min-h-[120px]">
+<div key={i} className="rounded-2xl bg-[#1A2E1A] text-[#E8E2D5] p-5 min-h-[120px]">
 <p className="font-serif text-3xl text-[#D4AF37]">{['一', '二', '三'][i] || i + 1}</p>
 <p className="text-sm leading-[1.8] mt-2">{s}</p>
 </div>
@@ -169,7 +169,7 @@ className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-black/35 backdr
 <div className="lg:flex">
 {/* 沉浸首屏 */}
 <div
-className="relative aspect-[3/4] max-h-[78dvh] w-full overflow-hidden lg:aspect-auto lg:w-[45%] lg:shrink-0 lg:min-h-[94dvh] lg:sticky lg:top-0 touch-pan-y"
+className="relative aspect-[4/5] sm:aspect-[3/4] max-h-[72dvh] w-full overflow-hidden lg:aspect-auto lg:max-h-none lg:w-[42%] lg:shrink-0 lg:h-[94dvh] lg:sticky lg:top-0 touch-pan-y"
 style={{ perspective: '900px' }}
 onPointerMove={onTilt}
 onPointerLeave={() => setTilt({ x: 0.5, y: 0.5, on: false })}
@@ -177,7 +177,7 @@ onPointerLeave={() => setTilt({ x: 0.5, y: 0.5, on: false })}
 <img
 src={image}
 alt={imageAlt}
-className="absolute inset-0 w-full h-full object-cover will-change-transform"
+className="absolute inset-0 w-full h-full object-cover object-center will-change-transform"
 style={{
   transform: tilt.on
     ? `scale(1.12) rotateY(${(tilt.x - 0.5) * 7}deg) rotateX(${(0.5 - tilt.y) * 7}deg) translate(${(0.5 - tilt.x) * 14}px, ${(0.5 - tilt.y) * 14}px)`
