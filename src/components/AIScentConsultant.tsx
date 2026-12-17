@@ -33,9 +33,9 @@ interface AIScentConsultantProps {
 type SceneKey = 'sleep' | 'focus' | 'home' | 'gift' | 'season' | 'solar';
 type Household = 'none' | 'child' | 'cat' | 'dog';
 type Stage = 'entry' | 'chat' | 'profile' | 'result' | 'history';
-interface Profile { age?: string; gender?: string; allergies: string[]; feelings: string[]; special?: string; medication?: string }
+interface Profile { age?: string; gender?: string; allergies: string[]; feelings: string[]; special?: string; medication?: string; meds: string[]; medNote?: string }
 const PROFILE_KEY = 'unio-ai-profile-v1';
-const loadProfile = (): Profile | null => { try { const v = localStorage.getItem(PROFILE_KEY); return v ? JSON.parse(v) : null; } catch { return null; } };
+const loadProfile = (): Profile | null => { try { const v = localStorage.getItem(PROFILE_KEY); if (!v) return null; const o = JSON.parse(v); return { allergies: [], feelings: [], meds: o.medication === 'yes' ? ['other'] : [], ...o }; } catch { return null; } };
 /** 档案影响选油：过敏/呼吸/孕期哺乳避开对应油，统一替换温和真实产品 */
 function profileAvoid(pr: Profile | null): string[] {
   if (!pr) return [];
@@ -44,6 +44,11 @@ function profileAvoid(pr: Profile | null): string[] {
   if (pr.allergies.includes('respiratory')) ['Y-M-035','Y-J-003','Y-M-042','Y-J-004'].forEach(c=>avoid.add(c));
   if (pr.special === 'pregnant' || pr.special === 'nursing') ['Y-M-035','Y-J-011','Y-J-003','Y-M-042'].forEach(c=>avoid.add(c));
   if (pr.feelings.includes('nose')) ['Y-M-035','Y-J-003'].forEach(c=>avoid.add(c));
+  const meds = pr.meds || [];
+  if (meds.includes('anticoag')) ['Y-M-030','Y-J-003'].forEach(c=>avoid.add(c)); // 丁香酚/强刺激类保守避开
+  if (meds.includes('antiepileptic')) ['Y-M-035','Y-M-042','Y-J-004','Y-M-031','Y-M-036'].forEach(c=>avoid.add(c)); // 樟脑/桉叶素/薄荷酮类保守避开
+  if (meds.includes('hormone')) ['Y-M-041','Y-M-045','Y-J-011'].forEach(c=>avoid.add(c)); // 植物雌激素样成分保守避开
+  if (meds.includes('sedative') || meds.includes('antidepressant')) ['Y-M-041','Y-M-045'].forEach(c=>avoid.add(c));
   return [...avoid];
 }
 function applyProfile(f: Formula, pr: Profile | null): Formula {
@@ -199,7 +204,7 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
   const [household, setHousehold] = useState<Household>('none');
   const [saved, setSaved] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(() => loadProfile());
-  const [draft, setDraft] = useState<Profile>(() => loadProfile() || { allergies: [], feelings: [] });
+  const [draft, setDraft] = useState<Profile>(() => loadProfile() || { allergies: [], feelings: [], meds: [] });
   const [showProfile, setShowProfile] = useState(false);
   const [added, setAdded] = useState(false);
   const [catalog, setCatalog] = useState<ProductItem[]>(ALL_PRODUCTS);
@@ -455,7 +460,7 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                 <p className="mt-5 text-center text-xs text-[#8a8578]">
                   {L('已记住你的偏好，调配时会避开不合适的油。', 'Your preferences are remembered — I will avoid oils that do not suit you.')}
                   <button onClick={() => { setDraft(profile); setShowProfile(true); setStage('profile'); }} className="ml-2 underline min-h-[44px]">{L('查看/修改', 'View / edit')}</button>
-                  <button onClick={() => { setProfile(null); setDraft({ allergies: [], feelings: [] }); try { localStorage.removeItem(PROFILE_KEY); } catch {} }} className="ml-1 underline min-h-[44px]">{L('清除', 'Clear')}</button>
+                  <button onClick={() => { setProfile(null); setDraft({ allergies: [], feelings: [], meds: [] }); try { localStorage.removeItem(PROFILE_KEY); } catch {} }} className="ml-1 underline min-h-[44px]">{L('清除', 'Clear')}</button>
                 </p>
               )}
               {inputBar}
@@ -543,19 +548,19 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                     { key: 'allergies', title: L('过敏与敏感（多选）', 'Allergies & sensitivities'), multi: true, opts: [['pollen',L('花粉','Pollen')],['nut',L('坚果','Nuts')],['fragrance',L('香精敏感','Fragrance sensitivity')],['skin',L('皮肤敏感','Sensitive skin')],['respiratory',L('呼吸敏感','Breathing sensitivity')],['none',L('无','None')]] },
                     { key: 'feelings', title: L('最近的感受（多选）', 'How you have been feeling'), multi: true, opts: [['sleep',L('睡不沉','Light sleep')],['neck',L('肩颈紧','Tight neck & shoulders')],['mood',L('情绪低','Low spirits')],['period',L('经期不适','Period discomfort')],['nose',L('换季鼻子不舒服','Seasonal nose discomfort')],['dry',L('皮肤干燥','Dry skin')],['none',L('无','None')]] },
                     { key: 'special', title: L('特殊时期', 'Special season of life'), multi: false, opts: [['pregnant',L('孕期','Pregnant')],['nursing',L('哺乳期','Nursing')],['none',L('无','None')]] },
-                    { key: 'medication', title: L('正在用药', 'Taking medication'), multi: false, opts: [['yes',L('是','Yes')],['no',L('否','No')],['skip',L('跳过','Skip')]] },
+                    { key: 'meds', title: L('正在用药类别（多选，可跳过）', 'Medication types (multi-select, optional)'), multi: true, opts: [['anticoag',L('抗凝/抗血小板','Blood thinners')],['sedative',L('镇静安眠','Sedatives / sleep aids')],['antidepressant',L('抗抑郁/情绪类','Antidepressants / mood')],['antiepileptic',L('抗癫痫','Anti-seizure')],['hormone',L('激素类','Hormones')],['bp',L('降压类','Blood pressure')],['glucose',L('降糖类','Blood sugar')],['other',L('其他','Other')],['none',L('未用药','None')]] },
                   ] as const).map((sec) => (
                     <div key={sec.key}>
                       <p className="font-serif text-[#1A2E1A]">{sec.title}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {sec.opts.map(([val, label]) => {
-                          const active = sec.multi ? (draft[sec.key as 'allergies'|'feelings'] || []).includes(val) : draft[sec.key as 'age'|'gender'|'special'|'medication'] === val;
+                          const active = sec.multi ? (draft[sec.key as 'allergies'|'feelings'|'meds'] || []).includes(val) : draft[sec.key as 'age'|'gender'|'special'] === val;
                           return (
                             <button key={val} onClick={() => setDraft((d) => {
-                              if (sec.multi) { const k = sec.key as 'allergies'|'feelings'; const cur = d[k] || [];
+                              if (sec.multi) { const k = sec.key as 'allergies'|'feelings'|'meds'; const cur = d[k] || [];
                                 const next = val === 'none' ? ['none'] : cur.includes(val) ? cur.filter((x) => x !== val) : [...cur.filter((x) => x !== 'none'), val];
                                 return { ...d, [k]: next }; }
-                              const k = sec.key as 'age'|'gender'|'special'|'medication';
+                              const k = sec.key as 'age'|'gender'|'special';
                               return { ...d, [k]: d[k] === val ? undefined : val };
                             })}
                               className={`rounded-full px-4 min-h-[44px] text-sm border transition-colors ${active ? 'bg-[#1A2E1A] text-[#F9F7F2] border-[#1A2E1A]' : 'bg-white/80 text-[#2c2a26] border-[#d2c4ad] hover:border-[#D4AF37]'}`}>
@@ -566,6 +571,14 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                       </div>
                     </div>
                   ))}
+
+                  <div>
+                    <p className="font-serif text-[#1A2E1A]">{L('药名/类型（选填）', 'Medication name / type (optional)')}</p>
+                    <input value={draft.medNote || ''} onChange={(e) => setDraft((d) => ({ ...d, medNote: e.target.value.slice(0, 80) }))}
+                      placeholder={L('如：阿司匹林、褪黑素…仅存本机', 'e.g. aspirin, melatonin… stored only on this device')}
+                      className="mt-2 w-full min-h-[48px] rounded-2xl border border-[#d2c4ad] bg-white/80 px-4 text-[15px] outline-none focus:border-[#D4AF37]" />
+                    <p className="mt-1.5 text-xs text-[#8a8578]">{L('仅用于避开不合适的油与给出保守提示，不做医疗判断；仅存本机，可随时清除。', 'Used only to avoid unsuitable oils and give conservative notes — not medical advice. Stored only on this device; clear anytime.')}</p>
+                  </div>
                   <button onClick={() => { setShowProfile(false); finishProfile(true); }} className="w-full min-h-[52px] rounded-full bg-[#1A2E1A] text-[#F9F7F2] font-serif">{L('保存并出配方', 'Save & blend')}</button>
                   <button onClick={() => { setShowProfile(false); finishProfile(false); }} className="w-full min-h-[48px] text-sm text-[#6b6555] underline">{L('跳过，直接出配方', 'Skip and blend')}</button>
                 </div>
@@ -630,7 +643,15 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                   if (a.includes('nut')) notes.push(L('坚果敏感：皮肤使用请选非坚果类基础油（如荷荷巴油）', 'Nut sensitivity: choose a non-nut carrier such as jojoba for skin'));
                   if (a.includes('skin') || profile?.age === '60+') notes.push(L('皮肤使用建议低浓度稀释（约 0.5–1%），先小范围试用', 'Low dilution for skin (about 0.5–1%); patch-test first'));
                   if (profile?.special === 'pregnant' || profile?.special === 'nursing') notes.push(L('已按孕期/哺乳期保守清单选油，扩香短时通风', 'Conservative list used for pregnancy/nursing; short, ventilated diffusion'));
-                  if (profile?.medication === 'yes') notes.push(L('正在用药：与用药间隔使用，如有疑问咨询医生', 'Medication noted: space scent use apart from doses; ask your doctor if unsure'));
+                  const meds = profile?.meds || [];
+                  if (meds.includes('anticoag')) notes.push(L('抗凝/抗血小板类用药：已避开丁香酚等强刺激类油；皮肤使用前建议咨询医生/药师', 'Blood thinners noted: strong eugenol-type oils avoided; check with your doctor/pharmacist before skin use'));
+                  if (meds.includes('sedative')) notes.push(L('镇静安眠类用药：香气可能叠加困意，睡前扩香短时即可，避免开车前使用', 'Sedatives noted: scent may add to drowsiness — keep bedtime diffusion short, avoid before driving'));
+                  if (meds.includes('antidepressant')) notes.push(L('情绪类用药：已避开快乐鼠尾草等强效油，扩香短时通风，建议咨询医生', 'Mood medication noted: potent oils like clary sage avoided; diffuse briefly and check with your doctor'));
+                  if (meds.includes('antiepileptic')) notes.push(L('抗癫痫用药：已避开樟脑/桉叶素/薄荷酮类油，建议咨询医生/药师', 'Anti-seizure medication noted: camphor/cineole/menthone-type oils avoided; check with your doctor/pharmacist'));
+                  if (meds.includes('hormone')) notes.push(L('激素类用药：已避开植物雌激素样成分较多的油，建议咨询医生', 'Hormone medication noted: phytoestrogen-rich oils avoided; check with your doctor'));
+                  if (meds.includes('bp')) notes.push(L('降压类用药：扩香短时通风，起身放慢；如感头晕请停用并咨询医生', 'Blood-pressure medication noted: diffuse briefly with ventilation; stop and check with your doctor if dizzy'));
+                  if (meds.includes('glucose')) notes.push(L('降糖类用药：香气不替代用药与监测，如有疑问咨询医生', 'Blood-sugar medication noted: scent does not replace medication or monitoring; check with your doctor if unsure'));
+                  if (meds.includes('other') || profile?.medNote) notes.push(L('已记录你的用药信息并保守选油；与用药间隔使用，如有疑问咨询医生/药师', 'Your medication note is saved and oils chosen conservatively; space use apart from doses and check with your doctor/pharmacist if unsure'));
                   if (household === 'cat') notes.push(L('家里有猫：已避开猫不合适的油，扩香时通风并缩短时间', 'Cat at home: unsuitable oils avoided; ventilate and shorten diffusion'));
                   if (household === 'child') notes.push(L('家里有小朋友：已避开高桉叶素/薄荷类', 'Little ones at home: strong cineole/menthol oils avoided'));
                   if (household === 'dog') notes.push(L('家里有狗：已避开茶树类，扩香保持通风', 'Dog at home: tea-tree type oils avoided; keep ventilated'));
