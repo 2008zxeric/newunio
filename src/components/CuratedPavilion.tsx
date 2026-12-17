@@ -7,6 +7,7 @@ import { useLang, t } from '../lib/useLang';
 import { ALL_PRODUCTS } from '../data/catalogData';
 import { MONTHLY_PICK_CODES } from '../data/monthlyPicks';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
+import { DetailShell, Tagline, InfoTrio, RitualSteps, Accordion } from './ProductDetailV2';
 
 /**
  * 严选展馆 Curated Pavilion
@@ -96,15 +97,15 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           {picks.map((x, i) => (
             <div key={x.code} onClick={() => onSelectProduct?.(x)} className="group bg-white rounded-2xl border border-[#8C7E6A]/20 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:border-[#8C7E6A] hover:-translate-y-1 transition-all duration-300">
               <div className="relative aspect-square rounded-xl overflow-hidden bg-[#F5F1E8]">
-                <img loading="lazy" src={x.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={x.cn} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                <img loading="lazy" src={x.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? (x.en || x.cn) : x.cn} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                 <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#1A2E1A]/85 text-[#E8E2D5] font-mono">NO.{i + 1}</span>
               </div>
-              <div className="flex justify-between text-[10px] font-mono text-[#8C7E6A]"><span>{x.code}</span><span>详情 →</span></div>
+              <div className="flex justify-between text-[10px] font-mono text-[#8C7E6A]"><span>{x.code}</span><span>{t(lang,'详情 →','Details →')}</span></div>
               <p className="font-serif font-bold text-sm text-[#2D2D2A] leading-snug">{lang === 'en' ? (x.en || x.cn) : x.cn}</p>
-              <p className="text-[11px] text-[#2D2D2A]/55">{x.origin}</p>
+              <p className="text-xs text-[#2D2D2A]/55">{x.origin}</p>
               <div className="flex items-center justify-between">
                 <span className="font-bold text-[#D75437] text-sm">{formatPrice(x.prices[0], currency)}</span>
-                <button onClick={(e) => { e.stopPropagation(); addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.prices[0], qty: 1, image: x.image }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-[11px] px-2.5 py-1 rounded-full bg-[#1A2E1A] text-[#E8E2D5]">{addedCode === x.code ? '✓' : (lang === 'en' ? 'Add' : '加购')}</button>
+                <button onClick={(e) => { e.stopPropagation(); addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.prices[0], qty: 1, image: x.image }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-xs px-3.5 min-h-[44px] rounded-full bg-[#1A2E1A] text-[#E8E2D5] font-semibold">{addedCode === x.code ? '✓' : (lang === 'en' ? 'Add' : '加购')}</button>
               </div>
             </div>
           ))}
@@ -263,68 +264,49 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
         严选产品由 UNIO 策展选品并品控，与馆藏作品分开陈列、分开结算。<br />
         馆藏作品默认每款现货 1 件；超出库存的部分登记到货提醒，补货后联系确认再付款。
       </p>
-      {/* 产品内页（详情弹窗） */}
+      {/* 产品内页：V2 骨架（严选墨绿金边 + NO. 徽章） */}
       {detail && (
-        <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6" onClick={() => setDetail(null)}>
-          <div className="bg-[#F9F7F2] w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-            <div className="relative h-60 sm:h-80">
-              {["/home-hero-bg.webp","/product-placeholder.svg","/splash-clover.webp"].map((src,i)=>(<img key={src} src={src} alt={detail.en} className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${gallery===i?"opacity-100 unio-kenburns":"opacity-0"}`} />))}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#2c2a26]/90 via-[#2c2a26]/30 to-transparent" />
-              <button onClick={() => setDetail(null)} className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center hover:bg-white" aria-label="Close"><X className="w-4 h-4" /></button>
-              <div className="absolute top-4 left-4 flex gap-2">
+        <DetailShell
+          curated
+          image={["/home-hero-bg.webp","/product-placeholder.svg","/splash-clover.webp"][gallery]}
+          imageAlt={detail.en}
+          eyebrow={`UNIO Curated · ${detail.code}`}
+          title={lang==='en'?detail.en:detail.cn}
+          subtitle={lang==='en'?detail.cn:detail.en}
+          priceText={`$${detail.priceUsd.toFixed(2)}`}
+          badge={`NO.${CURATED_PRODUCTS.findIndex((x)=>x.code===detail.code)+1} · ${t(lang,'本月严选','Monthly Pick')}`}
+          onClose={() => setDetail(null)}
+          buyBar={
+            <div className="space-y-2">
+              <div className="flex justify-center gap-2">
                 {[t(lang,'氛围','Scene'),t(lang,'产品','Product'),t(lang,'品牌','Brand')].map((g,i)=>(
-                  <button key={g} onClick={()=>setGallery(i)} className={`text-[11px] px-3 py-1 rounded-full border ${gallery===i?'bg-white text-[#2c2a26] border-white':'bg-black/30 text-white border-white/40'}`}>{g}</button>
+                  <button key={g} onClick={()=>setGallery(i)} className={`min-h-[44px] text-[11px] px-4 rounded-full border ${gallery===i?'bg-[#1A2E1A] text-[#F6F2EB] border-[#1A2E1A]':'bg-white text-[#2D2D2A] border-[#8C7E6A]/40'}`}>{g}</button>
                 ))}
               </div>
-              <div className="absolute bottom-24 right-4 flex gap-2">
-                {["/home-hero-bg.webp","/product-placeholder.svg","/splash-clover.webp"].map((src,i)=>(
-                  <button key={src} onClick={()=>setGallery(i)} aria-label={`view ${i+1}`} className={`w-12 h-9 rounded-lg overflow-hidden border-2 transition-all ${gallery===i?'border-[#D4AF37] scale-105':'border-white/50 opacity-70 hover:opacity-100'}`}>
-                    <img src={src} alt="" className="w-full h-full object-cover" />
-                  </button>
-                ))}
-              </div>
-              <div className="absolute bottom-5 left-6 right-6 flex items-end gap-4">
-                <UnioLogo size={52} />
-                <div>
-                  <p className="text-[10px] tracking-[0.35em] text-[#C5B49A] font-mono uppercase">UNIO Curated · {detail.code} · {detail.origin}</p>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#f6f2eb]">{lang==='en'?detail.en:detail.cn}</h3>
-                  <p className="text-xs text-[#d5cbb9] italic">{lang==='en'?detail.cn:detail.en}</p>
-                </div>
-                <span className="ml-auto font-mono font-bold text-[#f6f2eb] text-xl">${detail.priceUsd.toFixed(2)}</span>
-              </div>
-            </div>
-            <div className="p-6 sm:p-8 space-y-5 text-sm leading-relaxed text-[#2D2D2A]/85">
-              <p className="text-[11px] text-[#8C7E6A]">{t(lang,'图片为氛围示意，实物图样品定版后更新。','Atmosphere imagery shown; real product photos after final QC.')}</p>
-              <p>{lang==='en'?(detail.storyEn||detail.descEn):(detail.storyCn||detail.descCn)}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="rounded-2xl bg-white border border-[#8C7E6A]/20 p-4 space-y-1">
-                  <p className="font-bold">{t(lang,'构成 / 包含','What is included')}</p>
-                  {(lang==='en'?detail.contentsEn:detail.contentsCn)?.map((c:string)=>(<p key={c}>· {c}</p>))}
-                  <p className="text-[#8C7E6A] pt-1">{lang==='en'?detail.specsEn:detail.specsCn}</p>
-                </div>
-                <div className="rounded-2xl bg-white border border-[#8C7E6A]/20 p-4 space-y-1">
-                  <p className="font-bold">{t(lang,'包装','Packaging')}</p>
-                  <p>{lang==='en'?detail.packagingEn:detail.packagingCn}</p>
-                  <p className="font-bold pt-2">{t(lang,'发货与价格','Shipping & price')}</p>
-                  <p>${detail.priceUsd.toFixed(2)} USD · {t(lang,'满 $49 包邮，未满运费 $12','Free shipping over $49, otherwise $12')}</p>
-                  <p>{t(lang,'中国发货，好物处理 5–7 个工作日，国际配送 7–12 个工作日，单号可查；付款后缺货全额退款。','Ships from China: 5–7 business days processing for curated goods, 7–12 business days delivery, tracked. Full refund if out of stock.')}</p>
-                </div>
-                <div className="rounded-2xl bg-white border border-[#8C7E6A]/20 p-4 space-y-1">
-                  <p className="font-bold">{t(lang,'使用说明','How to use')}</p>
-                  <p>{lang==='en'?detail.usageEn:detail.usageCn}</p>
-                </div>
-                <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-1">
-                  <p className="font-bold">{t(lang,'禁忌与注意','Cautions')}</p>
-                  <p>{lang==='en'?detail.cautionsEn:detail.cautionsCn}</p>
-                </div>
-              </div>
-              <p className="text-[11px] text-[#8C7E6A]">{t(lang,'样品品控中，首批限量。登记到货提醒留下邮箱，上架第一时间通知。','Now in quality testing, first batch limited. Join the waitlist for launch notice.')}</p>
-              <button onClick={() => { addToCart({ code: detail.code, cn: detail.cn, en: detail.en, price: detail.priceCny, qty: 1 }); setDetail(null); }} className="w-full py-3.5 rounded-full bg-[#D75437] text-white font-bold hover:bg-[#c4452a] transition-colors">
+              <button onClick={() => { addToCart({ code: detail.code, cn: detail.cn, en: detail.en, price: detail.priceCny, qty: 1 }); setDetail(null); }} className="w-full min-h-[52px] rounded-full bg-[#D75437] text-white font-bold hover:bg-[#c4452a] transition-colors">
                 {detail.status==='live'?t(lang,'加入购物车','Add to Cart'):t(lang,'登记到货提醒','Join Waitlist')} · ${detail.priceUsd.toFixed(2)}
               </button>
+              <p className="text-[11px] text-[#8C7E6A] text-center">{t(lang,'图片为氛围示意，实物图样品定版后更新 · 样品品控中，首批限量','Atmosphere imagery shown; real photos after final QC · Limited first batch')}</p>
             </div>
+          }
+        >
+          <Tagline text={lang==='en'?detail.descEn:detail.descCn} />
+          <InfoTrio items={[
+            { label: t(lang,'产地','Origin'), value: detail.origin },
+            { label: t(lang,'状态','Status'), value: detail.status==='live'?t(lang,'现货','In Stock'):t(lang,'品控中','In QC') },
+            { label: t(lang,'价格','Price'), value: `$${detail.priceUsd.toFixed(2)}` },
+          ]} />
+          <div className="px-6 sm:px-10 pb-8">
+            <p className="text-[10px] tracking-[0.35em] text-[#8C7E6A] font-mono uppercase">{t(lang,'策展人说','Curator\'s Note')}</p>
+            <p className="font-serif text-[15px] leading-[1.9] text-[#2D2D2A] mt-3">{lang==='en'?(detail.storyEn||detail.descEn):(detail.storyCn||detail.descCn)}</p>
           </div>
-        </div>
+          <RitualSteps lang={lang} text={lang==='en'?(detail.usageEn||''):(detail.usageCn||'')} />
+          <Accordion items={[
+            { title: t(lang,'构成 / 包含','What is included'), body: [...((lang==='en'?detail.contentsEn:detail.contentsCn)||[]).map((c:string)=>`· ${c}`), lang==='en'?detail.specsEn:detail.specsCn].filter(Boolean).join('\n') },
+            { title: t(lang,'禁忌与注意','Cautions'), body: lang==='en'?(detail.cautionsEn||''):(detail.cautionsCn||'') },
+            { title: t(lang,'包装与运输','Packaging & Shipping'), body: `${lang==='en'?(detail.packagingEn||''):(detail.packagingCn||'')}\n${t(lang,'满 $49 包邮，未满运费 $12。中国发货，好物处理 5–7 个工作日，国际配送 7–12 个工作日，单号可查；付款后缺货全额退款。','Free shipping over $49, otherwise $12. Ships from China: 5–7 business days processing, 7–12 business days delivery, tracked. Full refund if out of stock.')}` },
+          ]} />
+        </DetailShell>
       )}
     </div>
   );

@@ -6,6 +6,8 @@ import { SiteHome } from './components/SiteHome';
 import { BrandStory } from './components/BrandStory';
 import { ProductCatalog } from './components/ProductCatalog';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { ProductDetailV2 } from './components/ProductDetailV2';
+import { MONTHLY_PICK_CODES } from './data/monthlyPicks';
 import { AIScentConsultant } from './components/AIScentConsultant';
 import { UserProfileView } from './components/UserProfileView';
 import { FloatingSocialDock } from './components/FloatingSocialDock';
@@ -23,6 +25,9 @@ import { useCart } from './context/CartContext';
 import { useWishlist } from './hooks/useWishlist';
 import { ShieldCheck, ArrowUp, ShoppingBag, X } from 'lucide-react';
 import { FOUNDING_YEAR, YEAR_RANGE_TEXT } from './utils/brandConstants';
+import { CURATED_PRODUCTS } from './data/commerce';
+import { ALL_PRODUCTS } from './data/catalogData';
+import { usdInt } from './lib/useCurrency';
 
 // 前台 Tab ↔ Hash 路由映射（刷新/前进后退保持当前页的常规方案）
 const TAB_HASH: Record<string, string> = {
@@ -44,6 +49,12 @@ const SERIES_KEYS = ['yuan', 'he', 'sheng', 'jing'];
 const getSeriesFromHash = (): string | null => {
   const m = window.location.hash.match(/[?&]series=([a-z]+)/);
   return m && SERIES_KEYS.includes(m[1]) ? m[1] : null;
+};
+
+// 产品直达链接：#/collection?product=Y-M-054（IG/分享流量直达单品详情）
+const getProductCodeFromHash = (): string | null => {
+  const m = window.location.hash.match(/[?&]product=([A-Za-z0-9-]+)/);
+  return m ? m[1].toUpperCase() : null;
 };
 
 const getTabFromHash = (): string => {
@@ -149,8 +160,47 @@ export default function App() {
     document.body.scrollTop = 0;
   }, [activeTab]);
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
+  // 打开详情时把 product 参数写进 hash（replaceState 不触发 hashchange），
+  // 地址栏即为可分享直达链接；关闭时移除参数。后台路径不写。
+  const openProduct = (p: ProductItem) => {
+    setSelectedProduct(p);
+    try {
+      const h = window.location.hash || '#/';
+      if (!h.includes('/admin') && p?.code) {
+        const base = h.split('?')[0];
+        const params = new URLSearchParams(h.split('?')[1] || '');
+        params.set('product', p.code);
+        window.history.replaceState(null, '', `${base}?${params.toString()}`);
+      }
+    } catch { /* noop */ }
+  };
+  const closeProduct = () => {
+    setSelectedProduct(null);
+    try {
+      const h = window.location.hash || '#/';
+      if (h.includes('product=')) {
+        const base = h.split('?')[0];
+        const params = new URLSearchParams(h.split('?')[1] || '');
+        params.delete('product');
+        const qs = params.toString();
+        window.history.replaceState(null, '', qs ? `${base}?${qs}` : base);
+      }
+    } catch { /* noop */ }
+  };
+  // 冷启动/手动改址带 product 参数 → 直达打开对应作品详情
+  useEffect(() => {
+    const openFromHash = () => {
+      const code = getProductCodeFromHash();
+      if (!code) return;
+      const found = ALL_PRODUCTS.find((x) => x.code === code);
+      if (found) setSelectedProduct((prev) => (prev?.code === code ? prev : found));
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
+  }, []);
   const [soundscapePlaying, setSoundscapePlaying] = useState<boolean>(false);
-  const [showSplash, setShowSplash] = useState<boolean>(true);
+  const [showSplash, setShowSplash] = useState<boolean>(() => !getProductCodeFromHash());
   const [cartOpen, setCartOpen] = useState<boolean>(false);
   // 语言模式：bi=中英同现（默认）/ zh=纯中文 / en=纯英文
   const [lang, setLang] = useState<'bi' | 'zh' | 'en'>(() => {
@@ -231,7 +281,7 @@ export default function App() {
         setActiveTab={setActiveTab}
         soundscapePlaying={soundscapePlaying}
         toggleSoundscape={() => setSoundscapePlaying((prev) => !prev)}
-        onSelectProduct={(p) => setSelectedProduct(p)}
+        onSelectProduct={openProduct}
         isMobile={isMobile}
         cartCount={cartCount}
         onOpenCart={() => setCartOpen(true)}
@@ -272,14 +322,14 @@ export default function App() {
           >
             {activeTab === 'home' && (
               <SiteHome
-                onSelectProduct={(p) => setSelectedProduct(p)}
+                onSelectProduct={openProduct}
                 onNavigateTab={(tab) => setActiveTab(tab)}
               />
             )}
 
             {(activeTab === 'story' || activeTab === 'brand-book') && (
               <BrandStory
-                onSelectProduct={(p) => setSelectedProduct(p)}
+                onSelectProduct={openProduct}
                 onNavigateToCatalog={() => setActiveTab('collection')}
                 isMobile={isMobile}
               />
@@ -289,7 +339,7 @@ export default function App() {
                 复用故事页并以画册/海报子页打开（画册直达为内嵌浏览，不自动全屏） */}
             {activeTab === 'book' && (
               <BrandStory
-                onSelectProduct={(p) => setSelectedProduct(p)}
+                onSelectProduct={openProduct}
                 onNavigateToCatalog={() => setActiveTab('collection')}
                 isMobile={isMobile}
                 initialSubTab="handbook"
@@ -298,7 +348,7 @@ export default function App() {
 
             {activeTab === 'poster' && (
               <BrandStory
-                onSelectProduct={(p) => setSelectedProduct(p)}
+                onSelectProduct={openProduct}
                 onNavigateToCatalog={() => setActiveTab('collection')}
                 isMobile={isMobile}
                 initialSubTab="poster"
@@ -307,25 +357,25 @@ export default function App() {
 
             {(activeTab === 'collection' || activeTab === 'series' || activeTab === 'catalog') && (
               <ProductCatalog
-                onSelectProduct={(p) => setSelectedProduct(p)}
+                onSelectProduct={openProduct}
                 initialSeries={collectionSeries}
               />
             )}
 
-            {activeTab === 'pavilion' && <CuratedPavilion onSelectProduct={(p) => setSelectedProduct(p)} />}
+            {activeTab === 'pavilion' && <CuratedPavilion onSelectProduct={openProduct} />}
 
             {activeTab === 'policies' && <PoliciesPage />}
 
             {activeTab === 'atlas' && (
               <SiteAtlas
-                onSelectProduct={(p) => setSelectedProduct(p)}
+                onSelectProduct={openProduct}
               />
             )}
 
             {activeTab === 'ai-consult' && (
               <AIScentConsultant 
                 onNavigateProfile={() => setActiveTab('profile')}
-                onSelectProduct={(p) => setSelectedProduct(p)}
+                onSelectProduct={openProduct}
                 onNavigateTab={(tab) => setActiveTab(tab)}
               />
             )}
@@ -334,7 +384,7 @@ export default function App() {
               <UserProfileView
                 onOpenCart={() => setCartOpen(true)}
                 onDirectCheckout={(items) => setDirectCheckoutItems(items)}
-                onSelectProduct={(p) => setSelectedProduct(p)}
+                onSelectProduct={openProduct}
                 onNavigateTab={(tab) => setActiveTab(tab)}
               />
             )}
@@ -468,13 +518,22 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Product Detail Modal */}
-      <ProductDetailModal
-        product={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-        onSelectProduct={(p) => setSelectedProduct(p)}
-        onOpenCart={() => setCartOpen(true)}
-      />
+      {/* Product Detail：一期样板——本月主推 10 款用 V2 新骨架，其余旧版 */}
+      {selectedProduct && MONTHLY_PICK_CODES.includes(selectedProduct.code) ? (
+        <ProductDetailV2
+          product={selectedProduct}
+          onClose={closeProduct}
+          onSelectProduct={openProduct}
+          onOpenCart={() => setCartOpen(true)}
+        />
+      ) : (
+        <ProductDetailModal
+          product={selectedProduct}
+          onClose={closeProduct}
+          onSelectProduct={openProduct}
+          onOpenCart={() => setCartOpen(true)}
+        />
+      )}
 
       {/* 悬浮购物车入口：有商品时常驻右下角，随时可结算 */}
       {cartCount > 0 && !cartOpen && (
@@ -489,22 +548,22 @@ export default function App() {
               {cartCount > 99 ? '99+' : cartCount}
             </span>
           </span>
-          <span className="text-sm font-bold">{lang==='en'?'Cart · ¥':'购物车 · ¥'}{cartTotal.toFixed(0)}</span>
+          <span className="text-sm font-bold">{lang==='en'?'Cart':'购物车'} · {currency==='USD' ? `$${cart.reduce((a,i)=>{const c=CURATED_PRODUCTS.find((x)=>x.code===i.code);return a+(c?c.priceUsd:usdInt(parseFloat(i.price.replace(/[¥,￥\s]/g,''))||0))*i.qty;},0).toFixed(2).replace(/\.00$/,'')}` : `¥${cartTotal.toFixed(0)}`}</span>
           <span className="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-full">{lang==='en'?'Checkout':'去结算'}</span>
         </button>
       )}
 
       {/* 加购成功提示 */}
       {cartToast && !cartOpen && (
-        <div className="fixed z-[115] left-1/2 -translate-x-1/2 bottom-40 lg:bottom-24 flex items-center gap-3 pl-4 pr-2 py-2.5 rounded-full bg-[#2c2a26] text-[#f6f2eb] shadow-2xl no-print">
-          <span className="text-sm">{lang==='en'?`Added to cart (${cartCount} items)`:`已加入购物车（共 ${cartCount} 件）`}</span>
+        <div className="fixed z-[115] left-1/2 -translate-x-1/2 bottom-40 lg:bottom-24 flex items-center gap-3 pl-4 pr-2 py-2.5 rounded-full bg-[#2c2a26] text-[#f6f2eb] shadow-2xl no-print max-w-[calc(100vw-2rem)]">
+          <span className="text-sm truncate">{lang==='en'?`Added to cart (${cartCount} items)`:`已加入购物车（共 ${cartCount} 件）`}</span>
           <button
             onClick={() => { setCartToast(false); setCartOpen(true); }}
-            className="px-3.5 py-1.5 rounded-full bg-[#D75437] text-white text-sm font-bold hover:bg-[#c4452a] transition-colors"
+            className="px-4 min-h-[44px] rounded-full bg-[#D75437] text-white text-sm font-bold hover:bg-[#c4452a] transition-colors shrink-0"
           >
-            去结算
+            {lang==='en'?'Checkout':'去结算'}
           </button>
-          <button onClick={() => setCartToast(false)} className="p-1.5 rounded-full hover:bg-white/10" aria-label="关闭提示">
+          <button onClick={() => setCartToast(false)} className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-white/10 shrink-0" aria-label={lang==='en'?'Dismiss':'关闭提示'}>
             <X className="w-4 h-4" />
           </button>
         </div>
