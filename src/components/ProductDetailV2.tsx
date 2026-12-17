@@ -108,7 +108,7 @@ return (
 }
 
 export function Accordion({ items}: { items: { title: string; body: string}[]}) {
-const [open, setOpen] = useState<number | null>(null);
+const [open, setOpen] = useState<Set<number>>(new Set([0]));
 const list = items.filter((i) => i.body);
 if (!list.length) return null;
 return (
@@ -116,14 +116,14 @@ return (
 {list.map((it, i) => (
 <div key={it.title} className="rounded-2xl border border-[#8C7E6A]/25 bg-white/70 overflow-hidden">
 <button
-onClick={() => setOpen(open === i? null: i)}
+onClick={() => setOpen((prev) => { const n = new Set(prev); n.has(i) ? n.delete(i) : n.add(i); return n; })}
 className="w-full min-h-[48px] px-5 flex items-center justify-between text-left"
-aria-expanded={open === i}
+aria-expanded={open.has(i)}
 >
 <span className="font-serif font-bold text-sm text-[#1A2E1A]">{it.title}</span>
-<ChevronDown className={`w-4 h-4 text-[#7A6C55] transition-transform ${open === i? 'rotate-180': ''}`} />
+<ChevronDown className={`w-4 h-4 text-[#7A6C55] transition-transform ${open.has(i)? 'rotate-180': ''}`} />
 </button>
-{open === i && (
+{open.has(i) && (
 <p className="px-5 pb-5 text-sm leading-[1.85] text-[#2D2D2A]/85 whitespace-pre-line">{it.body}</p>
 )}
 </div>
@@ -344,6 +344,14 @@ buyBar={buyBar}
 items={[
 { title: t(lang, '关于这件作品', 'About This Work'), body: isEn? (en?.detail || ''): zh.detail},
 { title: t(lang, '禁忌与注意', 'Cautions'), body: isEn? (en?.cautions || ''): zh.cautions},
+{ title: t(lang, '产品档案', 'Product Dossier'), body: [
+  `${t(lang, '编号', 'Work No.')}: ${product.code}`,
+  product.latinName ? `${t(lang, '拉丁名', 'Latin')}: ${product.latinName}` : '',
+  `${t(lang, '产地', 'Origin')}: ${product.origin}`,
+  `${t(lang, '系列', 'Series')}: ${isEn ? SERIES_LABEL[product.series]?.en : SERIES_LABEL[product.series]?.zh}`,
+  `${t(lang, '规格', 'Sizes')}: ${product.prices.join(' / ')}`,
+  `${t(lang, '库存', 'Stock')}: ${stock > 0 ? stock : t(lang, '到货提醒登记中', 'Waitlist open')}`,
+].filter(Boolean).join('\n') },
 {
 title: t(lang, '包装与运输', 'Packaging & Shipping'),
 body: t(lang, '中国发货，处理 2–3 个工作日，国际配送 7–12 个工作日，单号可查。满 $49 包邮，未满运费 $12；付款后缺货全额退款。',
