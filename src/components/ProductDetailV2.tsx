@@ -43,7 +43,7 @@ return (
 <div className="grid grid-cols-3 divide-x divide-[#D4AF37]/40 rounded-2xl border border-[#D4AF37]/40 bg-white/60 py-4">
 {list.map((i) => (
 <div key={i.label} className="px-3 text-center min-w-0">
-<p className="text-[10px] tracking-[0.25em] text-[#8C7E6A] uppercase font-mono">{i.label}</p>
+<p className="text-[11px] tracking-[0.25em] text-[#7A6C55] uppercase font-mono">{i.label}</p>
 <p className="font-serif font-bold text-sm sm:text-base text-[#1A2E1A] mt-1 leading-snug break-words">{i.value}</p>
 </div>
 ))}
@@ -57,13 +57,13 @@ if (!text) return null;
 return (
 <div className="px-4 sm:px-10 pb-8">
 <div className="rounded-[1.75rem] bg-[#F5EFE3] border border-[#D4AF37]/50 px-6 sm:px-10 py-8 shadow-inner">
-<p className="text-[10px] tracking-[0.4em] text-[#8C7E6A] font-mono uppercase text-center">
+<p className="text-[11px] tracking-[0.4em] text-[#7A6C55] font-mono uppercase text-center">
 {lang === 'en'? "Alice's Diary": 'Alice 芳疗日记'}
 </p>
-<p className="font-serif text-[15px] sm:text-base leading-[1.95] text-[#2D2D2A] mt-5 whitespace-pre-line first-letter:float-left first-letter:font-serif first-letter:text-5xl first-letter:leading-[0.9] first-letter:pr-2 first-letter:pt-1 first-letter:text-[#1A2E1A]">
+<p className="font-serif text-base sm:text-[17px] leading-[2.0] text-[#2D2D2A] mt-5 whitespace-pre-line first-letter:float-left first-letter:font-serif first-letter:text-5xl first-letter:leading-[0.9] first-letter:pr-2 first-letter:pt-1 first-letter:text-[#1A2E1A]">
 {text}
 </p>
-<p className="text-right font-serif italic text-sm text-[#8C7E6A] mt-5">
+<p className="text-right font-serif italic text-sm text-[#7A6C55] mt-5">
 — {lang === 'en'? 'Alice · Chengdu': 'Alice · 成都'}
 </p>
 </div>
@@ -76,11 +76,11 @@ if (!text) return null;
 return (
 <div className="px-6 sm:px-10 pb-8">
 <div className="border-l-2 border-[#D4AF37] pl-4">
-<p className="text-[10px] tracking-[0.35em] text-[#8C7E6A] font-mono uppercase flex items-center gap-1.5">
+<p className="text-[11px] tracking-[0.35em] text-[#7A6C55] font-mono uppercase flex items-center gap-1.5">
 <MapPin className="w-3 h-3" />
 {lang === 'en'? "Eric's Sourcing Notes": 'Eric 寻香记'}{origin? ` · ${origin}`: ''}
 </p>
-<p className="text-[13px] leading-relaxed text-[#2D2D2A]/75 mt-2 whitespace-pre-line">{text}</p>
+<p className="text-sm leading-[1.85] text-[#2D2D2A]/80 mt-2 whitespace-pre-line">{text}</p>
 </div>
 </div>
 );
@@ -92,14 +92,14 @@ const parts = text.split(/(?<=[。；;.])\s*/).map((s) => s.trim()).filter(Boole
 const steps = parts.length >= 2? parts.slice(0, 3): [text];
 return (
 <div className="pb-8">
-<p className="px-6 sm:px-10 text-[10px] tracking-[0.35em] text-[#8C7E6A] font-mono uppercase">
+<p className="px-6 sm:px-10 text-[11px] tracking-[0.35em] text-[#7A6C55] font-mono uppercase">
 {lang === 'en'? 'The Ritual · How to Use': '使用仪式'}
 </p>
 <div className="flex gap-3 overflow-x-auto px-6 sm:px-10 pt-4 pb-2 snap-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 {steps.map((s, i) => (
 <div key={i} className="snap-start shrink-0 w-[72%] sm:w-[46%] rounded-2xl bg-[#1A2E1A] text-[#E8E2D5] p-5 min-h-[120px]">
 <p className="font-serif text-3xl text-[#D4AF37]">{['一', '二', '三'][i] || i + 1}</p>
-<p className="text-[13px] leading-relaxed mt-2">{s}</p>
+<p className="text-sm leading-[1.8] mt-2">{s}</p>
 </div>
 ))}
 </div>
@@ -121,10 +121,10 @@ className="w-full min-h-[48px] px-5 flex items-center justify-between text-left"
 aria-expanded={open === i}
 >
 <span className="font-serif font-bold text-sm text-[#1A2E1A]">{it.title}</span>
-<ChevronDown className={`w-4 h-4 text-[#8C7E6A] transition-transform ${open === i? 'rotate-180': ''}`} />
+<ChevronDown className={`w-4 h-4 text-[#7A6C55] transition-transform ${open === i? 'rotate-180': ''}`} />
 </button>
 {open === i && (
-<p className="px-5 pb-5 text-[13px] leading-relaxed text-[#2D2D2A]/80 whitespace-pre-line">{it.body}</p>
+<p className="px-5 pb-5 text-sm leading-[1.85] text-[#2D2D2A]/85 whitespace-pre-line">{it.body}</p>
 )}
 </div>
 ))}
@@ -177,10 +177,10 @@ onError={(e) => { const el = e.currentTarget; if (!el.src.includes('product-plac
 </span>
 )}
 <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 text-[#F6F2EB]">
-<p className="unio-v2-up text-[10px] tracking-[0.4em] text-[#D4AF37] font-mono uppercase">{eyebrow}</p>
-<h3 className="unio-v2-up2 font-serif text-3xl sm:text-4xl font-bold leading-tight mt-2">{title}</h3>
+<p className="unio-v2-up text-[11px] tracking-[0.4em] text-[#D4AF37] font-mono uppercase">{eyebrow}</p>
+<h3 className="unio-v2-up2 font-serif text-[32px] sm:text-[40px] font-bold leading-[1.15] tracking-wide mt-2">{title}</h3>
 {subtitle && <p className="unio-v2-up3 text-sm italic text-[#E8E2D5]/85 mt-1.5">{subtitle}</p>}
-<p className="unio-v2-up3 font-mono font-bold text-xl mt-3">{priceText}</p>
+<p className="unio-v2-up3 font-mono font-bold text-[22px] text-[#E9CF8F] mt-3">{priceText}</p>
 </div>
 </div>
 {/* 内容列 */}
@@ -292,7 +292,7 @@ className="flex-1 min-h-[48px] rounded-full bg-[#D75437] text-white text-sm font
 {direct? t(lang, '立即购买', 'Buy Now'): t(lang, '到货提醒', 'Notify Me')}
 </button>
 </div>
-<p className="text-[11px] text-[#8C7E6A] text-center">
+<p className="text-[11px] text-[#7A6C55] text-center">
 {stock > 0
 ? t(lang, `现货 ${stock} 件 · 满 $49 包邮，未满运费 $12 · 超出库存可登记到货提醒`, `In stock (${stock}) · Free shipping over $49, otherwise $12 · Extra quantity can join the waitlist`)
 : t(lang, '暂时无货：加入购物车登记到货提醒，补货后第一时间联系您', 'Out of stock: add to cart to join the waitlist')}
