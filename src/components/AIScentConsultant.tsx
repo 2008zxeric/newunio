@@ -32,7 +32,33 @@ interface AIScentConsultantProps {
 
 type SceneKey = 'sleep' | 'focus' | 'home' | 'gift' | 'season' | 'solar';
 type Household = 'none' | 'child' | 'cat' | 'dog';
-type Stage = 'entry' | 'chat' | 'result' | 'history';
+type Stage = 'entry' | 'chat' | 'profile' | 'result' | 'history';
+interface Profile { age?: string; gender?: string; allergies: string[]; feelings: string[]; special?: string; medication?: string }
+const PROFILE_KEY = 'unio-ai-profile-v1';
+const loadProfile = (): Profile | null => { try { const v = localStorage.getItem(PROFILE_KEY); return v ? JSON.parse(v) : null; } catch { return null; } };
+/** 档案影响选油：过敏/呼吸/孕期哺乳避开对应油，统一替换温和真实产品 */
+function profileAvoid(pr: Profile | null): string[] {
+  if (!pr) return [];
+  const avoid = new Set<string>();
+  if (pr.allergies.includes('pollen') || pr.allergies.includes('fragrance')) ['Y-J-009','Y-J-011','Y-M-054','Y-M-047'].forEach(c=>avoid.add(c));
+  if (pr.allergies.includes('respiratory')) ['Y-M-035','Y-J-003','Y-M-042','Y-J-004'].forEach(c=>avoid.add(c));
+  if (pr.special === 'pregnant' || pr.special === 'nursing') ['Y-M-035','Y-J-011','Y-J-003','Y-M-042'].forEach(c=>avoid.add(c));
+  if (pr.feelings.includes('nose')) ['Y-M-035','Y-J-003'].forEach(c=>avoid.add(c));
+  return [...avoid];
+}
+function applyProfile(f: Formula, pr: Profile | null): Formula {
+  const avoid = profileAvoid(pr);
+  if (!avoid.length) return f;
+  const subs = ['Y-S-064','Y-T-086','Y-B-008'];
+  const seen = new Set<string>(); let si = 0;
+  const ingredients = f.ingredients.map((i) => {
+    let code = avoid.includes(i.code) ? subs[si++ % subs.length] : i.code;
+    while (seen.has(code)) code = subs[si++ % subs.length];
+    seen.add(code);
+    return { code, drops: i.drops };
+  });
+  return { ...f, ingredients };
+}
 
 interface Msg { id: string; role: 'user' | 'assistant'; content: string }
 interface Ingredient { code: string; drops: number }
@@ -144,6 +170,9 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
   const [variant, setVariant] = useState(0);
   const [household, setHousehold] = useState<Household>('none');
   const [saved, setSaved] = useState(false);
+  const [profile, setProfile] = useState<Profile | null>(() => loadProfile());
+  const [draft, setDraft] = useState<Profile>(() => loadProfile() || { allergies: [], feelings: [] });
+  const [showProfile, setShowProfile] = useState(false);
   const [added, setAdded] = useState(false);
   const [catalog, setCatalog] = useState<ProductItem[]>(ALL_PRODUCTS);
   const endRef = useRef<HTMLDivElement>(null);
@@ -195,13 +224,13 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
     )), 350);
   };
 
-  const generate = async (hh: Household, variantIdx: number) => {
+  const generate = async (hh: Household, variantIdx: number, prOverride?: Profile | null) => { const pr = prOverride !== undefined ? prOverride : profile;
     setLoading(true);
-    const fallback = applySafety(POOLS[scene][variantIdx % POOLS[scene].length], hh);
+    const fallback = applyProfile(applySafety(POOLS[scene][variantIdx % POOLS[scene].length], hh), pr);
     let result: Formula = fallback;
     try {
       const candidates = Array.from(new Set(POOLS[scene].flatMap((f) => f.ingredients.map((i) => i.code))))
-        .filter((c) => !AVOID[hh].includes(c) && byCode.has(c));
+        .filter((c) => !AVOID[hh].includes(c) && !profileAvoid(pr).includes(c) && byCode.has(c));
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 12000);
       const resp = await fetch('/api/oracle-proxy', {
@@ -226,14 +255,14 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
           : [];
         if (codes.length === 3 && new Set(codes).size === 3) {
           const drops = [3, 2, 2];
-          result = applySafety({
+          result = applyProfile(applySafety({
             scene,
             nameCn: String(parsed.nameCn || fallback.nameCn).slice(0, 20),
             nameEn: String(parsed.nameEn || fallback.nameEn).slice(0, 40),
             whyCn: String(parsed.whyCn || fallback.whyCn).slice(0, 120),
             whyEn: String(parsed.whyEn || fallback.whyEn).slice(0, 200),
             ingredients: codes.map((code, i) => ({ code, drops: drops[i] })),
-          }, hh);
+          }, hh), pr);
         }
       }
     } catch { /* 接口失败走真实产品兜底 */ }
@@ -248,9 +277,18 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
     push('user', label);
     setStep(3);
     setTimeout(() => {
-      push('assistant', L('好，我来为你调这一支…', 'Thank you — blending yours now…'));
-      generate(hh, 0);
+      push('assistant', profile
+        ? L('记下了，也会按你上次告诉我的偏好来避开不合适的油。多告诉我一点，我能调得更准；不想说也没关系。', 'Noted — I will also honor what you shared last time. Tell me a little more and I can blend more precisely; or skip, that is fine too.')
+        : L('多告诉我一点，我能调得更准。不想说也没关系。', 'Tell me a little more and I can blend more precisely. Or skip — that is fine too.'));
+      setStage('profile');
     }, 350);
+  };
+  const finishProfile = (save: boolean) => {
+    if (save) { setProfile(draft); try { localStorage.setItem(PROFILE_KEY, JSON.stringify(draft)); } catch {} }
+    if (!messages.length) { setStage('entry'); return; }
+    setStage('chat');
+    push('assistant', L('好，我来为你调这一支…', 'Thank you — blending yours now…'));
+    setTimeout(() => generate(household, 0, save ? draft : profile), 50);
   };
 
   const onFreeText = () => {
@@ -377,6 +415,13 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                   </button>
                 ))}
               </div>
+              {profile && (
+                <p className="mt-5 text-center text-xs text-[#8a8578]">
+                  {L('已记住你的偏好，调配时会避开不合适的油。', 'Your preferences are remembered — I will avoid oils that do not suit you.')}
+                  <button onClick={() => { setDraft(profile); setShowProfile(true); setStage('profile'); }} className="ml-2 underline min-h-[44px]">{L('查看/修改', 'View / edit')}</button>
+                  <button onClick={() => { setProfile(null); setDraft({ allergies: [], feelings: [] }); try { localStorage.removeItem(PROFILE_KEY); } catch {} }} className="ml-1 underline min-h-[44px]">{L('清除', 'Clear')}</button>
+                </p>
+              )}
               {inputBar}
               <p className="mt-4 text-center text-xs text-[#8a8578]">
                 {L('一人一方 · 以香，陪你安放此刻', 'One person, one formula — scent, in service of you')}
@@ -396,7 +441,7 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                     <div key={n} className={`h-1 flex-1 rounded-full ${step + 1 >= n ? 'bg-[#1A2E1A]' : 'bg-[#ddd5c3]'}`} />
                   ))}
                 </div>
-                <span className="text-xs text-[#8a8578]">{Math.min(step + 1, 3)} / 3</span>
+                <span className="text-xs text-[#8a8578]">{L(`基础 ${Math.min(step + 1, 3)} / 3`, `Step ${Math.min(step + 1, 3)} of 3`)}</span>
               </div>
 
               <div className="mt-6 space-y-4">
@@ -440,6 +485,55 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                 </div>
               )}
               {inputBar}
+            </motion.div>
+          )}
+
+
+          {stage === 'profile' && (
+            <motion.div key="profile" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              <p className="mt-4 text-xs text-[#8a8578]">{L('基础 3 步已完成 · 可选档案（可跳过）', 'Basic 3 steps done · Optional profile (skip anytime)')}</p>
+              <h2 className="mt-2 font-serif text-2xl text-[#1A2E1A]">{L('多告诉我一点，我能调得更准', 'A little more, for a more precise blend')}</h2>
+              <p className="mt-1 text-sm text-[#6b6555]">{L('不想说也没关系，每项都可跳过。仅存本机，可随时清除。', 'Skip anything you like. Stored only on this device; clear anytime.')}</p>
+              {!showProfile ? (
+                <div className="mt-6 space-y-3">
+                  <button onClick={() => setShowProfile(true)} className="w-full min-h-[52px] rounded-full bg-[#1A2E1A] text-[#F9F7F2] font-serif">{L('好，多告诉你一点', 'Sure, here is a little more')}</button>
+                  <button onClick={() => { setShowProfile(false); finishProfile(false); }} className="w-full min-h-[52px] rounded-full border border-[#1A2E1A]/30 bg-white/70 text-[#1A2E1A] font-serif">{L('直接出配方', 'Just blend it')}</button>
+                </div>
+              ) : (
+                <div className="mt-6 space-y-6">
+                  {([
+                    { key: 'age', title: L('年龄段', 'Age range'), multi: false, opts: [['18-30','18–30'],['31-45','31–45'],['46-60','46–60'],['60+','60+']] },
+                    { key: 'gender', title: L('性别（可跳过）', 'Gender (optional)'), multi: false, opts: [['female',L('女','Female')],['male',L('男','Male')],['na',L('不愿透露','Prefer not to say')]] },
+                    { key: 'allergies', title: L('过敏与敏感（多选）', 'Allergies & sensitivities'), multi: true, opts: [['pollen',L('花粉','Pollen')],['nut',L('坚果','Nuts')],['fragrance',L('香精敏感','Fragrance sensitivity')],['skin',L('皮肤敏感','Sensitive skin')],['respiratory',L('呼吸敏感','Breathing sensitivity')],['none',L('无','None')]] },
+                    { key: 'feelings', title: L('最近的感受（多选）', 'How you have been feeling'), multi: true, opts: [['sleep',L('睡不沉','Light sleep')],['neck',L('肩颈紧','Tight neck & shoulders')],['mood',L('情绪低','Low spirits')],['period',L('经期不适','Period discomfort')],['nose',L('换季鼻子不舒服','Seasonal nose discomfort')],['dry',L('皮肤干燥','Dry skin')],['none',L('无','None')]] },
+                    { key: 'special', title: L('特殊时期', 'Special season of life'), multi: false, opts: [['pregnant',L('孕期','Pregnant')],['nursing',L('哺乳期','Nursing')],['none',L('无','None')]] },
+                    { key: 'medication', title: L('正在用药', 'Taking medication'), multi: false, opts: [['yes',L('是','Yes')],['no',L('否','No')],['skip',L('跳过','Skip')]] },
+                  ] as const).map((sec) => (
+                    <div key={sec.key}>
+                      <p className="font-serif text-[#1A2E1A]">{sec.title}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {sec.opts.map(([val, label]) => {
+                          const active = sec.multi ? (draft[sec.key as 'allergies'|'feelings'] || []).includes(val) : draft[sec.key as 'age'|'gender'|'special'|'medication'] === val;
+                          return (
+                            <button key={val} onClick={() => setDraft((d) => {
+                              if (sec.multi) { const k = sec.key as 'allergies'|'feelings'; const cur = d[k] || [];
+                                const next = val === 'none' ? ['none'] : cur.includes(val) ? cur.filter((x) => x !== val) : [...cur.filter((x) => x !== 'none'), val];
+                                return { ...d, [k]: next }; }
+                              const k = sec.key as 'age'|'gender'|'special'|'medication';
+                              return { ...d, [k]: d[k] === val ? undefined : val };
+                            })}
+                              className={`rounded-full px-4 min-h-[44px] text-sm border transition-colors ${active ? 'bg-[#1A2E1A] text-[#F9F7F2] border-[#1A2E1A]' : 'bg-white/80 text-[#2c2a26] border-[#d2c4ad] hover:border-[#D4AF37]'}`}>
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  <button onClick={() => { setShowProfile(false); finishProfile(true); }} className="w-full min-h-[52px] rounded-full bg-[#1A2E1A] text-[#F9F7F2] font-serif">{L('保存并出配方', 'Save & blend')}</button>
+                  <button onClick={() => { setShowProfile(false); finishProfile(false); }} className="w-full min-h-[48px] text-sm text-[#6b6555] underline">{L('跳过，直接出配方', 'Skip and blend')}</button>
+                </div>
+              )}
             </motion.div>
           )}
 
@@ -499,6 +593,10 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                       '孕期与 6 岁以下儿童请先咨询医生；猫咪在场时开窗通风、缩短扩香时间；皮肤使用请先稀释并做皮试。',
                       'If pregnant or for children under 6, please check with a doctor first. With cats in the room, ventilate and shorten diffusion time. For skin, dilute first and patch-test.'
                     )}
+                    {profile?.allergies.includes('nut') && L(' 你对坚果敏感：皮肤使用请选择非坚果类基础油（如荷荷巴油）。', ' Nut sensitivity noted: choose a non-nut carrier (such as jojoba) for skin use.')}
+                    {(profile?.age === '60+' || profile?.allergies.includes('skin')) && L(' 皮肤使用建议低浓度稀释（约 0.5–1%），先小范围试用。', ' For skin, use a low dilution (about 0.5–1%) and test a small area first.')}
+                    {profile?.medication === 'yes' && L(' 你正在用药：建议与用药间隔使用，如有疑问请咨询医生。', ' Since you take medication, space scent use apart from doses and check with your doctor if unsure.')}
+                    {(profile?.special === 'pregnant' || profile?.special === 'nursing') && L(' 已按孕期/哺乳期保守清单选油，扩香保持短时通风。', ' Oils were chosen from our conservative list for pregnancy/nursing — keep diffusion short and ventilated.')}
                   </p>
                 </div>
               </div>
