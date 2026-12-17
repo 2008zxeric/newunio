@@ -231,6 +231,34 @@ const OrderItem = React.memo(function OrderItem({
     setTracking('');
   };
 
+  // 发货邮件一键触发（/api/order-email type=shipped）；订单未存买家邮箱，需管理员填写确认
+  const [sendingMail, setSendingMail] = useState(false);
+  const sendShippedEmail = async () => {
+    const preset = o.wechatId.includes('@') ? o.wechatId : '';
+    const email = window.prompt('买家邮箱（发货通知将发送至此）', preset);
+    if (!email) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { alert('邮箱格式不正确'); return; }
+    setSendingMail(true);
+    try {
+      const r = await fetch('/api/order-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'shipped',
+          orderId: o.id,
+          items: o.items.map((i) => ({ cn: i.cn, en: i.en, code: i.code, price: i.price, qty: i.qty })),
+          buyerEmail: email.trim(),
+          trackingNumber: o.trackingNumber || tracking.trim() || undefined,
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      alert(r.ok && d.ok ? `发货邮件已发送至 ${email.trim()}` : `发送失败：${d.error || r.status}`);
+    } catch (e: any) {
+      alert('发送失败：' + (e?.message || e));
+    }
+    setSendingMail(false);
+  };
+
   return (
     <motion.div
       layout
@@ -339,6 +367,11 @@ const OrderItem = React.memo(function OrderItem({
             {o.status === 'shipped' && (
               <ActionBtn onClick={() => onUpdate(o.id, 'delivered')} color="emerald">
                 <CheckCircle2 size={14} /> 确认收货
+              </ActionBtn>
+            )}
+            {(o.status === 'shipped' || o.status === 'delivered') && (
+              <ActionBtn onClick={sendShippedEmail} color="blue">
+                <Truck size={14} /> {sendingMail ? '发送中…' : '发货邮件'}
               </ActionBtn>
             )}
             {(o.status === 'pending' || o.status === 'paid') && (

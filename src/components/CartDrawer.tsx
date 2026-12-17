@@ -7,6 +7,7 @@ import { useWishlist } from '../hooks/useWishlist';
 import { Order, CartItem } from '../types';
 import { PayPalCheckoutButton } from './PayPalCheckoutButton';
 import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX, SHIPPING_POLICY, CURATED_PRODUCTS } from '../data/commerce';
+import { useStockVersion } from '../data/stockConfig';
 import { useCurrency, formatPrice, formatAmount, usdInt } from '../lib/useCurrency';
 import { useLang, t } from '../lib/useLang';
 
@@ -28,6 +29,7 @@ interface CartDrawerProps {
 export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist, autoCheckout = false, checkoutItems = null }: CartDrawerProps) {
   const currency = useCurrency();
   const lang = useLang();
+  useStockVersion(); // 后台库存覆盖到达后重渲染
   // 直提模式：传入 checkoutItems → 打开即进入确认提交页
   const [prevOpen, setPrevOpen] = useState(false);
   React.useEffect(() => {
@@ -205,7 +207,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                 <ShoppingBag size={18} />
                 {step === 'done' ? t(lang, '订单已提交', 'Order submitted') : t(lang, '购物车', 'Cart')}
               </h3>
-              <button onClick={onClose} className="p-1.5 rounded-lg text-[#b4aca2] hover:text-white hover:bg-white/10 transition-colors">
+              <button onClick={onClose} aria-label={t(lang,'关闭购物车','Close cart')} className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#b4aca2] hover:text-white hover:bg-white/10 transition-colors">
                 <X size={18} />
               </button>
             </div>
@@ -233,15 +235,15 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <button onClick={() => updateQty(item.code, item.qty - 1, item.price)} className="w-6 h-6 rounded-md bg-[#EFEDE7] flex items-center justify-center text-slate-500 hover:bg-[#d2c4ad]/30 transition-colors">
+                          <button onClick={() => updateQty(item.code, item.qty - 1, item.price)} className="min-w-[44px] min-h-[44px] rounded-md bg-[#EFEDE7] flex items-center justify-center text-slate-500 hover:bg-[#d2c4ad]/30 transition-colors">
                             <Minus size={12} />
                           </button>
                           <span className="w-7 text-center text-sm font-medium">{item.qty}</span>
-                          <button onClick={() => updateQty(item.code, item.qty + 1, item.price)} className="w-6 h-6 rounded-md bg-[#EFEDE7] flex items-center justify-center text-slate-500 hover:bg-[#d2c4ad]/30 transition-colors">
+                          <button onClick={() => updateQty(item.code, item.qty + 1, item.price)} className="min-w-[44px] min-h-[44px] rounded-md bg-[#EFEDE7] flex items-center justify-center text-slate-500 hover:bg-[#d2c4ad]/30 transition-colors">
                             <Plus size={12} />
                           </button>
                         </div>
-                        <button onClick={() => removeFromCart(item.code, item.price)} className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors">
+                        <button onClick={() => removeFromCart(item.code, item.price)} aria-label={t(lang,'移除','Remove item')} className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors">
                           <Trash2 size={14} />
                         </button>
                       </div>

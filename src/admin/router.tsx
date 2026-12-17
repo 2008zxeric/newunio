@@ -25,6 +25,8 @@ const ImageLibrary = React.lazy(() => import('./pages/ImageLibrary'));
 const SeriesManagement = React.lazy(() => import('./pages/SeriesManagement'));
 const WelcomeVideo = React.lazy(() => import('./pages/WelcomeVideo'));
 const PicksPage = React.lazy(() => import('./pages/PicksPage'));
+const StockPage = React.lazy(() => import('./pages/StockPage'));
+const SubscribersPage = React.lazy(() => import('./pages/SubscribersPage'));
 
 // TextManage 导出多个命名组件 → 用 .then() 转为 default
 const AdminTexts = React.lazy(() => import('./pages/TextManage').then(m => ({ default: m.AdminTexts })));
@@ -65,6 +67,8 @@ export default function AdminRouter() {
           <Route path="orders" element={<PermissionGuard action="view_products"><OrderManagement /></PermissionGuard>} />
           <Route path="picks" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_products"><PicksPage /></PermissionGuard></Suspense>} />
           <Route path="members" element={<PermissionGuard action="view_products"><MemberManagement /></PermissionGuard>} />
+          <Route path="stock" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_products"><StockPage /></PermissionGuard></Suspense>} />
+          <Route path="subscribers" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_products"><SubscribersPage /></PermissionGuard></Suspense>} />
           <Route path="countries" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_countries"><AdminCountries /></PermissionGuard></Suspense>} />
           <Route path="banners" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_banners"><AdminBanners /></PermissionGuard></Suspense>} />
           <Route path="texts" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_texts"><AdminTexts /></PermissionGuard></Suspense>} />

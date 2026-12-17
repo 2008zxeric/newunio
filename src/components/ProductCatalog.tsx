@@ -10,6 +10,7 @@ import { BilingualHeader } from '../utils/i18n';
 import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../context/CartContext';
 import { getStock } from '../data/commerce';
+import { useStockVersion } from '../data/stockConfig';
 import { useLang, t } from '../lib/useLang';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
@@ -32,6 +33,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const lang = useLang();
   const currency = useCurrency();
+  useStockVersion(); // 后台库存覆盖到达后重渲染
   const [sortBy, setSortBy] = useState<'no' | 'code' | 'cn' | 'priceAsc' | 'priceDesc'>('no');
   const [onlyWishlist, setOnlyWishlist] = useState(false);
   const { addToCart } = useCart();
@@ -190,7 +192,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
               setSelectedSeries('all');
               setSelectedSubgroup('all');
             }}
-            className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all ${
+            className={`px-3.5 py-2.5 min-h-[40px] rounded-full whitespace-nowrap transition-all ${
               selectedSeries === 'all' && !onlyWishlist
                 ? 'bg-[#2D2D2A] text-[#F9F7F2] font-medium shadow-xs'
                 : 'bg-[#F9F7F2] text-[#2D2D2A]/70 hover:bg-[#DED9D2] hover:text-[#2D2D2A]'
@@ -205,7 +207,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
             return (
               <button
                 onClick={() => setOnlyWishlist(!onlyWishlist)}
-                className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                className={`px-3.5 py-2.5 min-h-[40px] rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 ${
                   onlyWishlist
                     ? 'bg-[#A85852] text-white font-medium shadow-xs'
                     : 'bg-[#F9F7F2] text-[#2D2D2A]/70 hover:bg-[#DED9D2] hover:text-[#2D2D2A]'
@@ -229,7 +231,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                   setSelectedSeries(key);
                   setSelectedSubgroup('all');
                 }}
-                className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all ${
+                className={`px-3.5 py-2.5 min-h-[40px] rounded-full whitespace-nowrap transition-all ${
                   isSelected
                     ? 'bg-[#2D2D2A] text-[#F9F7F2] font-medium shadow-xs'
                     : 'bg-[#F9F7F2] text-[#2D2D2A]/70 hover:bg-[#DED9D2] hover:text-[#2D2D2A]'
@@ -252,7 +254,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                 <>
                   <button
                     onClick={() => setSelectedSubgroup('all')}
-                    className={`px-3 py-1 rounded-full whitespace-nowrap text-[11px] transition-all ${
+                    className={`px-3.5 py-2 min-h-[40px] rounded-full whitespace-nowrap text-xs transition-all ${
                       selectedSubgroup === 'all'
                         ? 'bg-[#8C7E6A] text-[#F9F7F2] font-medium shadow-xs'
                         : 'bg-[#F9F7F2] text-[#2D2D2A]/70 hover:bg-[#DED9D2]'
@@ -266,7 +268,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                       <button
                         key={idx}
                         onClick={() => setSelectedSubgroup(sub.label)}
-                        className={`px-3 py-1 rounded-full whitespace-nowrap text-[11px] transition-all ${
+                        className={`px-3.5 py-2 min-h-[40px] rounded-full whitespace-nowrap text-xs transition-all ${
                           selectedSubgroup === sub.label
                             ? 'bg-[#8C7E6A] text-[#F9F7F2] font-medium shadow-xs'
                             : 'bg-[#F9F7F2] text-[#2D2D2A]/70 hover:bg-[#DED9D2]'
@@ -381,7 +383,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                     {lang === 'en' ? (product.latinName || product.en) : lang === 'zh' ? product.en : `${product.cn} · ${product.en}`}
                   </p>
 
-                  <p className="text-[11px] sm:text-xs text-[#2D2D2A]/70 line-clamp-2 pt-0.5 font-sans font-light leading-relaxed">
+                  <p className="text-xs sm:text-[13px] text-[#2D2D2A]/70 line-clamp-2 pt-0.5 font-sans font-light leading-relaxed">
                     {lang === 'en' ? (PRODUCT_EN_NOTES[product.code] || product.shortDesc) : product.shortDesc}
                   </p>
                 </div>
@@ -396,7 +398,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                 </span>
                 <button
                   onClick={(e) => handleAddToCart(e, product)}
-                  className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-semibold transition-all shrink-0 ${
+                  className={`flex items-center gap-1 px-3.5 min-h-[44px] rounded-full text-xs font-semibold transition-all shrink-0 ${
                     addedCode === product.code
                       ? 'bg-emerald-600 text-white'
                       : 'bg-[#D75437] text-white hover:bg-[#c4452a] hover:shadow-md hover:shadow-[#D75437]/25'
@@ -422,7 +424,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
               setSelectedSeries('all');
               setSelectedSubgroup('all');
             }}
-            className="px-4 py-1.5 rounded-full bg-[#2D2D2A] text-[#F9F7F2] text-xs font-sans font-medium hover:bg-[#8C7E6A] transition-colors"
+            className="px-4 min-h-[44px] rounded-full bg-[#2D2D2A] text-[#F9F7F2] text-xs font-sans font-medium hover:bg-[#8C7E6A] transition-colors"
           >
             {t(lang, '重置搜索与筛选', 'Reset search & filters')}
           </button>

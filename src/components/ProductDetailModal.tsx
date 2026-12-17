@@ -10,6 +10,7 @@ import {
 import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../context/CartContext';
 import { getSaleMode, getStock } from '../data/commerce';
+import { useStockVersion } from '../data/stockConfig';
 import { ALL_PRODUCTS, PRODUCT_DIARY_MAP } from '../data/catalogData';
 import { FormulaSynergyPredictor } from './FormulaSynergyPredictor';
 import { ProductJsonLd } from './ProductJsonLd';
@@ -47,6 +48,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const lang = useLang();
   const currency = useCurrency();
+  useStockVersion(); // 后台库存覆盖到达后重渲染
   const L = (zh: string, en: string) => t(lang, zh, en);
   const pname = (x: any) => (lang === 'en' ? (x.en || x.cn) : lang === 'zh' ? x.cn : `${x.cn} ${x.en || ''}`.trim());
   const dv = (v: any, en: string) => (lang === 'en' && /[一-鿿]/.test(String(v || '')) ? en : v);

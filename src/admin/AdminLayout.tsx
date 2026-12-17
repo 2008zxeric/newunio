@@ -33,6 +33,7 @@ import {
   ArrowUp,
   Play,
   MoreHorizontal,
+  Mail,
 } from 'lucide-react';
 
 // 菜单项定义 — 每项绑定权限
@@ -43,6 +44,8 @@ const MENU_ITEMS = [
   { path: '/admin/orders', icon: ClipboardList, label: '订单管理', perm: 'view_products' as PermissionAction },
   { path: '/admin/picks', icon: Star, label: '本月严选', perm: 'view_products' as PermissionAction },
   { path: '/admin/members', icon: Crown, label: '会员管理', perm: 'view_products' as PermissionAction },
+  { path: '/admin/stock', icon: Package, label: '库存开关', perm: 'view_products' as PermissionAction },
+  { path: '/admin/subscribers', icon: Mail, label: '订阅者', perm: 'view_products' as PermissionAction },
   { path: '/admin/countries', icon: Globe, label: '国家管理', perm: 'view_countries' as PermissionAction },
   { path: '/admin/banners', icon: Image, label: '海报管理', perm: 'view_banners' as PermissionAction },
   { path: '/admin/texts', icon: Type, label: '文字管理', perm: 'view_texts' as PermissionAction },
@@ -71,6 +74,8 @@ const PAGE_TITLES: Record<string, string> = {
   '/admin/picks': '本月严选',
   '/admin/orders': '订单管理',
   '/admin/members': '会员管理',
+  '/admin/stock': '库存开关',
+  '/admin/subscribers': '订阅者名单',
   '/admin/countries': '国家管理',
   '/admin/banners': '海报管理',
   '/admin/texts': '文字管理',

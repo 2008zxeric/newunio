@@ -134,36 +134,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     };
     setOrders((prev) => [order, ...prev]);
     if (!items) setCart([]);
-    // 跨设备同步：写入 Supabase orders 表（表不存在/失败自动降级——本地继续可用）
-    try {
-      supabase.from('orders').insert({
-        id: order.id,
-        items: order.items,
-        total_price: order.totalPrice,
-        wechat_id: order.wechatId,
-        status: order.status,
-        tracking_number: order.trackingNumber || null,
-        note: order.note || null,
-      }).then(async ({ error }) => {
-        if (error) {
-          console.warn('orders insert skipped:', error.message);
-          return;
-        }
-        // 登录用户：订单绑定 user_id（列存在时生效——Auth 鉴权/跨设备隔离）
-        try {
-          const { data: sess } = await supabase.auth.getSession();
-          const uid = sess?.session?.user?.id;
-          if (uid) {
-            const { error: upErr } = await supabase.from('orders').update({ user_id: uid }).eq('id', order.id);
-            if (upErr) console.warn('orders user bind skipped (user_id column may not exist):', upErr.message);
-          }
-        } catch (e) {
-          console.warn('orders user bind skipped:', (e as any)?.message || e);
-        }
-      });
-    } catch (e) {
-      console.warn('orders insert skipped:', (e as any)?.message || e);
-    }
+    // 跨设备同步：写入 Supabase orders 表（失败自动降级——本地继续可用）
+    // 登录用户订单直接带 user_id 入库（RLS orders_own_select 只读自己的订单）
+    (async () => {
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const uid = sess?.session?.user?.id || null;
+        const { error } = await supabase.from('orders').insert({
+          id: order.id,
+          items: order.items,
+          total_price: order.totalPrice,
+          wechat_id: order.wechatId,
+          status: order.status,
+          tracking_number: order.trackingNumber || null,
+          note: order.note || null,
+          user_id: uid,
+        });
+        if (error) console.warn('orders insert skipped:', error.message);
+      } catch (e) {
+        console.warn('orders insert skipped:', (e as any)?.message || e);
+      }
+    })();
     return order;
   };
 

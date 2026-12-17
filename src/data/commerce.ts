@@ -169,7 +169,17 @@ export const CURATED_PRODUCTS: CuratedProduct[] = [
     specsEn: "Origin: Yongchun, Fujian · Yue kiln, Zhejiang · Save $9.99 vs buying separately",
   },];
 
+/** 后台库存覆盖（site_config key='stock_overrides'，运行时注入，优先于代码默认值） */
+let runtimeStockOverrides: Record<string, number> = {};
+export function setRuntimeStockOverrides(map: Record<string, number>): void {
+  runtimeStockOverrides = { ...map };
+}
+export function getRuntimeStockOverrides(): Record<string, number> {
+  return { ...runtimeStockOverrides };
+}
+
 export function getStock(code: string): number {
+  if (code in runtimeStockOverrides) return runtimeStockOverrides[code];
   if (code in STOCK_OVERRIDES) return STOCK_OVERRIDES[code];
   const curated = CURATED_PRODUCTS.find((p) => p.code === code);
   if (curated) return curated.status === 'live' ? curated.stock ?? DEFAULT_STOCK : 0;

@@ -11,7 +11,8 @@ import type { VercelRequest, VercelResponse} from '@vercel/node';
 import * as tls from 'tls';
 
 interface OrderEmailPayload {
-type: 'paid' | 'waitlist' | 'subscribe';
+type: 'paid' | 'waitlist' | 'subscribe' | 'shipped';
+trackingNumber?: string;
 orderId: string;
 items: { cn: string; en?: string; code: string; price: string; qty: number}[];
 totalCny?: number;
@@ -132,6 +133,7 @@ return;
 }
 p.items = p.items.map((i) => ({ cn: i.cn.slice(0, 80), en: i.en?.slice(0, 80), code: i.code.slice(0, 32), price: String(i.price || '').slice(0, 24), qty: i.qty}));
 if (p.contact) p.contact = String(p.contact).slice(0, 120);
+if (p.trackingNumber) p.trackingNumber = String(p.trackingNumber).replace(/[^\w\- ]/g, '').slice(0, 64);
 const notifyTo = process.env.ORDER_NOTIFY_EMAIL || user;
 const jobs: Promise<void>[] = [];
 
@@ -198,6 +200,28 @@ text: ['Welcome to UNIO AROMA — Oriental aromatherapy since 2003.','',
 jobs.push(sendGmail({ user, appPassword, to: notifyTo,
 subject: '新邮件订阅',
 text: [`新订阅：${p.buyerEmail || ''}`].join('\n') }));
+} else if (p.type === 'shipped') {
+// 后台订单管理一键触发：买家邮箱由管理员填写（订单表未存买家邮箱）
+if (!p.buyerEmail || !/^[^\s@<>\r\n]+@[^\s@<>\r\n]+\.[^\s@<>\r\n]+$/.test(p.buyerEmail) || p.buyerEmail.length > 254) {
+res.status(400).json({ ok: false, error: 'buyerEmail required for shipped'});
+return;
+}
+jobs.push(sendGmail({ user, appPassword, to: p.buyerEmail,
+subject: `Your UNIO AROMA order has shipped · ${p.orderId}`,
+text: [
+`Good news — your UNIO AROMA order is on its way.`,
+``,
+`Order: ${p.orderId}`,
+itemsText(p),
+p.trackingNumber? `Tracking number: ${p.trackingNumber}`: '',
+``,
+`Delivery to the US: about 7–12 business days after dispatch.`,
+`Track anytime at https://www.unioaroma.com/#/profile (My Orders).`,
+`Import duties/taxes, if any, are the buyer responsibility.`,
+``,
+`Questions? Reply to this email.`,
+`UNIO AROMA · since 2003`,
+].filter(Boolean).join('\n') }));
 } else {
 jobs.push(
 sendGmail({

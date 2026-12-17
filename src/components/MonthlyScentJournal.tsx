@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Mail, Sparkles, CheckCircle2, Feather, Send, BookOpen, Heart } from 'lucide-react';
 import { useLang, t } from '../lib/useLang';
+import { supabase } from '../lib/supabase';
 
 export const MonthlyScentJournal: React.FC = () => {
   const lang = useLang();
@@ -56,6 +57,14 @@ export const MonthlyScentJournal: React.FC = () => {
     localStorage.setItem('unio_scent_journal_subscription', JSON.stringify(subscriptionData));
     setSubscribedEmail(email.trim());
     setIsSubscribed(true);
+    // 入订阅者名单（后台「订阅者」页可见/可导出）；重复订阅静默忽略
+    supabase.from('subscribers').insert({
+      email: email.trim().toLowerCase(),
+      topics: selectedTopics,
+      source: 'scent-journal',
+    }).then(({ error }) => {
+      if (error && !/duplicate|unique/i.test(error.message)) console.warn('subscriber insert skipped:', error.message);
+    });
     fetch('/api/order-email', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'subscribe', orderId: 'UO-00000001', items: [{ cn: '月度寻香期刊订阅', code: 'SUB', price: '¥0', qty: 1 }], buyerEmail: email.trim() }) })
       .then((r) => { if (!r.ok) setSubscribeError(true); })

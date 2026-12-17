@@ -63,10 +63,26 @@ export function MemberManagement() {
   const [adjustReason, setAdjustReason] = useState('');
   const [toast, setToast] = useState('');
 
+  // 消费汇总：user_id 精确匹配优先，历史订单以 wechat_id=邮箱前缀/昵称兜底
+  const [spendMap, setSpendMap] = useState<Record<string, { orders: number; spend: number }>>({});
+
   const load = async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase.from('members').select('*').order('created_at', { ascending: false }).limit(200);
+      supabase.from('orders').select('user_id,wechat_id,total_price,status').limit(1000).then(({ data: ords }) => {
+        if (!ords || !data) return;
+        const map: Record<string, { orders: number; spend: number }> = {};
+        (data as MemberRow[]).forEach((m) => {
+          const keys = [m.nickname, m.email ? m.email.split('@')[0] : null].filter(Boolean) as string[];
+          const mine = (ords as any[]).filter((o) =>
+            (m.user_id && o.user_id === m.user_id) || (!o.user_id && keys.includes(o.wechat_id))
+          );
+          const paid = mine.filter((o) => ['paid', 'prepared', 'shipped', 'delivered'].includes(o.status));
+          map[m.id] = { orders: mine.length, spend: paid.reduce((s, o) => s + (Number(o.total_price) || 0), 0) };
+        });
+        setSpendMap(map);
+      });
       if (error) {
         setDbError(error.message);
         setMembers([]);
@@ -88,7 +104,7 @@ export function MemberManagement() {
     setTimeout(() => setToast(''), 2500);
   };
 
-  /** 打开 360° 画像：拉取该会员订单（wechat_id = 昵称 或 邮箱前缀）→ 聚合分析 */
+  /** 打开 360° 画像：拉取该会员订单（user_id 精确匹配 + 历史 wechat_id 兜底）→ 聚合分析 */
   const openProfile = async (m: MemberRow) => {
     setProfileView(m);
     setProfileOrders([]);
@@ -97,9 +113,12 @@ export function MemberManagement() {
       const { data } = await supabase
         .from('orders')
         .select('*')
-        .in('wechat_id', wechatKeys)
-        .order('created_at', { ascending: false });
-      setProfileOrders((data || []) as OrderRow[]);
+        .order('created_at', { ascending: false })
+        .limit(500);
+      const mine = ((data || []) as any[]).filter((o) =>
+        (m.user_id && o.user_id === m.user_id) || (!o.user_id && wechatKeys.includes(o.wechat_id))
+      );
+      setProfileOrders(mine as OrderRow[]);
     } catch (e) { setProfileOrders([]); }
   };
 
@@ -262,6 +281,11 @@ export function MemberManagement() {
                       {lv.cn}{m.level_override ? ' · 指定' : ''}
                     </span>
                     <span className="text-xs font-mono text-slate-500">{m.points?.toLocaleString() ?? 0} 分</span>
+                    {spendMap[m.id] && (
+                      <span className="text-[10px] px-2 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold whitespace-nowrap">
+                        {spendMap[m.id].orders} 单 · 累计 ¥{spendMap[m.id].spend.toLocaleString()}
+                      </span>
+                    )}
                     <button onClick={() => openProfile(m)} className="px-2.5 py-1 rounded-lg border border-[#D4AF37]/40 text-[10px] font-bold text-[#8a6d1a] hover:bg-[#D4AF37]/10 transition-all">
                       画像
                     </button>

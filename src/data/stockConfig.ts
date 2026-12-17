@@ -1,0 +1,89 @@
+/**
+ * 后台库存开关（Stock Config）—— Phase 2（2026-12-17）
+ *
+ * 数据来源：Supabase site_config（key='stock_overrides', value={code: 件数}）
+ * 覆盖 commerce.ts 的代码默认值（默认 1 件 / CURATED status）。
+ * 0 = 售罄只接受到货提醒；1 = 现货 1 件；>1 = 现货多件。
+ * 前台：loadStockOverrides() 拉取后注入 commerce 运行时表，
+ * useStockVersion() 让已挂载组件在覆盖到达后重渲染。
+ * 后台「库存开关」页保存时 upsert 到 site_config（管理员 RLS）。
+ */
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { setRuntimeStockOverrides } from './commerce';
+
+export type StockOverrides = Record<string, number>;
+
+function normalize(raw: any): StockOverrides {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: StockOverrides = {};
+  for (const [code, v] of Object.entries(raw)) {
+    const n = Number(v);
+    if (typeof code === 'string' && code.trim() && Number.isFinite(n) && n >= 0) {
+      out[code.trim()] = Math.floor(n);
+    }
+  }
+  return out;
+}
+
+let cache: StockOverrides | null = null;
+let inflight: Promise<StockOverrides> | null = null;
+let version = 0;
+const listeners = new Set<() => void>();
+
+function apply(map: StockOverrides) {
+  cache = map;
+  setRuntimeStockOverrides(map);
+  version += 1;
+  listeners.forEach((fn) => fn());
+}
+
+/** 读取库存覆盖：失败静默回退空表（代码默认值）。结果进程内缓存。 */
+export function loadStockOverrides(force = false): Promise<StockOverrides> {
+  if (cache && !force) return Promise.resolve(cache);
+  if (inflight && !force) return inflight;
+  inflight = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from('site_config')
+        .select('value')
+        .eq('key', 'stock_overrides')
+        .maybeSingle();
+      if (!error && data) {
+        const map = normalize((data as any).value);
+        apply(map);
+        return map;
+      }
+    } catch {
+      /* 网络失败：静默回退代码默认值 */
+    }
+    if (!cache) apply({});
+    return cache as StockOverrides;
+  })();
+  return inflight;
+}
+
+/** 保存库存覆盖（后台用，管理员登录态）。 */
+export async function saveStockOverrides(map: StockOverrides): Promise<void> {
+  const clean = normalize(map);
+  const { error } = await supabase.from('site_config').upsert(
+    { key: 'stock_overrides', value: clean, updated_at: new Date().toISOString() },
+    { onConflict: 'key' }
+  );
+  if (error) throw error;
+  apply(clean);
+}
+
+/** 前台 hook：挂载时触发加载，覆盖到达后重渲染（getStock 读运行时表）。 */
+export function useStockVersion(): number {
+  const [v, setV] = useState(version);
+  useEffect(() => {
+    const fn = () => setV(version);
+    listeners.add(fn);
+    loadStockOverrides();
+    return () => {
+      listeners.delete(fn);
+    };
+  }, []);
+  return v;
+}

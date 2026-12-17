@@ -3,6 +3,7 @@ import { X, ShoppingBag, CheckCircle2, Minus, Plus, ChevronDown, MapPin} from 'l
 import { ProductItem} from '../types';
 import { useCart} from '../context/CartContext';
 import { getSaleMode, getStock} from '../data/commerce';
+import { useStockVersion} from '../data/stockConfig';
 import { useLang, t} from '../lib/useLang';
 import { PRODUCT_EN_FULL} from '../data/productEnFull';
 import { useCurrency, formatPrice} from '../lib/useCurrency';
@@ -243,6 +244,7 @@ return { detail, usage, cautions};
 export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, onClose, onOpenCart}) => {
 const lang = useLang();
 const currency = useCurrency();
+useStockVersion(); // 后台库存覆盖到达后重渲染
 const { addToCart} = useCart();
 const [selectedPriceIdx, setSelectedPriceIdx] = useState(0);
 const [buyQty, setBuyQty] = useState(1);
