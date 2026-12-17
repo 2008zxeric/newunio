@@ -16,6 +16,7 @@ import type { SeriesCode } from '../../lib/database.types';
 import { isPieceUnit, parseSizeToMl, INBOUND_SIZES_ML, INBOUND_SIZES_PIECE, SALES_SIZES_ML, SALES_SIZES_PIECE, getReferencePrice } from '../lib/specUtils';
 import { matchProduct } from '../../lib/searchUtils';
 import { CommerceKpi } from '../components/CommerceKpi';
+import { CommerceAnalytics } from '../components/CommerceAnalytics';
 
 interface StatCard {
   title: string;
@@ -486,6 +487,8 @@ export default function AdminDashboard() {
       </div>
 
       <CommerceKpi />
+
+      <CommerceAnalytics />
 
       {/* 统计卡片 — 响应式3列 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

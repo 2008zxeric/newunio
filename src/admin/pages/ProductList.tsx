@@ -19,6 +19,7 @@ import { useAdminPreview } from '../AdminPreviewContext';
 import ProfitReportView from '../components/ProfitReportView';
 import ImageUploadField from '../components/ImageUploadField';
 import { Perm } from '../components/PermissionGuard';
+import { PRODUCT_EN_FULL } from '../../data/productEnFull';
 
 // ============================================
 // 常量定义
@@ -1068,6 +1069,17 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
           </div>
           <div className="flex items-center gap-2 mt-1 text-[11px] text-[#8AA08A] flex-wrap">
             {product.code && <code className="bg-[#F2F7F3] px-1.5 py-0.5 rounded font-mono">{product.code}</code>}
+            {/* 英文完整度徽标（productEnFull 全译覆盖） */}
+            {product.code && (PRODUCT_EN_FULL[product.code]
+              ? <span className="text-[9px] px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded" title="英文全译已覆盖">EN ✓</span>
+              : <span className="text-[9px] px-1.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded" title="缺英文全译">EN 缺</span>)}
+            {/* 前台详情预览（深链直达，严选款为 V2 详情） */}
+            {product.code && (
+              <a href={`/#/collection?product=${product.code}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}
+                className="text-[9px] px-1.5 py-0.5 bg-sky-50 text-sky-700 border border-sky-200 rounded hover:bg-sky-100" title="新窗口打开前台详情">
+                预览 ↗
+              </a>
+            )}
             {product.series && <span className="text-[#D4AF37]/70">{product.series.name_cn}</span>}
             {product.category && (
               <span className="bg-[#F2F7F3] px-1.5 py-0.5 rounded text-[#5C725C]">
