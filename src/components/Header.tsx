@@ -271,7 +271,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   key={v}
                   onClick={() => onLangChange?.(v)}
-                  className={`min-h-[44px] px-2 sm:px-2.5 transition-colors ${lang === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
+                  className={`switch-pill min-h-[44px] px-2 sm:px-2.5 ${lang === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
                 >
                   {label}
                 </button>
@@ -456,7 +456,7 @@ export const Header: React.FC<HeaderProps> = ({
       </AnimatePresence>
 
       {/* Floating App Bottom Bar for Quick Mobile Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 xl:hidden bg-[#121E15]/95 backdrop-blur-md border-t border-[#C5B49A]/30 px-1 sm:px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] flex items-stretch justify-around shadow-2xl font-sans no-print" role="navigation" aria-label={t(lang, '主导航', 'Main navigation')}>
+      <div className="fixed bottom-0 left-0 right-0 z-40 xl:hidden bg-[#121E15]/82 glass-dock border-t border-[#C5B49A]/30 px-1 sm:px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] flex items-stretch justify-around shadow-2xl font-sans no-print" role="navigation" aria-label={t(lang, '主导航', 'Main navigation')}>
         {navItems.filter((i) => ['home', 'collection', 'pavilion', 'atlas', 'ai-consult', 'profile'].includes(i.id)).map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;

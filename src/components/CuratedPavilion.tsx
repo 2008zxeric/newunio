@@ -97,9 +97,9 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           <h3 className="font-serif text-xl font-bold text-[#2D2D2A]">{t(lang, `${parseInt(picksConfig.month.slice(5), 10) || now.getMonth() + 1} 月主推`, `${['January','February','March','April','May','June','July','August','September','October','November','December'][(parseInt(picksConfig.month.slice(5), 10) || now.getMonth() + 1) - 1]} Picks`)}</h3>
           <span className="text-xs text-[#8C7E6A]">{t(lang, '每月 15 号更新', 'Updated around the 15th each month')}</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="reveal-stagger grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {picks.map((pick, i) => pick.kind === 'catalog' ? (() => { const x = pick.product; return (
-            <div key={x.code} onClick={() => onSelectProduct?.(x)} className="group bg-white rounded-2xl border border-[#D4AF37]/50 ring-1 ring-[#1A2E1A]/10 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:border-[#D4AF37] hover:-translate-y-1 transition-all duration-300">
+            <div key={x.code} onClick={() => onSelectProduct?.(x)} className="spotlight-card group bg-white rounded-2xl border border-[#D4AF37]/50 ring-1 ring-[#1A2E1A]/10 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:border-[#D4AF37] hover:-translate-y-1 transition-all duration-300">
               <div className="relative aspect-square rounded-xl overflow-hidden bg-[#F5F1E8]">
                 <img loading="lazy" src={x.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? (x.en || x.cn) : x.cn} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                 <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#1A2E1A]/90 border border-[#D4AF37]/60 text-[#E8E2D5] font-mono">NO.{i + 1}</span>
@@ -113,7 +113,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
               </div>
             </div>
           ); })() : (() => { const x = pick.product; return (
-            <div key={x.code} onClick={() => { setDetail(x); setGallery(0); }} className="group bg-[#1A2E1A] rounded-2xl border border-[#D4AF37]/60 ring-1 ring-[#1A2E1A]/20 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+            <div key={x.code} onClick={() => { setDetail(x); setGallery(0); }} className="spotlight-card group bg-[#1A2E1A] rounded-2xl border border-[#D4AF37]/60 ring-1 ring-[#1A2E1A]/20 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
               <div className="relative aspect-square rounded-xl overflow-hidden bg-[#2c2a26]">
                 <img loading="lazy" src={x.image || "/home-hero-bg.webp"} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? x.en : x.cn} className="w-full h-full object-cover opacity-90 group-hover:scale-110 transition-transform duration-500" />
                 <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#1A2E1A]/90 border border-[#D4AF37]/60 text-[#E8E2D5] font-mono">NO.{i + 1}</span>

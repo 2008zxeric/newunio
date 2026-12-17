@@ -252,6 +252,19 @@ export default function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  useEffect(() => { // 卡片追光事件委托（桌面 hover，CSS 隔离触屏）
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    let raf = 0;
+    const onMove = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement).closest?.('.spotlight-card') as HTMLElement | null;
+      if (!el || raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        el.style.setProperty('--my', `${e.clientY - r.top}px`); });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -540,7 +553,7 @@ export default function App() {
       {cartCount > 0 && !cartOpen && (
         <button
           onClick={() => setCartOpen(true)}
-          className="fixed z-[110] right-4 bottom-24 lg:bottom-8 flex items-center gap-2 pl-4 pr-5 py-3.5 rounded-full bg-[#D75437] text-white shadow-2xl shadow-[#D75437]/40 hover:bg-[#c4452a] active:scale-95 transition-all no-print"
+          className="fixed z-[110] right-4 bottom-24 lg:bottom-8 flex items-center gap-2 pl-4 pr-5 py-3.5 rounded-full bg-[#D75437]/92 glass-pill text-white hover:bg-[#c4452a] active:scale-95 transition-all no-print"
           aria-label="打开购物车结算"
         >
           <span className="relative">
@@ -556,7 +569,7 @@ export default function App() {
 
       {/* 加购成功提示 */}
       {cartToast && !cartOpen && (
-        <div className="fixed z-[115] left-1/2 -translate-x-1/2 bottom-40 lg:bottom-24 flex items-center gap-3 pl-4 pr-2 py-2.5 rounded-full bg-[#2c2a26] text-[#f6f2eb] shadow-2xl no-print max-w-[calc(100vw-2rem)]">
+        <div className="fixed z-[115] left-1/2 -translate-x-1/2 bottom-40 lg:bottom-24 flex items-center gap-3 pl-4 pr-2 py-2.5 rounded-full bg-[#2c2a26]/88 glass-pill text-[#f6f2eb] no-print max-w-[calc(100vw-2rem)]">
           <span className="text-sm truncate">{(() => { const usd = cart.reduce((a,i)=>{const c=CURATED_PRODUCTS.find((x)=>x.code===i.code);return a+(c?c.priceUsd:usdInt(parseCnyPrice(i.price)))*i.qty;},0); const gap = Math.max(0, 49 - usd); return lang==='en' ? `Added (${cartCount})${gap > 0 ? ` · $${gap % 1 ? gap.toFixed(2) : gap} away from free shipping` : ' · Free shipping unlocked'}` : `已加入（共 ${cartCount} 件）${gap > 0 ? ` · 再加 $${gap % 1 ? gap.toFixed(2) : gap} 免邮` : ' · 已免邮'}`; })()}</span>
           <button
             onClick={() => { setCartToast(false); setCartOpen(true); }}

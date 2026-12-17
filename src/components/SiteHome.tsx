@@ -191,7 +191,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
       <section className="max-w-7xl mx-auto px-4 space-y-6 sm:space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#2D2D2A]/10 pb-4">
           <div>
-            <span className="text-[10px] sm:text-xs tracking-[0.3em] text-[#8C7E6A] uppercase font-sans font-medium block">
+            <span className="gold-flow text-[10px] sm:text-xs tracking-[0.3em] uppercase font-sans font-semibold block">
               MONTHLY PICKS · UPDATED AROUND THE 15TH
             </span>
             <h2 className="font-serif text-2xl sm:text-3xl text-[#2D2D2A]">
@@ -207,9 +207,9 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
           </button>
         </div>
 
-        <div className="grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
+        <div className="reveal-stagger grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
           {featuredPicks.map((pick, pickIdx) => pick.kind === 'curated' ? (() => { const product = pick.product; return (
-            <div key={product.code} onClick={() => onNavigateTab('pavilion')} className="group bg-[#1A2E1A] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/60 ring-1 ring-[#1A2E1A]/20 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
+            <div key={product.code} onClick={() => onNavigateTab('pavilion')} className="spotlight-card group bg-[#1A2E1A] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/60 ring-1 ring-[#1A2E1A]/20 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
               <div className="space-y-2 sm:space-y-3">
                 <div className="relative aspect-square rounded-xl overflow-hidden">
                   <img loading="lazy" src={product.image || "/home-hero-bg.webp"} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? product.en : product.cn} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -240,7 +240,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
             <div
               key={product.code}
               onClick={() => onSelectProduct(product)}
-              className="group bg-[#EFEDE7] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/50 ring-1 ring-[#1A2E1A]/10 hover:border-[#D4AF37] hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between"
+              className="spotlight-card group bg-[#EFEDE7] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/50 ring-1 ring-[#1A2E1A]/10 hover:border-[#D4AF37] hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-2 sm:space-y-3">
                 <div className="relative aspect-square rounded-xl overflow-hidden bg-black/5">
