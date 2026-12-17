@@ -344,8 +344,17 @@ export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featu
   const related = onSelectProduct
     ? ALL_PRODUCTS
         .filter((p) => p.code !== product.code && p.series === product.series)
-        .sort((a, b) => Number(b.subgroup === product.subgroup) - Number(a.subgroup === product.subgroup))
+        .map((p, i) => ({
+          p,
+          score:
+            Number(p.subgroup === product.subgroup) * 4 +
+            Number(!!p.image && !p.image.includes('placeholder')) * 2 +
+            Number(getStock(p.code) > 0) -
+            ((i + (product.no || 0) * 7) % 13) * 0.01, // 按当前产品轮换，避免永远同 4 款
+        }))
+        .sort((a, b) => b.score - a.score)
         .slice(0, 4)
+        .map((x) => x.p)
     : [];
 
   // 复方构成（中文定稿数据；英文详情文案已述构成，不重复且避免中文残留）

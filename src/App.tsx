@@ -557,7 +557,7 @@ export default function App() {
       {/* 加购成功提示 */}
       {cartToast && !cartOpen && (
         <div className="fixed z-[115] left-1/2 -translate-x-1/2 bottom-40 lg:bottom-24 flex items-center gap-3 pl-4 pr-2 py-2.5 rounded-full bg-[#2c2a26] text-[#f6f2eb] shadow-2xl no-print max-w-[calc(100vw-2rem)]">
-          <span className="text-sm truncate">{lang==='en'?`Added to cart (${cartCount} items)`:`已加入购物车（共 ${cartCount} 件）`}</span>
+          <span className="text-sm truncate">{(() => { const usd = cart.reduce((a,i)=>{const c=CURATED_PRODUCTS.find((x)=>x.code===i.code);return a+(c?c.priceUsd:usdInt(parseCnyPrice(i.price)))*i.qty;},0); const gap = Math.max(0, 49 - usd); return lang==='en' ? `Added (${cartCount})${gap > 0 ? ` · $${gap % 1 ? gap.toFixed(2) : gap} away from free shipping` : ' · Free shipping unlocked'}` : `已加入（共 ${cartCount} 件）${gap > 0 ? ` · 再加 $${gap % 1 ? gap.toFixed(2) : gap} 免邮` : ' · 已免邮'}`; })()}</span>
           <button
             onClick={() => { setCartToast(false); setCartOpen(true); }}
             className="px-4 min-h-[44px] rounded-full bg-[#D75437] text-white text-sm font-bold hover:bg-[#c4452a] transition-colors shrink-0"

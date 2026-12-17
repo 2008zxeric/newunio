@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Save, PackageCheck, PackageX } from 'lucide-react';
 import { ALL_PRODUCTS } from '../../data/catalogData';
 import { CURATED_PRODUCTS, getStock } from '../../data/commerce';
-import { loadStockOverrides, saveStockOverrides, StockOverrides } from '../../data/stockConfig';
+import { loadStockOverridesStrict, saveStockOverrides, StockOverrides } from '../../data/stockConfig';
 import { useToast } from '../components/Toast';
 
 /**
@@ -30,13 +30,15 @@ export default function StockPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadStockOverrides(true).then((map) => {
-      setOverrides(map);
-      setLoading(false);
-    });
-  }, []);
+  const load = () => {
+    setLoading(true); setLoadError(null);
+    loadStockOverridesStrict()
+      .then((map) => { setOverrides(map); setLoading(false); })
+      .catch((e) => { setLoadError(e?.message || String(e)); setLoading(false); });
+  };
+  useEffect(load, []);
 
   const overriddenRows = useMemo(
     () => ALL_ROWS.filter((r) => r.code in overrides),
@@ -55,6 +57,7 @@ export default function StockPage() {
   }, [search]);
 
   const setStock = async (code: string, value: number | null) => {
+    if (loading || loadError) { error('库存数据尚未成功加载，已禁止保存以免冲掉已有设置，请刷新重试'); return; }
     const next = { ...overrides };
     if (value === null) delete next[code];
     else next[code] = Math.max(0, Math.floor(value));
@@ -86,10 +89,10 @@ export default function StockPage() {
           {has ? '（后台覆盖）' : '（默认）'}
         </span>
         <div className="flex items-center gap-1.5">
-          <button disabled={saving} onClick={() => setStock(r.code, 0)} className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold flex items-center gap-1 disabled:opacity-50">
+          <button disabled={saving || loading || !!loadError} onClick={() => setStock(r.code, 0)} className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold flex items-center gap-1 disabled:opacity-50">
             <PackageX size={13} /> 售罄
           </button>
-          <button disabled={saving} onClick={() => setStock(r.code, 1)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-1 disabled:opacity-50">
+          <button disabled={saving || loading || !!loadError} onClick={() => setStock(r.code, 1)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-1 disabled:opacity-50">
             <PackageCheck size={13} /> 现货1
           </button>
           <input
@@ -100,14 +103,14 @@ export default function StockPage() {
             className="w-16 px-2 py-1.5 rounded-lg border border-slate-200 text-xs text-center focus:outline-none focus:ring-2 focus:ring-[#d2c4ad]/50"
           />
           <button
-            disabled={saving || draft[r.code] === undefined || draft[r.code] === ''}
+            disabled={saving || loading || !!loadError || draft[r.code] === undefined || draft[r.code] === ''}
             onClick={() => setStock(r.code, Number(draft[r.code]))}
             className="px-2.5 py-1.5 rounded-lg bg-[#2c2a26] text-[#d2c4ad] text-xs font-bold flex items-center gap-1 disabled:opacity-40"
           >
             <Save size={13} /> 设定
           </button>
           {has && (
-            <button disabled={saving} onClick={() => setStock(r.code, null)} className="px-2 py-1.5 rounded-lg border border-slate-200 text-slate-500 text-xs disabled:opacity-50">
+            <button disabled={saving || loading || !!loadError} onClick={() => setStock(r.code, null)} className="px-2 py-1.5 rounded-lg border border-slate-200 text-slate-500 text-xs disabled:opacity-50">
               恢复默认
             </button>
           )}
@@ -126,6 +129,12 @@ export default function StockPage() {
         </p>
       </div>
 
+      {loadError && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-800 flex items-center justify-between gap-3">
+          <span>库存数据加载失败：{loadError}。为避免冲掉已有设置，已禁止保存。</span>
+          <button onClick={load} className="px-3 py-1.5 rounded-lg bg-white border border-red-200 font-bold shrink-0">重试</button>
+        </div>
+      )}
       <div className="relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input

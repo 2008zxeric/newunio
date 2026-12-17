@@ -63,6 +63,16 @@ export function loadStockOverrides(force = false): Promise<StockOverrides> {
   return inflight;
 }
 
+/** 后台严格读取：失败抛错，避免以空表整表保存冲掉已有覆盖。 */
+export async function loadStockOverridesStrict(): Promise<StockOverrides> {
+  const { data, error } = await supabase
+    .from('site_config').select('value').eq('key', 'stock_overrides').maybeSingle();
+  if (error) throw error;
+  const map = normalize((data as any)?.value);
+  apply(map);
+  return map;
+}
+
 /** 保存库存覆盖（后台用，管理员登录态）。 */
 export async function saveStockOverrides(map: StockOverrides): Promise<void> {
   const clean = normalize(map);

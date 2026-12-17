@@ -26,7 +26,7 @@ interface PayPalCheckoutButtonProps {
   totalUsd?: number;
   /** 商品描述（英文，显示在 PayPal 结账页） */
   description?: string;
-  onSuccess: (details: { orderId: string; payerEmail: string; amountUsd: number }) => void;
+  onSuccess: (details: { orderId: string; payerEmail: string; amountUsd: number; shippingAddress?: string }) => void;
   onError?: (message: string) => void;
 }
 
@@ -107,10 +107,16 @@ export function PayPalCheckoutButton({ totalCny, totalUsd, description, onSucces
             onApprove: async (_data: any, actions: any) => {
               try {
                 const details = await actions.order.capture();
+                const ship = details.purchase_units?.[0]?.shipping;
+                const addr = ship?.address || {};
+                const shippingAddress = [ship?.name?.full_name, addr.address_line_1, addr.address_line_2,
+                  addr.admin_area_2, addr.admin_area_1, addr.postal_code, addr.country_code]
+                  .filter(Boolean).join(', ');
                 callbacksRef.current.onSuccess({
                   orderId: details.id,
                   payerEmail: details.payer?.email_address || '',
                   amountUsd: amountRef.current,
+                  shippingAddress: shippingAddress || undefined,
                 });
               } catch (e: any) {
                 callbacksRef.current.onError?.(document.documentElement.dataset.lang === 'en' ? 'PayPal could not confirm your payment — please try again or contact us' : 'PayPal 付款确认失败，请重试或联系我们');

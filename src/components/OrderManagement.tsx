@@ -89,28 +89,48 @@ export function OrderManagement() {
   };
 
   const [stockMsg, setStockMsg] = useState<string | null>(null);
-  // 核销（→已付款/待配货/已发货）时自动扣库存：服务端按订单号幂等，
-  // 重复核销只扣一次；到货提醒订单不扣。失败只提示，不阻塞状态流转。
-  const handleUpdate = (orderId: string, status: OrderStatus) => {
-    updateOrderStatus(orderId, status);
+  const [stockErr, setStockErr] = useState(false);
+  // 合法流转（与 CartContext 一致）：禁止跳级/倒退
+  const ALLOWED: Partial<Record<OrderStatus, OrderStatus[]>> = {
+    pending: ['paid', 'cancelled'], paid: ['prepared', 'cancelled'],
+    prepared: ['shipped', 'cancelled'], shipped: ['delivered'], delivered: [], cancelled: [],
+  };
+  // 状态变更直写 Supabase（跨设备订单可见）+ 乐观更新；成功后才扣库存。
+  // 核销扣库存服务端按订单号幂等，重复核销只扣一次；到货提醒订单不扣。
+  const handleUpdate = async (orderId: string, status: OrderStatus, trackingNumber?: string) => {
     const order = orders.find((o) => o.id === orderId);
-    if (!order || order.note?.startsWith('到货提醒')) return;
+    if (!order) return;
+    if (order.status !== status && !(ALLOWED[order.status] || []).includes(status)) {
+      setStockErr(true);
+      setStockMsg(`订单 ${orderId} 不能从「${STATUS_META[order.status]?.label}」直接变为「${STATUS_META[status]?.label}」，请按顺序流转`);
+      return;
+    }
+    if (status === 'cancelled' && !window.confirm(`确认取消订单 ${orderId}？取消后不可恢复。`)) return;
+    const prevDb = dbOrders;
+    setDbOrders((prev) => prev?.map((o) => (o.id === orderId ? { ...o, status, trackingNumber: trackingNumber ?? o.trackingNumber } : o)) ?? prev);
+    updateOrderStatus(orderId, status, trackingNumber); // 本机订单同步
+    const { error } = await supabase.from('orders')
+      .update({ status, ...(trackingNumber ? { tracking_number: trackingNumber } : {}) })
+      .eq('id', orderId);
+    if (error) {
+      setDbOrders(prevDb);
+      setStockErr(true);
+      setStockMsg(`订单 ${orderId} 状态保存失败：${error.message}（界面已回滚，请重试）`);
+      return;
+    }
+    setStockErr(false);
+    if (order.note?.startsWith('到货提醒')) return;
     if (!['paid', 'prepared', 'shipped'].includes(status)) return;
     applyStockDecrement(order.id, order.items.map((i) => ({ code: i.code, qty: i.qty })))
-      .then((r) =>
+      .then((r) => {
+        setStockErr(false);
         setStockMsg(
           r.applied
             ? `订单 ${order.id} 已自动扣减库存（前台库存已同步）`
             : `订单 ${order.id} 库存此前已扣过，未重复扣减`
-        )
-      )
-      .catch((e) => setStockMsg(`订单 ${order.id} 扣库存失败：${e?.message || e}（请到「库存开关」手动核对）`));
-  };
-
-  const handleShip = (order: Order) => {
-    const tn = (trackingInput[order.id] || '').trim();
-    updateOrderStatus(order.id, 'shipped', tn || undefined);
-    setTrackingInput((prev) => ({ ...prev, [order.id]: '' }));
+        );
+      })
+      .catch((e) => { setStockErr(true); setStockMsg(`订单 ${order.id} 扣库存失败：${e?.message || e}（请到「库存开关」手动核对）`); });
   };
 
   // 补货提醒：到货提醒名单（超出库存登记）+ 已付款售出待补货
@@ -129,7 +149,7 @@ export function OrderManagement() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between text-xs text-slate-500">
-        <span>{dbOrders ? `已同步数据库订单 ${dbOrders.length} 单（全量）` : dbError ? `数据库读取失败：${dbError}（显示本机订单）` : '正在同步数据库订单…'}</span>
+        <span>{dbOrders ? `已同步数据库订单 ${dbOrders.length} 单（最近 500 单）` : dbError ? `数据库读取失败：${dbError}（显示本机订单）` : '正在同步数据库订单…'}</span>
         <button onClick={loadDb} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#d2c4ad] font-semibold">刷新</button>
       </div>
       {(waitlistOrders.length > 0 || soldOrders.length > 0) && (
@@ -153,7 +173,7 @@ export function OrderManagement() {
         </div>
       )}
       {stockMsg && (
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+        <p className={`rounded-xl border px-4 py-2.5 text-xs font-semibold ${stockErr ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
           {stockMsg}
         </p>
       )}
@@ -170,7 +190,7 @@ export function OrderManagement() {
           <p className="text-lg font-bold text-[#D75437]">¥{orders.reduce((s, o) => s + (o.totalPrice || 0), 0).toFixed(0)}</p>
           <p className="text-[10px] text-slate-500">订单金额 <span className="text-[9px] text-slate-300">（按订单实际——与库存利润页收入独立）</span></p>
         </div>
-        {FLOW.map((s) => (
+        {[...FLOW, 'cancelled' as OrderStatus].map((s) => (
           <button
             key={s}
             onClick={() => setFilter(s)}

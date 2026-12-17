@@ -12,18 +12,6 @@ const SERIES_LABEL: Record<string, string> = {
   jing: '香 · 空间',
 };
 
-const SITE_CONFIG_SQL = `create table if not exists public.site_config (
-  key text primary key,
-  value jsonb not null,
-  updated_at timestamptz default now()
-);
-alter table public.site_config enable row level security;
-create policy "site_config anon read" on public.site_config
-  for select to anon, authenticated using (true);
-create policy "site_config anon write" on public.site_config
-  for all to anon, authenticated using (true) with check (true);
--- Stage 2 RLS 收紧时：删 anon 写 policy，改为仅 admin 可写、anon 只读。`;
-
 /**
  * 后台「本月严选」管理：目录产品（224 款）与 YX- 好物混排选品。
  * 保存 upsert 到 Supabase site_config(key='monthly_picks')，前台首页/频道/App 共用。
@@ -182,8 +170,7 @@ export const PicksAdmin: React.FC<{ products: ProductItem[]; showToast: (msg: st
           <p className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
             <AlertTriangle className="w-4 h-4" /> 保存失败：{saveError}
           </p>
-          <p className="text-xs text-amber-800/80">若提示表不存在，请在 Supabase SQL Editor 执行以下建表 SQL 后再保存：</p>
-          <pre className="text-[11px] font-mono bg-white/70 rounded-xl p-3 overflow-x-auto whitespace-pre">{SITE_CONFIG_SQL}</pre>
+          <p className="text-xs text-amber-800/80">请确认已用管理员账号登录后重试；若仍失败，把上方错误信息发给维护人员。切勿在数据库里开放匿名写入。</p>
         </div>
       )}
 

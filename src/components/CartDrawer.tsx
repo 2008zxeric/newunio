@@ -168,7 +168,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
   };
 
 
-  const handlePayPalSuccess = (details: { orderId: string; payerEmail: string; amountUsd: number }) => {
+  const handlePayPalSuccess = (details: { orderId: string; payerEmail: string; amountUsd: number; shippingAddress?: string }) => {
     // 漏斗埋点：PayPal capture 成功记 order_paid（只记金额/件数，不记邮箱）
     track('order_paid', {
       productCode: directItems.length === 1 ? directItems[0].code : undefined,
@@ -178,7 +178,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
     const order = submitOrder(
       details.payerEmail || 'paypal-buyer',
       directItems,
-      `PayPal 已付款 $${details.amountUsd.toFixed(2)} USD · PayPal 订单号 ${details.orderId}${note.trim() ? ' · ' + note.trim() : ''}`
+      `PayPal 已付款 $${details.amountUsd.toFixed(2)} USD · PayPal 订单号 ${details.orderId}${details.shippingAddress ? ' · 收货：' + details.shippingAddress : ''}${note.trim() ? ' · ' + note.trim() : ''}`
     );
     if (order) {
       removeLines(directItems);

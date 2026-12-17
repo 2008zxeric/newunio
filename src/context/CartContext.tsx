@@ -129,7 +129,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     // 会员折扣：总价 × 折扣系数（默认 1.0 原价）
     const finalTotal = discount !== undefined && discount > 0 && discount < 1 ? total * discount : total;
     const order: Order = {
-      id: 'UO-' + Date.now().toString().slice(-8),
+      id: 'UO-' + Date.now().toString().slice(-8) + Math.floor(Math.random() * 90 + 10),
       items: submitItems,
       totalPrice: finalTotal,
       wechatId,

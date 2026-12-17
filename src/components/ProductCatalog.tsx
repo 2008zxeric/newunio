@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'motion/react';
 import { SERIES_META, ALL_PRODUCTS } from '../data/catalogData';
 import { fetchProductsFromSupabase } from '../data/siteDataService';
@@ -37,6 +37,10 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
   useStockVersion(); // 后台库存覆盖到达后重渲染
   const [sortBy, setSortBy] = useState<'no' | 'code' | 'cn' | 'priceAsc' | 'priceDesc'>('no');
   const [onlyWishlist, setOnlyWishlist] = useState(false);
+  // 分批渲染：首批 48 卡，滚动接近底部自动续载（225 卡全量 DOM 在手机上卡顿）
+  const PAGE_SIZE = 48;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
   const handleAddToCart = (e: React.MouseEvent, product: ProductItem) => {
@@ -109,6 +113,23 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
       return a.no - b.no;
     });
   }, [selectedSeries, selectedSubgroup, searchQuery, sortBy, onlyWishlist, wishlistCodes, allProducts]);
+
+  // 筛选/搜索/排序变化时回到首批
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [selectedSeries, selectedSubgroup, searchQuery, sortBy, onlyWishlist]);
+
+  const visibleProducts = filteredProducts.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredProducts.length;
+
+  // 哨兵进入视口（提前 600px）自动续载下一批
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) setVisibleCount((c) => c + PAGE_SIZE);
+    }, { rootMargin: '600px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, visibleCount]);
 
   return (
     <div className="w-full max-w-7xl mx-auto py-8 px-4 space-y-6">
@@ -298,7 +319,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
       {/* Products Grid */}
       {filteredProducts.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
-          {filteredProducts.map((product, idx) => (
+          {visibleProducts.map((product, idx) => (
             <motion.div
               key={product.no}
               initial={{ opacity: 0, y: 15 }}
@@ -309,7 +330,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
             >
               <div>
                 <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-[#EFEDE7] mb-2 sm:mb-3">
-                  <img loading="lazy"
+                  <img loading="lazy" decoding="async"
                     src={product.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }}
                     alt={product.cn}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -409,7 +430,18 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
             </motion.div>
           ))}
         </div>
-      ) : (
+      ) : null}
+      {hasMore && (
+        <div ref={sentinelRef} className="flex flex-col items-center gap-2 pt-2">
+          <button
+            onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+            className="px-6 min-h-[44px] rounded-full bg-[#2D2D2A] text-[#F9F7F2] text-xs font-sans font-medium hover:bg-[#8C7E6A] transition-colors"
+          >
+            {t(lang, `加载更多（已显示 ${visibleProducts.length} / ${filteredProducts.length}）`, `Load more (${visibleProducts.length} of ${filteredProducts.length} shown)`)}
+          </button>
+        </div>
+      )}
+      {filteredProducts.length === 0 ? (
         <div className="text-center py-16 bg-[#FFFFFF] border border-[#2D2D2A]/12 rounded-2xl space-y-3 shadow-xs">
           <p className="text-sm text-[#8C7E6A] font-sans">{t(lang, '未找到符合条件的香气作品', 'No works match your search')}</p>
           <button
@@ -423,7 +455,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
             {t(lang, '重置搜索与筛选', 'Reset search & filters')}
           </button>
         </div>
-      )}
+      ) : null}
 
     </div>
   );
