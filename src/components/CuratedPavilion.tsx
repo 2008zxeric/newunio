@@ -29,7 +29,7 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
   // 详情画廊自动轮播（手动切换后继续轮播，营造视频感）
   useEffect(() => {
     if (!detail) return;
-    const id = setInterval(() => setGallery((g) => (g + 1) % 3), 3600);
+    const id = setInterval(() => setGallery((g) => (g + 1) % 2), 3600); // 氛围/产品两视图轮播
     return () => clearInterval(id);
   }, [detail]);
   // 距下一次每月更新（15 号）的真实天数，不造假

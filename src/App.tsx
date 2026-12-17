@@ -5,7 +5,6 @@ import { Header } from './components/Header';
 import { SiteHome } from './components/SiteHome';
 import { BrandStory } from './components/BrandStory';
 import { ProductCatalog } from './components/ProductCatalog';
-import { ProductDetailModal } from './components/ProductDetailModal';
 import { ProductDetailV2 } from './components/ProductDetailV2';
 import { usePicks } from './data/picksConfig';
 import { AIScentConsultant } from './components/AIScentConsultant';
@@ -101,7 +100,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
 }
 
 export default function App() {
-  // 本月严选名单（Supabase site_config 优先，静态回退）：决定详情是否启用 V2 骨架
+  // 本月严选名单（Supabase site_config 优先，静态回退）：决定详情是否主推呈现（金边/3D/徽章）
   const picks = usePicks();
   const [activeTab, setActiveTab] = useState<string>(getTabFromHash);
   const [collectionSeries, setCollectionSeries] = useState<string | null>(getSeriesFromHash);
@@ -520,22 +519,14 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Product Detail：本月严选名单内的目录产品用 V2 新骨架，其余旧版 */}
-      {selectedProduct && picks.codes.includes(selectedProduct.code) ? (
-        <ProductDetailV2
-          product={selectedProduct}
-          onClose={closeProduct}
-          onSelectProduct={openProduct}
-          onOpenCart={() => setCartOpen(true)}
-        />
-      ) : (
-        <ProductDetailModal
-          product={selectedProduct}
-          onClose={closeProduct}
-          onSelectProduct={openProduct}
-          onOpenCart={() => setCartOpen(true)}
-        />
-      )}
+      {/* Product Detail：全量 V2 骨架；本月严选名单内为主推（金边+3D倾斜/光泽+徽章） */}
+      <ProductDetailV2
+        product={selectedProduct}
+        featured={!!selectedProduct && picks.codes.includes(selectedProduct.code)}
+        onClose={closeProduct}
+        onSelectProduct={openProduct}
+        onOpenCart={() => setCartOpen(true)}
+      />
 
       {/* 悬浮购物车入口：有商品时常驻右下角，随时可结算 */}
       {cartCount > 0 && !cartOpen && (
