@@ -12,7 +12,10 @@ export type FunnelEvent =
   | 'add_to_cart'
   | 'checkout_start'
   | 'order_paid'
-  | 'waitlist_submit';
+  | 'waitlist_submit'
+  | 'ai_consult_start'
+  | 'ai_formula_complete'
+  | 'ai_add_set';
 
 const SESSION_KEY = 'unio_funnel_session';
 
