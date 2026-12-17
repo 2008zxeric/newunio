@@ -22,12 +22,12 @@ export const BrandOpeningSplash: React.FC<BrandOpeningSplashProps> = ({ onComple
     // Stage 2: Sub-quote reveal
     const timer2 = setTimeout(() => {
       setStep(2);
-    }, 1100);
+    }, 700);
 
     // Stage 3: Auto dissipate curtain to enter homepage
     const timer3 = setTimeout(() => {
       handleEnter();
-    }, 2400);
+    }, 1500);
 
     return () => {
       clearTimeout(timer1);

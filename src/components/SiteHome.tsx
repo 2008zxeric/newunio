@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { SERIES_META } from '../data/catalogData';
-import { MONTHLY_PICK_CODES } from '../data/monthlyPicks';
+import { usePicks, resolvePicks } from '../data/picksConfig';
 import { fetchProductsFromSupabase } from '../data/siteDataService';
 import { ProductItem } from '../types';
 import { UnioLogo } from './UnioLogo';
@@ -45,8 +45,10 @@ interface SiteHomeProps {
 export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateTab }) => {
   const currency = useCurrency();
   const lang = useLang();
-  // Featured top products for home display
-  const [featuredProducts, setFeaturedProducts] = useState<ProductItem[]>([]);
+  // 本月严选（目录产品 + YX- 好物混排）：首页取前 5，与频道同源同序
+  const picksConfig = usePicks();
+  const [catalogPool, setCatalogPool] = useState<ProductItem[]>([]);
+  const featuredPicks = resolvePicks(picksConfig.codes, catalogPool).slice(0, 5);
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
   const [showMore, setShowMore] = useState(false);
@@ -56,7 +58,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
   useEffect(() => {
     let mounted = true;
     fetchProductsFromSupabase().then((products) => {
-      if (mounted) setFeaturedProducts(MONTHLY_PICK_CODES.map((c) => products.find((x) => x.code === c)).filter(Boolean).slice(0, 5) as ProductItem[]);
+      if (mounted) setCatalogPool(products);
     });
     return () => { mounted = false; };
   }, []);
@@ -126,7 +128,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
             <div className="flex items-center gap-3 whitespace-nowrap">
               <span className="w-8 sm:w-12 h-[1px] bg-gradient-to-r from-transparent via-[#8C7E6A]/50 to-transparent" />
-              <span className="text-[10px] sm:text-xs font-mono tracking-[0.35em] sm:tracking-[0.45em] text-[#8C7E6A] uppercase font-semibold whitespace-nowrap">
+              <span className="text-[10px] sm:text-xs font-mono tracking-[0.2em] sm:tracking-[0.45em] text-[#8C7E6A] uppercase font-semibold whitespace-nowrap">
                 {t(lang, `UNIO AROMA · 始于 ${FOUNDING_YEAR}`, `UNIO AROMA · Since ${FOUNDING_YEAR}`)}
               </span>
               <span className="w-8 sm:w-12 h-[1px] bg-gradient-to-r from-transparent via-[#8C7E6A]/50 to-transparent" />
@@ -204,12 +206,40 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
           </button>
         </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
-          {featuredProducts.map((product) => (
+        <div className="grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
+          {featuredPicks.map((pick, pickIdx) => pick.kind === 'curated' ? (() => { const product = pick.product; return (
+            <div key={product.code} onClick={() => onNavigateTab('pavilion')} className="group bg-[#1A2E1A] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/60 ring-1 ring-[#1A2E1A]/20 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
+              <div className="space-y-2 sm:space-y-3">
+                <div className="relative aspect-square rounded-xl overflow-hidden">
+                  <img loading="lazy" src={product.image || "/home-hero-bg.webp"} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? product.en : product.cn} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <span className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-1.5 sm:px-2 py-0.5 rounded-full bg-[#1A2E1A]/90 border border-[#D4AF37]/60 text-[#E8E2D5] font-mono text-[9px] sm:text-[10px]">NO.{pickIdx + 1} · {product.code}</span>
+                  <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 text-[9px] sm:text-[10px] px-2 py-0.5 rounded-full bg-[#D75437] text-white font-bold">{t(lang, 'NEW 首发', 'NEW')}</span>
+                </div>
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-[9px] sm:text-[10px] text-[#C5B49A] font-mono uppercase truncate max-w-[70%]">{product.origin}</span>
+                    <span className="text-[9px] sm:text-[10px] text-[#D4AF37] font-mono">${product.priceUsd.toFixed(2)}</span>
+                  </div>
+                  <h4 className="font-serif text-sm sm:text-lg text-[#E8E2D5] font-semibold truncate">{lang === 'en' ? product.en : product.cn}</h4>
+                  <p className="text-xs sm:text-[13px] text-[#C5B49A] line-clamp-2 mt-0.5 font-sans leading-relaxed">{lang === 'en' ? product.descEn : product.descCn}</p>
+                  <p className="text-[9px] sm:text-[10px] font-serif italic text-[#D4AF37] truncate mt-1">✦ {product.status === 'live' ? t(lang, '严选现货', 'Curated · In stock') : t(lang, '样品品控中', 'In quality testing')}</p>
+                </div>
+              </div>
+              <div className="pt-2 sm:pt-4 mt-2 border-t border-[#D4AF37]/30 flex items-center justify-between gap-2">
+                <span className="text-[10px] sm:text-xs font-mono text-[#C5B49A]">{t(lang, '严选好物', 'Curated')}</span>
+                <button
+                  onClick={(e) => { e.stopPropagation(); addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.priceCny, qty: 1 }); setAddedCode(product.code); setTimeout(() => setAddedCode((c) => (c === product.code ? null : c)), 1600); }}
+                  className={`flex items-center gap-1 px-3.5 min-h-[44px] rounded-full text-xs font-semibold transition-all shrink-0 ${addedCode === product.code ? 'bg-emerald-600 text-white' : 'bg-[#D75437] text-white hover:bg-[#c4452a]'}`}
+                >
+                  {addedCode === product.code ? <><CheckCircle2 className="w-3.5 h-3.5" /> {t(lang, '已加入', 'Added')}</> : <><ShoppingBag className="w-3.5 h-3.5" /> {product.status === 'live' ? t(lang, '加入购物车', 'Add to Cart') : t(lang, '到货提醒', 'Waitlist')}</>}
+                </button>
+              </div>
+            </div>
+          ); })() : (() => { const product = pick.product; return (
             <div
               key={product.code}
               onClick={() => onSelectProduct(product)}
-              className="group bg-[#EFEDE7] rounded-2xl p-3 sm:p-4 border border-[#2D2D2A]/10 hover:border-[#8C7E6A] hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between"
+              className="group bg-[#EFEDE7] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/50 ring-1 ring-[#1A2E1A]/10 hover:border-[#D4AF37] hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-2 sm:space-y-3">
                 <div className="relative aspect-square rounded-xl overflow-hidden bg-black/5">
@@ -219,7 +249,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-1.5 sm:px-2 py-0.5 rounded-full bg-black/70 text-[#d2c4ad] font-mono text-[9px] sm:text-[10px]">
-                    {product.code}
+                    NO.{pickIdx + 1} · {product.code}
                   </div>
                 </div>
 
@@ -231,7 +261,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                   <h4 className="font-serif text-sm sm:text-lg text-[#2D2D2A] group-hover:text-[#8C7E6A] transition-colors font-semibold truncate">
                     {lang === 'zh' ? product.cn : lang === 'bi' && product.en ? `${product.cn} ${product.en}` : (product.en || product.cn)}
                   </h4>
-                  <p className="text-[10px] sm:text-[11px] text-[#2D2D2A]/70 line-clamp-2 mt-0.5 font-sans">
+                  <p className="text-xs sm:text-[13px] text-[#2D2D2A]/70 line-clamp-2 mt-0.5 font-sans leading-relaxed">
                     {lang === 'zh' ? product.shortDesc : (PRODUCT_EN_NOTES[product.code] || product.shortDesc)}
                   </p>
                   <p className="text-[9px] sm:text-[10px] font-serif italic text-[#8C6D3F] truncate mt-1">
@@ -249,7 +279,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                     setAddedCode(product.code);
                     setTimeout(() => setAddedCode((c) => (c === product.code ? null : c)), 1600);
                   }}
-                  className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-semibold transition-all shrink-0 ${
+                  className={`flex items-center gap-1 px-3.5 min-h-[44px] rounded-full text-xs font-semibold transition-all shrink-0 ${
                     addedCode === product.code ? 'bg-emerald-600 text-white' : 'bg-[#D75437] text-white hover:bg-[#c4452a]'
                   }`}
                   title={t(lang, "加入购物车", "Add to Cart")}
@@ -258,8 +288,9 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 </button>
               </div>
             </div>
-          ))}
-          {/* 本月好物首发：线香礼盒（与严选好物频道呼应） */}
+          ); })())}
+          {/* 本月好物首发：线香礼盒（已入选前5时不重复展示） */}
+          {!featuredPicks.some((x) => x.code === 'YX-INCENSE-001') && (
           <div onClick={() => onNavigateTab('pavilion')} className="group bg-[#1A2E1A] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/40 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
             <div className="space-y-2 sm:space-y-3">
               <div className="relative aspect-square rounded-xl overflow-hidden">
@@ -274,6 +305,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               <span className="text-[11px] text-[#E8E2D5]">{t(lang, '登记到货提醒', 'Join Waitlist')} →</span>
             </div>
           </div>
+          )}
         </div>
       </section>
 

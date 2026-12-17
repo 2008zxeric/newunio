@@ -4,8 +4,7 @@ import { UnioLogo } from './UnioLogo';
 import { CURATED_PRODUCTS, SHIPPING_POLICY } from '../data/commerce';
 import { useCart } from '../context/CartContext';
 import { useLang, t } from '../lib/useLang';
-import { ALL_PRODUCTS } from '../data/catalogData';
-import { MONTHLY_PICK_CODES } from '../data/monthlyPicks';
+import { usePicks, resolvePicks } from '../data/picksConfig';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
 import { DetailShell, Tagline, InfoTrio, RitualSteps, Accordion } from './ProductDetailV2';
 
@@ -20,7 +19,11 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
   const lang = useLang();
   const currency = useCurrency();
   const now = new Date();
-  const picks = MONTHLY_PICK_CODES.map((c) => ALL_PRODUCTS.find((x) => x.code === c)).filter(Boolean) as typeof ALL_PRODUCTS;
+  // 本月严选名单：目录产品与 YX- 好物混排，顺序即 NO. 顺序
+  const picksConfig = usePicks();
+  const picks = resolvePicks(picksConfig.codes);
+  // 下方好物区只展示未入选本月名单的 YX- 好物，避免同页重复
+  const restCurated = CURATED_PRODUCTS.filter((p) => !picksConfig.codes.includes(p.code));
   const [detail, setDetail] = useState<any>(null);
   const [gallery, setGallery] = useState(0);
   // 详情画廊自动轮播（手动切换后继续轮播，营造视频感）
@@ -90,15 +93,15 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
       {/* 本月主推 10 款（来自四大系列） */}
       <div className="space-y-4">
         <div className="flex items-end justify-between">
-          <h3 className="font-serif text-xl font-bold text-[#2D2D2A]">{now.getMonth() + 1} 月主推 · Monthly Picks</h3>
+          <h3 className="font-serif text-xl font-bold text-[#2D2D2A]">{parseInt(picksConfig.month.slice(5), 10) || now.getMonth() + 1} 月主推 · Monthly Picks</h3>
           <span className="text-xs text-[#8C7E6A]">每月 15 号更新 · Updated monthly</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {picks.map((x, i) => (
-            <div key={x.code} onClick={() => onSelectProduct?.(x)} className="group bg-white rounded-2xl border border-[#8C7E6A]/20 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:border-[#8C7E6A] hover:-translate-y-1 transition-all duration-300">
+          {picks.map((pick, i) => pick.kind === 'catalog' ? (() => { const x = pick.product; return (
+            <div key={x.code} onClick={() => onSelectProduct?.(x)} className="group bg-white rounded-2xl border border-[#D4AF37]/50 ring-1 ring-[#1A2E1A]/10 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:border-[#D4AF37] hover:-translate-y-1 transition-all duration-300">
               <div className="relative aspect-square rounded-xl overflow-hidden bg-[#F5F1E8]">
                 <img loading="lazy" src={x.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? (x.en || x.cn) : x.cn} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#1A2E1A]/85 text-[#E8E2D5] font-mono">NO.{i + 1}</span>
+                <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#1A2E1A]/90 border border-[#D4AF37]/60 text-[#E8E2D5] font-mono">NO.{i + 1}</span>
               </div>
               <div className="flex justify-between text-[10px] font-mono text-[#8C7E6A]"><span>{x.code}</span><span>{t(lang,'详情 →','Details →')}</span></div>
               <p className="font-serif font-bold text-sm text-[#2D2D2A] leading-snug">{lang === 'en' ? (x.en || x.cn) : x.cn}</p>
@@ -108,13 +111,28 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
                 <button onClick={(e) => { e.stopPropagation(); addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.prices[0], qty: 1, image: x.image }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-xs px-3.5 min-h-[44px] rounded-full bg-[#1A2E1A] text-[#E8E2D5] font-semibold">{addedCode === x.code ? '✓' : (lang === 'en' ? 'Add' : '加购')}</button>
               </div>
             </div>
-          ))}
+          ); })() : (() => { const x = pick.product; return (
+            <div key={x.code} onClick={() => { setDetail(x); setGallery(0); }} className="group bg-[#1A2E1A] rounded-2xl border border-[#D4AF37]/60 ring-1 ring-[#1A2E1A]/20 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+              <div className="relative aspect-square rounded-xl overflow-hidden bg-[#2c2a26]">
+                <img loading="lazy" src={x.image || "/home-hero-bg.webp"} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? x.en : x.cn} className="w-full h-full object-cover opacity-90 group-hover:scale-110 transition-transform duration-500" />
+                <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#1A2E1A]/90 border border-[#D4AF37]/60 text-[#E8E2D5] font-mono">NO.{i + 1}</span>
+                <span className="absolute top-2 right-2 text-[10px] px-2 py-0.5 rounded-full bg-[#D75437] text-white font-bold">{t(lang,'首发','NEW')}</span>
+              </div>
+              <div className="flex justify-between text-[10px] font-mono text-[#C5B49A]"><span>{x.code}</span><span>{t(lang,'详情 →','Details →')}</span></div>
+              <p className="font-serif font-bold text-sm text-[#E8E2D5] leading-snug">{lang === 'en' ? x.en : x.cn}</p>
+              <p className="text-xs text-[#C5B49A]">{x.origin} · {x.status === 'live' ? t(lang,'现货','In Stock') : t(lang,'品控中','In QC')}</p>
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-[#D4AF37] text-sm">${x.priceUsd.toFixed(2)}</span>
+                <button onClick={(e) => { e.stopPropagation(); addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.priceCny, qty: 1 }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-xs px-3.5 min-h-[44px] rounded-full bg-[#D75437] text-white font-semibold">{addedCode === x.code ? '✓' : (x.status === 'live' ? (lang === 'en' ? 'Add' : '加购') : t(lang,'到货提醒','Waitlist'))}</button>
+              </div>
+            </div>
+          ); })())}
         </div>
       </div>
 
       {/* 产品 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-        {CURATED_PRODUCTS.map((p) => (
+        {restCurated.map((p) => (
           <div
             key={p.code}
             className="bg-white rounded-3xl border border-[#2D2D2A]/10 hover:border-[#D4AF37] hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 p-5 flex flex-col justify-between"

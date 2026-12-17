@@ -13,6 +13,7 @@ import { UnioLogo } from './UnioLogo';
 import { SeriesCardHandoverDocModal } from './SeriesCardHandoverDocModal';
 import { matchProductWithPinyin } from '../utils/pinyinSearch';
 import { fetchFrontConfig, saveFrontConfig } from '../lib/configService';
+import { PicksAdmin } from './PicksAdmin';
 
 interface CarrierOilItem {
   id: string;
@@ -52,7 +53,7 @@ export const AdminConsole: React.FC = () => {
 
   // Tab State
   const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'products' | 'calculator' | 'safety' | 'spectrum' | 'inventory' | 'origins' | 'series' | 'reviews'
+    'dashboard' | 'products' | 'picks' | 'calculator' | 'safety' | 'spectrum' | 'inventory' | 'origins' | 'series' | 'reviews'
   >('dashboard');
   
   const [products, setProducts] = useState<ProductItem[]>([]);
@@ -336,6 +337,7 @@ export const AdminConsole: React.FC = () => {
         {[
           { id: 'dashboard', label: '📊 仪表盘概览', icon: LayoutDashboard },
           { id: 'products', label: `🌿 精油作品库 (${products.length})`, icon: Package },
+          { id: 'picks', label: '✨ 本月严选', icon: Sparkles },
           { id: 'calculator', label: `🧪 浓度计算与配方参数 (${carrierOils.length})`, icon: Calculator },
           { id: 'safety', label: `🛡️ 芳疗安全与禁忌库 (${safetyRules.length})`, icon: ShieldAlert },
           { id: 'spectrum', label: '📈 疗效图谱五维调校', icon: Activity },
@@ -948,6 +950,8 @@ export const AdminConsole: React.FC = () => {
           </div>
         </div>
       )}
+
+      {activeTab === 'picks' && <PicksAdmin products={products} showToast={showToast} />}
 
       {/* Edit Product Modal */}
       {editingProduct && (

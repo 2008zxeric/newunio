@@ -11,6 +11,7 @@ export const MonthlyScentJournal: React.FC = () => {
   ]);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [subscribedEmail, setSubscribedEmail] = useState('');
+  const [subscribeError, setSubscribeError] = useState(false);
 
   const TOPICS = [
     { id: '时令植物调香', label: '🌿 时令植物调香', labelEn: '🌿 Seasonal Botanical Blending' },
@@ -53,10 +54,12 @@ export const MonthlyScentJournal: React.FC = () => {
     };
 
     localStorage.setItem('unio_scent_journal_subscription', JSON.stringify(subscriptionData));
-    fetch('/api/order-email', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'subscribe', orderId: 'UO-00000001', items: [{ cn: '月度寻香期刊订阅', code: 'SUB', price: '¥0', qty: 1 }], buyerEmail: email.trim() }) }).catch(() => {});
     setSubscribedEmail(email.trim());
     setIsSubscribed(true);
+    fetch('/api/order-email', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'subscribe', orderId: 'UO-00000001', items: [{ cn: '月度寻香期刊订阅', code: 'SUB', price: '¥0', qty: 1 }], buyerEmail: email.trim() }) })
+      .then((r) => { if (!r.ok) setSubscribeError(true); })
+      .catch(() => setSubscribeError(true));
   };
 
   const handleUnsubscribe = () => {
@@ -81,7 +84,7 @@ export const MonthlyScentJournal: React.FC = () => {
                 <span>{t(lang, '已成功订阅《月度寻香期刊》', 'You’re subscribed to the Monthly Scent Journal')}</span></div><p className="text-sm"><a href="/whitepaper.html" target="_blank" rel="noreferrer" className="underline text-[#D75437] font-semibold">{t(lang, '领取白皮书', 'Get your whitepaper')} →</a></p><div className="hidden">
               </div>
               <h3 className="font-serif font-bold text-lg sm:text-xl text-[#1C2E20]">
-                {t(lang, '感念陪伴 · 寻香便笺将投递至', 'Thank you for joining us — your scent letter is on its way to')} {subscribedEmail}
+                {subscribeError ? t(lang, '订阅已记录，欢迎邮件稍后送达；如未收到请检查垃圾箱', 'Subscription saved. Your welcome email may take a moment — please check spam if needed.') : <>{t(lang, '感念陪伴 · 寻香便笺将投递至', 'Thank you for joining us — your scent letter is on its way to')} {subscribedEmail}</>}
               </h3>
               <p className="text-xs text-[#8C7E6A] max-w-xl leading-relaxed">
                 {t(lang, '我们将在每月初为您呈送 Alice 团队撰写的节气芳疗调配指南、全球溯源新批次动向与纯露芳香养生手记。', 'At the start of each month, we’ll send seasonal blending guides from Alice’s team, new traceable-batch updates, and hydrosol wellness notes.')}

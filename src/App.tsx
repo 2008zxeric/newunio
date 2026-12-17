@@ -7,7 +7,7 @@ import { BrandStory } from './components/BrandStory';
 import { ProductCatalog } from './components/ProductCatalog';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { ProductDetailV2 } from './components/ProductDetailV2';
-import { MONTHLY_PICK_CODES } from './data/monthlyPicks';
+import { usePicks } from './data/picksConfig';
 import { AIScentConsultant } from './components/AIScentConsultant';
 import { UserProfileView } from './components/UserProfileView';
 import { FloatingSocialDock } from './components/FloatingSocialDock';
@@ -101,6 +101,8 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
 }
 
 export default function App() {
+  // 本月严选名单（Supabase site_config 优先，静态回退）：决定详情是否启用 V2 骨架
+  const picks = usePicks();
   const [activeTab, setActiveTab] = useState<string>(getTabFromHash);
   const [collectionSeries, setCollectionSeries] = useState<string | null>(getSeriesFromHash);
   const navigate = useNavigate();
@@ -518,8 +520,8 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Product Detail：一期样板——本月主推 10 款用 V2 新骨架，其余旧版 */}
-      {selectedProduct && MONTHLY_PICK_CODES.includes(selectedProduct.code) ? (
+      {/* Product Detail：本月严选名单内的目录产品用 V2 新骨架，其余旧版 */}
+      {selectedProduct && picks.codes.includes(selectedProduct.code) ? (
         <ProductDetailV2
           product={selectedProduct}
           onClose={closeProduct}
