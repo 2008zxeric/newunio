@@ -395,7 +395,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                   </h3>
 
                   <p className="text-[10px] sm:text-[11px] text-[#2D2D2A]/60 font-sans italic truncate">
-                    {lang === 'en' ? (product.latinName || product.en) : lang === 'zh' ? product.en : `${product.cn} · ${product.en}`}
+                    {lang === 'en' ? (product.latinName || (product.series === 'jing' ? 'Xiang · Space & Objects' : product.en)) : lang === 'zh' ? product.en : `${product.cn} · ${product.en}`}
                   </p>
 
                   <p className="text-xs sm:text-[13px] text-[#2D2D2A]/70 line-clamp-2 pt-0.5 font-sans font-light leading-relaxed">

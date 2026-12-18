@@ -293,7 +293,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     <div className="flex gap-2">
                       <button
                         onClick={clearCart}
-                        className="flex-1 py-2.5 rounded-xl border border-[#d2c4ad]/40 text-[#8C7E6A] text-sm hover:bg-[#EFEDE7] transition-colors"
+                        className="flex-1 min-h-[48px] py-2.5 rounded-xl border border-[#d2c4ad]/40 text-[#8C7E6A] text-sm hover:bg-[#EFEDE7] transition-colors"
                       >
                         {t(lang, '清空', 'Clear')}
                       </button>
@@ -382,7 +382,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     ))}
                   </div>
                 </div>
-                <div className="px-5 py-4 border-t border-[#d2c4ad]/25 bg-white/60 space-y-2">
+                <div className="px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[#d2c4ad]/25 bg-white/60 space-y-2 overflow-y-auto max-h-[62dvh] shrink-0">
                   {inquiryItems.length > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-500">{t(lang, `到货提醒（${inquiryItems.reduce((n, i) => n + i.qty, 0)} 件 · 不收款）`, `Waitlist (${inquiryItems.reduce((n, i) => n + i.qty, 0)} · no charge now)`)}</span>
@@ -396,14 +396,14 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   </div>
                   )}
                   <div className="flex gap-2">
-                    <button onClick={() => (checkoutItems && checkoutItems.length > 0 ? onClose() : setStep('cart'))} className="flex-1 py-2.5 rounded-xl border border-[#d2c4ad]/40 text-[#8C7E6A] text-sm hover:bg-[#EFEDE7] transition-colors">
+                    <button onClick={() => (checkoutItems && checkoutItems.length > 0 ? onClose() : setStep('cart'))} className="flex-1 min-h-[48px] py-2.5 rounded-xl border border-[#d2c4ad]/40 text-[#8C7E6A] text-sm hover:bg-[#EFEDE7] transition-colors">
                       {checkoutItems && checkoutItems.length > 0 ? t(lang, '取消', 'Cancel') : t(lang, '返回', 'Back')}
                     </button>
                     {inquiryItems.length > 0 && (
                     <button
                       onClick={handleSubmit}
                       disabled={!wechatId.trim() || isSubmitting}
-                      className={`flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-[#2c2a26] to-[#16211b] text-[#d2c4ad] text-sm font-semibold disabled:opacity-40 hover:shadow-lg transition-all flex items-center justify-center gap-2 ${isSubmitting ? 'cursor-wait' : ''}`}
+                      className={`flex-[2] min-h-[48px] py-2.5 rounded-xl bg-gradient-to-r from-[#2c2a26] to-[#16211b] text-[#d2c4ad] text-sm font-semibold disabled:opacity-40 hover:shadow-lg transition-all flex items-center justify-center gap-2 ${isSubmitting ? 'cursor-wait' : ''}`}
                     >
                       {isSubmitting ? (
                         <>

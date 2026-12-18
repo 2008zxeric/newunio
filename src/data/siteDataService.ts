@@ -399,9 +399,15 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         series: (p.series_code || p.series_id || 'yuan') as any,
         subgroup: normalizeSubgroup(p),
         cn: p.name_cn || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.cn || p.code,
-        en: p.name_en || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.en || p.name_cn || '',
+        // 香系列 DB name_en 为单词诗意名（Crackled/Rollerball 等，与实物不符），
+        // 优先用本地目录的完整描述名（Aroma Stone Set/Awareness Mala Beads）
+        en: (p.series_code === 'jing' && ALL_PRODUCTS.find((cp) => cp.code === p.code)?.en)
+          || p.name_en || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.en || p.name_cn || '',
         origin: normalizeOrigin(p.origin, ALL_PRODUCTS.find((cp) => cp.code === p.code)?.origin || '全球原产地'),
-        latinName: p.scientific_name,
+        // DB 拉丁名占位 '-'（香系列 10 款）不直露前台，回退本地目录或留空
+        latinName: (p.scientific_name && p.scientific_name !== '-')
+          ? p.scientific_name
+          : ALL_PRODUCTS.find((cp) => cp.code === p.code)?.latinName,
         prices: (() => {
           const dbPrices = [
             p.price_5ml ? `¥${p.price_5ml}/5ml` : null,

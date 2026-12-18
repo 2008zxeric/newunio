@@ -87,7 +87,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
       {/* 1. HERO BANNER - High-End Minimalist Botanical Sanctuary with Frosted Glass & Olive Gold Aesthetic */}
       <section 
         ref={heroRef}
-        className="relative min-h-[85vh] sm:min-h-[90vh] flex items-center justify-center bg-[#F5EFE6] text-[#2D2D2A] px-4 py-16 sm:py-24 overflow-hidden border-b border-[#D2C4AD]/40"
+        className="relative min-h-[calc(100dvh-9rem)] sm:min-h-[90vh] flex items-center justify-center bg-[#F5EFE6] text-[#2D2D2A] px-4 py-8 sm:py-24 overflow-hidden border-b border-[#D2C4AD]/40"
       >
         
         {/* Parallax Background - Warm Organic Botanical Scene (High Clarity & Vivid Visibility) */}
@@ -107,7 +107,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
         {/* Content Container with Frosted Glass (毛玻璃) Backdrop for Ultra Readability & High Aesthetic */}
         <motion.div 
           style={{ y: yContent, opacity: opacityContent }}
-          className="relative z-20 max-w-3xl mx-auto text-center space-y-8 sm:space-y-10 backdrop-blur-2xl bg-[#F5EFE6]/55 sm:bg-[#F5EFE6]/50 border border-white/80 rounded-3xl p-6 sm:p-12 shadow-[0_25px_60px_rgba(28,46,32,0.12)]"
+          className="relative z-20 max-w-3xl mx-auto text-center space-y-5 sm:space-y-10 backdrop-blur-2xl bg-[#F5EFE6]/55 sm:bg-[#F5EFE6]/50 border border-white/80 rounded-3xl p-6 sm:p-12 shadow-[0_25px_60px_rgba(28,46,32,0.12)]"
         >
           
           {/* Central Minimalist Brand Logo & Tagline */}
@@ -121,7 +121,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               <motion.div
                 animate={{ y: [0, -10, 0] }}
                 transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#1C2E20]/90 backdrop-blur-md border-2 border-[#C5B49A]/80 p-4 flex items-center justify-center shadow-2xl relative group hover:scale-105 transition-transform duration-500"
+                className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-[#1C2E20]/90 backdrop-blur-md border-2 border-[#C5B49A]/80 p-4 flex items-center justify-center shadow-2xl relative group hover:scale-105 transition-transform duration-500"
               >
                 <UnioLogo size={52} color="#E8DAC8" animatedBreathing={true} />
               </motion.div>
