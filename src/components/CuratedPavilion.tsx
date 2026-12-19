@@ -8,6 +8,7 @@ import { originEn } from '../lib/originEn';
 import { usePicks, resolvePicks } from '../data/picksConfig';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
 import { DetailShell, Tagline, InfoTrio, RitualSteps, Accordion } from './ProductDetailV2';
+import { QuickAdd, HoverSecondImage } from './QuickAdd';
 
 /**
  * 严选展馆 Curated Pavilion
@@ -101,31 +102,25 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
           {picks.map((pick, i) => pick.kind === 'catalog' ? (() => { const x = pick.product; return (
             <div key={x.code} onClick={() => onSelectProduct?.(x)} className="spotlight-card group bg-white rounded-2xl border border-[#D4AF37]/50 ring-1 ring-[#1A2E1A]/10 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:border-[#D4AF37] hover:-translate-y-1 transition-all duration-300">
               <div className="relative aspect-square rounded-xl overflow-hidden bg-[#F5F1E8]">
-                <img loading="lazy" src={x.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? (x.en || x.cn) : x.cn} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                <HoverSecondImage image={x.image} gallery={x.gallery_urls} alt={lang === 'en' ? (x.en || x.cn) : x.cn} />
                 <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#1A2E1A]/90 border border-[#D4AF37]/60 text-[#E8E2D5] font-mono">NO.{i + 1}</span>
               </div>
               <div className="flex justify-between text-[10px] font-mono text-[#8C7E6A]"><span>{x.code}</span><span>{t(lang,'详情 →','Details →')}</span></div>
               <p className="font-serif font-bold text-sm text-[#2D2D2A] leading-snug">{lang === 'en' ? (x.en || x.cn) : x.cn}</p>
               <p className="text-xs text-[#2D2D2A]/55">{lang === 'en' ? originEn(x.origin) : x.origin}</p>
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-[#D75437] text-sm">{formatPrice(x.prices[0], currency)}</span>
-                <button onClick={(e) => { e.stopPropagation(); addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.prices[0], qty: 1, image: x.image }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-xs px-3.5 min-h-[44px] rounded-full bg-[#1A2E1A] text-[#E8E2D5] font-semibold">{addedCode === x.code ? '✓' : (lang === 'en' ? 'Add' : '加购')}</button>
-              </div>
+              <QuickAdd compact product={{ code: x.code, cn: x.cn, en: x.en, image: x.image, prices: x.prices }} />
             </div>
           ); })() : (() => { const x = pick.product; return (
             <div key={x.code} onClick={() => { setDetail(x); setGallery(0); }} className="spotlight-card group bg-[#1A2E1A] rounded-2xl border border-[#D4AF37]/60 ring-1 ring-[#1A2E1A]/20 p-3 space-y-2 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
               <div className="relative aspect-square rounded-xl overflow-hidden bg-[#2c2a26]">
-                <img loading="lazy" src={x.image || "/home-hero-bg.webp"} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? x.en : x.cn} className="w-full h-full object-cover opacity-90 group-hover:scale-110 transition-transform duration-500" />
+                <HoverSecondImage image={x.image || "/home-hero-bg.webp"} alt={lang === 'en' ? x.en : x.cn} className="opacity-90" />
                 <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#1A2E1A]/90 border border-[#D4AF37]/60 text-[#E8E2D5] font-mono">NO.{i + 1}</span>
                 <span className="absolute top-2 right-2 text-[10px] px-2 py-0.5 rounded-full bg-[#D75437] text-white font-bold">{t(lang,'首发','NEW')}</span>
               </div>
               <div className="flex justify-between text-[10px] font-mono text-[#C5B49A]"><span>{x.code}</span><span>{t(lang,'详情 →','Details →')}</span></div>
               <p className="font-serif font-bold text-sm text-[#E8E2D5] leading-snug">{lang === 'en' ? x.en : x.cn}</p>
               <p className="text-xs text-[#C5B49A]">{lang === 'en' ? originEn(x.origin) : x.origin} · {x.status === 'live' ? t(lang,'现货','In Stock') : t(lang,'品控中','In QC')}</p>
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-[#D4AF37] text-sm">${x.priceUsd.toFixed(2)}</span>
-                <button onClick={(e) => { e.stopPropagation(); addToCart({ code: x.code, cn: x.cn, en: x.en, price: x.priceCny, qty: 1 }); setAddedCode(x.code); setTimeout(() => setAddedCode(null), 1500); }} className="text-xs px-3.5 min-h-[44px] rounded-full bg-[#D75437] text-white font-semibold">{addedCode === x.code ? '✓' : (x.status === 'live' ? (lang === 'en' ? 'Add' : '加购') : t(lang,'到货提醒','Waitlist'))}</button>
-              </div>
+              <QuickAdd compact dark product={{ code: x.code, cn: x.cn, en: x.en, image: x.image, prices: [x.priceCny], forceWaitlist: x.status !== 'live', displayUsd: x.priceUsd }} />
             </div>
           ); })())}
         </div>
@@ -164,44 +159,8 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
               </button>
               <p className="text-xs text-[#2D2D2A]/75 leading-relaxed">{lang === 'en' ? p.descEn : p.descCn}</p>
             </div>
-            <div className="pt-4 mt-4 border-t border-[#2D2D2A]/10 flex items-center justify-between gap-2">
-              <span className="font-mono font-bold text-[#2c2a26]">
-                ${p.priceUsd.toFixed(2)}
-                <span className="text-[10px] text-[#8C7E6A] font-normal ml-1">USD</span>
-              </span>
-              {p.status === 'live' ? (
-                <button
-                  onClick={() => {
-                    addToCart({ code: p.code, cn: p.cn, en: p.en, price: p.priceCny, qty: 1 });
-                    setAddedCode(p.code);
-                    setTimeout(() => setAddedCode((c) => (c === p.code ? null : c)), 1600);
-                  }}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
-                    addedCode === p.code
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-[#D75437] text-white hover:bg-[#c4452a]'
-                  }`}
-                >
-                  {addedCode === p.code ? (
-                    <><CheckCircle2 className="w-3.5 h-3.5" /> {t(lang,'已加入','Added')}</>
-                  ) : (
-                    <><ShoppingBag className="w-3.5 h-3.5" /> {t(lang,'加入购物车','Add to Cart')}</>
-                  )}
-                </button>
-              ) : (
-                <button
-                  onClick={() => {
-                    addToCart({ code: p.code, cn: p.cn, en: p.en, price: p.priceCny, qty: 1 });
-                    setAddedCode(p.code);
-                    setTimeout(() => setAddedCode((c) => (c === p.code ? null : c)), 1600);
-                  }}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
-                    addedCode === p.code ? 'bg-emerald-600 text-white' : 'bg-[#2c2a26] text-[#d2c4ad] hover:bg-[#3a372f]'
-                  }`}
-                >
-                  {addedCode === p.code ? t(lang, '已加入', 'Added') : t(lang, '登记到货提醒', 'Join Waitlist')}
-                </button>
-              )}
+            <div className="pt-4 mt-4 border-t border-[#2D2D2A]/10">
+              <QuickAdd product={{ code: p.code, cn: p.cn, en: p.en, image: p.image, prices: [p.priceCny], forceWaitlist: p.status !== 'live', displayUsd: p.priceUsd }} />
             </div>
           </div>
         ))}

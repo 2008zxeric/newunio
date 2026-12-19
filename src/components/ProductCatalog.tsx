@@ -5,16 +5,15 @@ import { fetchProductsFromSupabase } from '../data/siteDataService';
 import { matchProductWithPinyin, getSearchRelevanceScore } from '../utils/pinyinSearch';
 import { getPrimaryUsage } from '../utils/productUsage';
 import { ProductItem, SeriesKey } from '../types';
-import { Search, Filter, ShieldCheck, CheckCircle2, ArrowUpDown, Star, MessageSquare, Heart, BookOpen, FlaskConical, Package, Sparkles, ChevronUp, ChevronDown, ShoppingBag } from 'lucide-react';
+import { Search, Filter, ShieldCheck, CheckCircle2, ArrowUpDown, Star, MessageSquare, Heart, BookOpen, FlaskConical, Package, Sparkles, ChevronUp, ChevronDown } from 'lucide-react';
 import { BilingualHeader } from '../utils/i18n';
 import { useWishlist } from '../hooks/useWishlist';
-import { useCart } from '../context/CartContext';
-import { getStock } from '../data/commerce';
 import { useStockVersion } from '../data/stockConfig';
 import { useLang, t } from '../lib/useLang';
-import { useCurrency, formatPrice, parseCnyPrice } from '../lib/useCurrency';
+import { parseCnyPrice } from '../lib/useCurrency';
 import { originEn } from '../lib/originEn';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
+import { QuickAdd, HoverSecondImage } from './QuickAdd';
 
 interface ProductCatalogProps {
   onSelectProduct: (product: ProductItem) => void;
@@ -51,7 +50,6 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
   const [selectedSubgroup, setSelectedSubgroup] = useState<string>('all');
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const lang = useLang();
-  const currency = useCurrency();
   useStockVersion(); // 后台库存覆盖到达后重渲染
   const [sortBy, setSortBy] = useState<'no' | 'code' | 'cn' | 'priceAsc' | 'priceDesc'>('no');
   const [onlyWishlist, setOnlyWishlist] = useState(false);
@@ -60,15 +58,6 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
   const PAGE_SIZE = 48;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const { addToCart } = useCart();
-  const [addedCode, setAddedCode] = useState<string | null>(null);
-  const handleAddToCart = (e: React.MouseEvent, product: ProductItem) => {
-    e.stopPropagation();
-    addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[0], qty: 1, image: product.image });
-    setAddedCode(product.code);
-    setTimeout(() => setAddedCode((c) => (c === product.code ? null : c)), 1600);
-  };
-
   // Load real products from Supabase
   useEffect(() => {
     let mounted = true;
@@ -378,11 +367,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
             >
               <div>
                 <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-[#EFEDE7] mb-2 sm:mb-3">
-                  <img loading="lazy" decoding="async"
-                    src={product.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }}
-                    alt={product.cn}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
+                  <HoverSecondImage image={product.image} gallery={product.gallery_urls} alt={lang === 'en' ? product.en : product.cn} />
                   <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 flex items-center gap-1 bg-[#2D2D2A]/90 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/20 text-[9px] sm:text-[10px] text-[#F9F7F2] font-mono shadow-xs">
                     <span>No.{product.no}</span>
                     <span className="text-[#d2c4ad] hidden xs:inline">|</span>
@@ -452,28 +437,8 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                 </div>
               </div>
 
-              <div className="pt-2 sm:pt-3 mt-2 sm:mt-3 border-t border-[#2D2D2A]/10 flex items-center justify-between gap-2 text-xs">
-                <span className="text-[#2c2a26] font-mono font-bold text-xs sm:text-sm shrink-0">
-                  {formatPrice(product.prices[0], currency)}
-                  <span className={`block text-[8px] font-sans font-semibold ${getStock(product.code) > 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                    {getStock(product.code) > 0 ? t(lang, `现货 ${getStock(product.code)} 件 · 可直接下单`, `In stock (${getStock(product.code)})`) : t(lang, '暂时无货 · 可登记到货提醒', 'Waitlist open')}
-                  </span>
-                </span>
-                <button
-                  onClick={(e) => handleAddToCart(e, product)}
-                  className={`flex items-center gap-1 px-3.5 min-h-[44px] rounded-full text-xs font-semibold transition-all shrink-0 ${
-                    addedCode === product.code
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-[#D75437] text-white hover:bg-[#c4452a] hover:shadow-md hover:shadow-[#D75437]/25'
-                  }`}
-                  title={t(lang, '加入购物车', 'Add to Cart')}
-                >
-                  {addedCode === product.code ? (
-                    <><CheckCircle2 className="w-3.5 h-3.5" /> {t(lang, '已加入', 'Added')}</>
-                  ) : (
-                    <><ShoppingBag className="w-3.5 h-3.5" /> {t(lang, '加入购物车', 'Add to Cart')}</>
-                  )}
-                </button>
+              <div className="pt-2 sm:pt-3 mt-2 sm:mt-3 border-t border-[#2D2D2A]/10 text-xs">
+                <QuickAdd product={{ code: product.code, cn: product.cn, en: product.en, image: product.image, prices: product.prices }} />
               </div>
             </motion.div>
           ))}

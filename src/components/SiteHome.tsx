@@ -25,6 +25,7 @@ import { usePicks, resolvePicks } from '../data/picksConfig';
 import { fetchProductsFromSupabase } from '../data/siteDataService';
 import { ProductItem } from '../types';
 import { UnioLogo } from './UnioLogo';
+import { QuickAdd, HoverSecondImage } from './QuickAdd';
 import { 
   YEAR_RANGE_TEXT, 
   CHINESE_YEAR_JOURNEY, 
@@ -220,7 +221,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
             <div key={product.code} onClick={() => onNavigateTab('pavilion')} className="spotlight-card card-lift group bg-[#1A2E1A] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/60 ring-1 ring-[#1A2E1A]/20 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
               <div className="space-y-2 sm:space-y-3">
                 <div className="relative aspect-square rounded-xl overflow-hidden">
-                  <img loading="lazy" src={product.image || "/home-hero-bg.webp"} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? product.en : product.cn} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <HoverSecondImage image={product.image || "/home-hero-bg.webp"} alt={lang === 'en' ? product.en : product.cn} />
                   <span className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-1.5 sm:px-2 py-0.5 rounded-full bg-[#1A2E1A]/90 border border-[#D4AF37]/60 text-[#E8E2D5] font-mono text-[9px] sm:text-[10px]">NO.{pickIdx + 1} · {product.code}</span>
                   <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 text-[9px] sm:text-[10px] px-2 py-0.5 rounded-full bg-[#D75437] text-white font-bold">{t(lang, 'NEW 首发', 'NEW')}</span>
                 </div>
@@ -234,14 +235,8 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                   <p className="text-[9px] sm:text-[10px] font-serif italic text-[#D4AF37] truncate mt-1">✦ {product.status === 'live' ? t(lang, '严选现货', 'Curated · In stock') : t(lang, '样品品控中', 'In quality testing')}</p>
                 </div>
               </div>
-              <div className="pt-2 sm:pt-4 mt-2 border-t border-[#D4AF37]/30 flex items-center justify-between gap-2">
-                <span className="text-[10px] sm:text-xs font-mono text-[#C5B49A]">{t(lang, '严选好物', 'Curated')}</span>
-                <button
-                  onClick={(e) => { e.stopPropagation(); addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.priceCny, qty: 1 }); setAddedCode(product.code); setTimeout(() => setAddedCode((c) => (c === product.code ? null : c)), 1600); }}
-                  className={`flex items-center gap-1 px-3.5 min-h-[44px] rounded-full text-xs font-semibold transition-all shrink-0 ${addedCode === product.code ? 'bg-emerald-600 text-white' : 'bg-[#D75437] text-white hover:bg-[#c4452a]'}`}
-                >
-                  {addedCode === product.code ? <><CheckCircle2 className="w-3.5 h-3.5" /> {t(lang, '已加入', 'Added')}</> : <><ShoppingBag className="w-3.5 h-3.5" /> {product.status === 'live' ? t(lang, '加入购物车', 'Add to Cart') : t(lang, '到货提醒', 'Waitlist')}</>}
-                </button>
+              <div className="pt-2 sm:pt-4 mt-2 border-t border-[#D4AF37]/30">
+                <QuickAdd compact dark product={{ code: product.code, cn: product.cn, en: product.en, image: product.image, prices: [product.priceCny], forceWaitlist: product.status !== 'live', displayUsd: product.priceUsd }} />
               </div>
             </div>
           ); })() : (() => { const product = pick.product; return (
@@ -252,11 +247,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
             >
               <div className="space-y-2 sm:space-y-3">
                 <div className="relative aspect-square rounded-xl overflow-hidden bg-black/5">
-                  <img loading="lazy"
-                    src={product.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }}
-                    alt={lang === 'en' ? (product.en || product.cn) : product.cn}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
+                  <HoverSecondImage image={product.image} gallery={product.gallery_urls} alt={lang === 'en' ? (product.en || product.cn) : product.cn} />
                   <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 px-1.5 sm:px-2 py-0.5 rounded-full bg-black/70 text-[#d2c4ad] font-mono text-[9px] sm:text-[10px]">
                     NO.{pickIdx + 1} · {product.code}
                   </div>
@@ -279,22 +270,8 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 </div>
               </div>
 
-              <div className="pt-2 sm:pt-4 mt-2 border-t border-[#2D2D2A]/10 flex items-center justify-between gap-2">
-                <span className="text-[10px] sm:text-xs font-mono text-[#8C7E6A]">{t(lang, 'COA 归档', 'COA on file')}</span>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    addToCart({ code: product.code, cn: product.cn, en: product.en, price: product.prices[0], qty: 1, image: product.image });
-                    setAddedCode(product.code);
-                    setTimeout(() => setAddedCode((c) => (c === product.code ? null : c)), 1600);
-                  }}
-                  className={`flex items-center gap-1 px-3.5 min-h-[44px] rounded-full text-xs font-semibold transition-all shrink-0 ${
-                    addedCode === product.code ? 'bg-emerald-600 text-white' : 'bg-[#D75437] text-white hover:bg-[#c4452a]'
-                  }`}
-                  title={t(lang, "加入购物车", "Add to Cart")}
-                >
-                  {addedCode === product.code ? <><CheckCircle2 className="w-3.5 h-3.5" /> {t(lang, '已加入', 'Added')}</> : <><ShoppingBag className="w-3.5 h-3.5" /> {t(lang, '加入购物车', 'Add to Cart')}</>}
-                </button>
+              <div className="pt-2 sm:pt-4 mt-2 border-t border-[#2D2D2A]/10">
+                <QuickAdd compact product={{ code: product.code, cn: product.cn, en: product.en, image: product.image, prices: product.prices }} />
               </div>
             </div>
           ); })())}
