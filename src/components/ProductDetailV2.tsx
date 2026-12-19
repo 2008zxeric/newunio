@@ -11,6 +11,7 @@ import { useProductCopy } from '../data/productCopy';
 import { ALL_PRODUCTS } from '../data/catalogData';
 import { ProductJsonLd } from './ProductJsonLd';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
+import { BrandStoryEntry } from './BrandStoryEntry';
 
 /**
  * 产品详情 V2（2026-12-17 全量上线：224 款目录产品 + 严选好物共用骨架）
@@ -514,6 +515,9 @@ export const ProductDetailV2: React.FC<ProductDetailV2Props> = ({ product, featu
             </div>
           </div>
         )}
+        <div className="px-6 sm:px-10 lg:px-12 pb-12">
+          <BrandStoryEntry context="detail" onBeforeNavigate={onClose} />
+        </div>
       </DetailShell>
     </>
   );

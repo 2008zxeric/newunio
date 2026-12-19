@@ -20,6 +20,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { BrandStoryEntry } from './BrandStoryEntry';
 import { SERIES_META } from '../data/catalogData';
 import { usePicks, resolvePicks } from '../data/picksConfig';
 import { fetchProductsFromSupabase } from '../data/siteDataService';
@@ -479,17 +480,9 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
         </div>
       </section>
 
-      {/* 品牌故事常显入口：信任锚点，不折叠（手机底栏无故事位，首页必须可达） */}
+      {/* 品牌故事编辑式入口：信任锚点常显，不折叠（手机底栏无故事位，首页必须可达） */}
       <section className="max-w-7xl mx-auto px-4">
-        <button onClick={() => onNavigateTab('story')} className="w-full text-left rounded-3xl bg-[#1C2E20] border border-[#C5B49A]/40 px-6 py-5 sm:px-8 sm:py-6 flex items-center gap-4 sm:gap-6 shadow-xl hover:border-[#C5B49A]/80 transition-all group">
-          <img loading="lazy" decoding="async" src="/founder-memorial.jpg" alt={t(lang,'创始人 Alice 刘元红','Founder Alice Liu')} className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl object-cover border border-[#C5B49A]/40 shrink-0" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[10px] tracking-[0.25em] text-[#C5B49A] font-mono uppercase">{t(lang,'品牌故事 · 始于2003','Our Story · Since 2003')}</span>
-            <span className="block font-serif text-base sm:text-xl text-[#FAF8F5] mt-1 truncate">{t(lang,'Alice 的芳香之路，与 UNIO 的二十余年','Alice\'s scent journey, and UNIO\'s two decades')}</span>
-            <span className="block text-xs text-[#D5CBB9]/80 mt-1 line-clamp-2">{t(lang,'创始人手记、寻香足迹与 45 页品牌画册——先认识我们，再选一瓶香。','Founder notes, origin journeys and the 45-page brand book — know us first, then choose your scent.')}</span>
-          </span>
-          <span className="shrink-0 px-4 py-2.5 rounded-full bg-[#E8DAC8] text-[#1C2E20] text-xs font-bold group-hover:bg-[#FAF8F5] transition-colors">{t(lang,'读品牌故事','Read our story')} →</span>
-        </button>
+        <BrandStoryEntry variant="editorial" />
       </section>
 
       {/* 次要内容折叠：AI 一人一方 / 品牌画册，点开才可见 */}

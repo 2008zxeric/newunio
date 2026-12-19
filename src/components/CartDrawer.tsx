@@ -250,6 +250,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                         <button onClick={() => { onClose(); window.location.hash = '#/pavilion'; }} className="px-4 min-h-[44px] rounded-full bg-[#D75437] text-white text-xs font-semibold hover:bg-[#c4452a] transition-colors">{t(lang, '看本月严选', 'View Monthly Picks')}</button>
                         <button onClick={() => { onClose(); window.location.hash = '#/collection'; }} className="px-4 min-h-[44px] rounded-full bg-white border border-[#8C7E6A]/40 text-[#2D2D2A] text-xs font-semibold hover:border-[#D4AF37] transition-colors">{t(lang, '逛完整馆藏', 'Browse Collection')}</button>
                       </div>
+                      <button onClick={() => { onClose(); window.location.hash = '#/story'; window.scrollTo({top:0}); }} className="min-h-[44px] px-3 text-xs text-[#8C7E6A] underline decoration-[#D4AF37]/60 underline-offset-4 hover:text-[#2D2D2A] transition-colors">{t(lang, '还没想好？先读 UNIO 的品牌故事', 'Not sure yet? Read the UNIO story first')} →</button>
                     </div>
                   ) : (
                     cart.map((item) => (

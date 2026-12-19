@@ -11,6 +11,7 @@ import { ATLAS_EN } from '../data/atlasEn';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
 import { useCart } from '../context/CartContext';
 import { getStock } from '../data/commerce';
+import { BrandStoryEntry } from './BrandStoryEntry';
 
 interface SiteAtlasProps {
   onSelectProduct?: (product: ProductItem) => void;
@@ -697,6 +698,8 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                     <p className="text-xs text-[#b4aca2]">{t(lang, `另有 ${relatedProducts.length - 8} 款来自该产地，可在馆藏按产地搜索查看。`, `${relatedProducts.length - 8} more from this origin — search the collection by origin.`)}</p>
                   )}
                 </section>
+
+                <BrandStoryEntry variant="dark" context="atlas" onBeforeNavigate={() => setReaderOpen(false)} />
 
                 {/* 底部上下切换（长文读完不用回顶） */}
                 <nav className="flex items-center justify-between gap-3 pt-2">

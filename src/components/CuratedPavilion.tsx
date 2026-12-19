@@ -9,6 +9,7 @@ import { usePicks, resolvePicks } from '../data/picksConfig';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
 import { DetailShell, Tagline, InfoTrio, RitualSteps, Accordion } from './ProductDetailV2';
 import { QuickAdd, HoverSecondImage } from './QuickAdd';
+import { BrandStoryEntry } from './BrandStoryEntry';
 
 /**
  * 严选展馆 Curated Pavilion
@@ -248,6 +249,7 @@ export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectPr
           <span className="shrink-0 text-[#D75437]">→</span>
         </button>
       )}
+      <BrandStoryEntry context="pavilion" />
       {detail && (
         <DetailShell
           curated
