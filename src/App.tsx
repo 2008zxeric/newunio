@@ -305,10 +305,10 @@ export default function App() {
       )}
 
       {/* 独立站公告条：包邮门槛 + 发货时效 + 安全支付 */}
-      <div className="bg-[#2c2a26] text-[#d2c4ad] text-center text-[11px] sm:text-xs py-2 px-4 tracking-wide no-print">
-        {lang !== 'zh' && 'Monthly Picks are live · Free shipping on orders $49+ · Secure PayPal checkout'}
+      <div className="bg-[#2c2a26] text-[#d2c4ad] text-center text-[10px] sm:text-xs py-2 px-3 sm:px-4 whitespace-nowrap overflow-hidden text-ellipsis tracking-wide no-print">
+        {lang !== 'zh' && 'Free shipping over $49 · GC-MS lab-tested · COA on file · Secure PayPal checkout'}
         {lang === 'bi' && <span className="hidden sm:inline text-[#b4aca2]">　满 $49 包邮 · 中国发货</span>}
-        {lang === 'zh' && '满 $49 包邮 · 中国发货 7–12 个工作日 · PayPal 安全支付'}
+        {lang === 'zh' && '满 $49 包邮 · GC-MS 实验室检测 · 每批次 COA 归档 · PayPal 安全支付'}
       </div>
 
       {/* Top Header（直接挂根容器，sticky 才能相对视口固定） */}

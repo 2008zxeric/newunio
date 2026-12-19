@@ -271,7 +271,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   key={v}
                   onClick={() => onLangChange?.(v)}
-                  className={`switch-pill min-h-[44px] px-2 sm:px-2.5 ${lang === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
+                  className={`switch-pill min-h-[44px] px-2 sm:px-2.5 ${lang === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : isHome ? 'text-[#D5CBB9]/80 hover:text-[#FAF8F5]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
                 >
                   {label}
                 </button>
@@ -284,7 +284,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   key={v}
                   onClick={() => onCurrencyChange?.(v)}
-                  className={`min-h-[44px] px-2 sm:px-2.5 transition-colors ${currency === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
+                  className={`min-h-[44px] px-2 sm:px-2.5 transition-colors ${currency === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : isHome ? 'text-[#D5CBB9]/80 hover:text-[#FAF8F5]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
                 >
                   {v === 'USD' ? <><span className="sm:hidden">$</span><span className="hidden sm:inline">$ USD</span></> : <><span className="sm:hidden">¥</span><span className="hidden sm:inline">¥ CNY</span></>}
                 </button>
