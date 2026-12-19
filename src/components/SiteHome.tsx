@@ -41,9 +41,10 @@ import { PRODUCT_EN_NOTES } from '../data/productEn';
 interface SiteHomeProps {
   onSelectProduct: (product: ProductItem) => void;
   onNavigateTab: (tab: string) => void;
+  onNavigateSeries?: (series: string) => void;
 }
 
-export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateTab }) => {
+export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateTab, onNavigateSeries }) => {
   const currency = useCurrency();
   const lang = useLang();
   // 本月严选（目录产品 + YX- 好物混排）：首页取前 5，与频道同源同序
@@ -335,7 +336,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
           
           {/* Series 1: 元系 */}
           <div 
-            onClick={() => onNavigateTab('collection')}
+            onClick={() => (onNavigateSeries ? onNavigateSeries('yuan') : onNavigateTab('collection'))}
             className="group relative rounded-2xl overflow-hidden bg-[#1C2E20] border border-[#C5B49A]/30 hover:border-[#C5B49A]/70 transition-all cursor-pointer p-6 min-h-[380px] flex flex-col justify-between shadow-lg hover:shadow-2xl"
           >
             <div 
@@ -368,7 +369,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
           {/* Series 2: 合系 */}
           <div 
-            onClick={() => onNavigateTab('collection')}
+            onClick={() => (onNavigateSeries ? onNavigateSeries('he') : onNavigateTab('collection'))}
             className="group relative rounded-2xl overflow-hidden bg-[#1C2E20] border border-[#C5B49A]/30 hover:border-[#C5B49A]/70 transition-all cursor-pointer p-6 min-h-[380px] flex flex-col justify-between shadow-lg hover:shadow-2xl"
           >
             <div 
@@ -401,7 +402,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
           {/* Series 3: 生系 */}
           <div 
-            onClick={() => onNavigateTab('collection')}
+            onClick={() => (onNavigateSeries ? onNavigateSeries('sheng') : onNavigateTab('collection'))}
             className="group relative rounded-2xl overflow-hidden bg-[#1C2E20] border border-[#C5B49A]/30 hover:border-[#C5B49A]/70 transition-all cursor-pointer p-6 min-h-[380px] flex flex-col justify-between shadow-lg hover:shadow-2xl"
           >
             <div 
@@ -434,7 +435,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
           {/* Series 4: 香系 */}
           <div 
-            onClick={() => onNavigateTab('collection')}
+            onClick={() => (onNavigateSeries ? onNavigateSeries('jing') : onNavigateTab('collection'))}
             className="group relative rounded-2xl overflow-hidden bg-[#1C2E20] border border-[#C5B49A]/30 hover:border-[#C5B49A]/70 transition-all cursor-pointer p-6 min-h-[380px] flex flex-col justify-between shadow-lg hover:shadow-2xl"
           >
             <div 

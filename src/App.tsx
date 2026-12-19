@@ -207,7 +207,16 @@ export default function App() {
     return () => window.removeEventListener('hashchange', openFromHash);
   }, []);
   const [soundscapePlaying, setSoundscapePlaying] = useState<boolean>(false);
-  const [showSplash, setShowSplash] = useState<boolean>(() => !getProductCodeFromHash());
+  const [showSplash, setShowSplash] = useState<boolean>(() => {
+    try {
+      const h = window.location.hash;
+      const isHome = !h || h === '#/' || h === '#';
+      if (!isHome || getProductCodeFromHash()) return false;
+      if (sessionStorage.getItem('unio_splash_seen')) return false;
+      sessionStorage.setItem('unio_splash_seen', '1');
+      return true;
+    } catch { return !getProductCodeFromHash(); }
+  });
   const [cartOpen, setCartOpen] = useState<boolean>(false);
   // 语言模式：bi=中英同现（默认）/ zh=纯中文 / en=纯英文
   const [lang, setLang] = useState<'bi' | 'zh' | 'en'>(() => {
@@ -360,6 +369,7 @@ export default function App() {
               <SiteHome
                 onSelectProduct={openProduct}
                 onNavigateTab={(tab) => setActiveTab(tab)}
+                onNavigateSeries={goCollectionSeries}
               />
             )}
 

@@ -49,7 +49,7 @@ export const FloatingSocialDock: React.FC<FloatingSocialDockProps> = ({ onNaviga
   return (
     <>
       {/* Floating Speed Dial Container */}
-      <div className="fixed right-3 sm:right-6 bottom-8 sm:bottom-10 z-40 flex flex-col items-end pointer-events-none">
+      <div className="fixed right-3 sm:right-6 bottom-40 sm:bottom-10 z-40 flex flex-col items-end pointer-events-none">
         
         {/* Expanded Sub-Buttons */}
         <AnimatePresence>
