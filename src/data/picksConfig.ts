@@ -13,6 +13,7 @@
  */
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { assertAdminPermission } from '../lib/auth';
 import { MONTHLY_PICK_CODES, MONTHLY_PICKS_MONTH } from './monthlyPicks';
 import { CURATED_PRODUCTS, CuratedProduct } from './commerce';
 import { ALL_PRODUCTS } from './catalogData';
@@ -76,6 +77,10 @@ export function loadPicks(force = false): Promise<PicksConfig> {
 
 /** 保存选品配置（后台用）。表不存在时抛错，由调用方提示建表 SQL。 */
 export async function savePicks(config: PicksConfig): Promise<void> {
+  assertAdminPermission('edit_recommends');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(config.month || '')) {
+    throw new Error('月份格式应为 YYYY-MM（月份 01-12），如 2026-12');
+  }
   const cfg = normalize(config);
   if (!cfg) throw new Error('选品名单为空，未保存');
   const { error } = await supabase.from('site_config').upsert(

@@ -56,7 +56,13 @@ export default function StockPage() {
     ).slice(0, 30);
   }, [search]);
 
-  const setStock = async (code: string, value: number | null) => {
+  const setStock = async (code: string, value: number | null, label?: string) => {
+    // 误触确认：售罄/恢复默认这类影响前台可售状态的操作先确认
+    if ((value === 0 || value === null) && !window.confirm(
+      value === 0
+        ? `确认将「${label || code}」设为售罄？前台将只接受到货提醒。`
+        : `确认将「${label || code}」恢复默认库存？`
+    )) return;
     if (loading || loadError) { error('库存数据尚未成功加载，已禁止保存以免冲掉已有设置，请刷新重试'); return; }
     const next = { ...overrides };
     if (value === null) delete next[code];
@@ -89,7 +95,7 @@ export default function StockPage() {
           {has ? '（后台覆盖）' : '（默认）'}
         </span>
         <div className="flex items-center gap-1.5">
-          <button disabled={saving || loading || !!loadError} onClick={() => setStock(r.code, 0)} className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold flex items-center gap-1 disabled:opacity-50">
+          <button disabled={saving || loading || !!loadError} onClick={() => setStock(r.code, 0, r.cn)} className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold flex items-center gap-1 disabled:opacity-50">
             <PackageX size={13} /> 售罄
           </button>
           <button disabled={saving || loading || !!loadError} onClick={() => setStock(r.code, 1)} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-1 disabled:opacity-50">
@@ -110,7 +116,7 @@ export default function StockPage() {
             <Save size={13} /> 设定
           </button>
           {has && (
-            <button disabled={saving || loading || !!loadError} onClick={() => setStock(r.code, null)} className="px-2 py-1.5 rounded-lg border border-slate-200 text-slate-500 text-xs disabled:opacity-50">
+            <button disabled={saving || loading || !!loadError} onClick={() => setStock(r.code, null, r.cn)} className="px-2 py-1.5 rounded-lg border border-slate-200 text-slate-500 text-xs disabled:opacity-50">
               恢复默认
             </button>
           )}

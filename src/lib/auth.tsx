@@ -319,6 +319,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * 写函数守卫：只读角色（viewer/editor 无对应权限）在函数层直接拒绝，
+ * 不只靠 UI 隐藏按钮。读 sessionStorage 登录态角色核对权限矩阵。
+ */
+export function assertAdminPermission(action: PermissionAction): void {
+  let role: AdminRole = 'viewer';
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (raw) role = (JSON.parse(raw)?.user?.role as AdminRole) || 'viewer';
+  } catch { /* 解析失败按只读处理 */ }
+  const perms = ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS.viewer;
+  if (!perms.has(action)) {
+    throw new Error('当前账号为只读权限，不能执行此操作');
+  }
+}
+
 export function useAuth(): AuthContextType {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');

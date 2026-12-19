@@ -125,4 +125,45 @@ export const ATLAS_EN: Record<string, AtlasEn> = {
     description: "Frankincense trees on the cliffs of Salalah",
     diary: "The frankincense trees of Salalah grow on cliffs, their bark scored crisscross with cuts — every cut a stroke in three thousand years of trade history. Jamil, a resin tapper, taught me to tell the grades of frankincense apart: 'The first cut in summer is milky white; what is cut in winter runs yellow — the sun decides the color, God decides the price.' With his fingernail he pried an amber piece of resin from the trunk and handed it to me, saying this piece had been flowing for two months. Held in the mouth, the coolness of pine resin and the bitterness of the gum burst open at the same time, as if a whole frankincense tree had suddenly grown inside your mouth. That batch of resin later dried and turned brittle in my suitcase, but its fragrance has never faded.",
   },
+
+  '缅甸': {
+    description: "Sandalwood remembered on the floating gardens of Inle Lake",
+    diary: "In the floating gardens on Inle Lake, citronella and lemongrass grow on reed islands, and the boatmen row with one leg while picking with the other foot free. I had come specially to find Burmese sandalwood — a different species from Indian sandalwood, but wild Burmese sandalwood has been so over-cut that a legitimate source is now almost impossible to find. In the end, in the basement of an old spice merchant in Mandalay, I smelled a small bottle of deep-amber wild sandalwood oil. He said it had been sealed ten years ago and he would sell none of it; he kept it only to smell. I understood him — sometimes the best fragrance is not owning it, but knowing it is still there.",
+  },
+  '新西兰': {
+    description: "Kawakawa steam rising through Rotorua's geothermal valley",
+    diary: "In the geothermal fields of Rotorua on the North Island, volcanic mud bubbles in the pools and sulfur steam drifts across the whole valley. New Zealand grows few classic essential oils, but it has kawakawa — the Maori call it the sacred wood — whose leaf oil is rich in lauric acid and myristicin, traditionally brewed as a tea in Maori practice. I found a Maori herbalist who had built a small distillery by Lake Rotorua, steaming kawakawa leaves in a hundred-liter copper pot; the vapor rose from the chimney and met the geothermal sulfur steam in the air — primitive and modern, land and volcano, herb and chemistry, indistinguishable in that single thread of steam.",
+  },
+  '危地马拉': {
+    description: "Cardamom from the volcanic soil of Lake Atitlan",
+    diary: "The cardamom grown in the volcanic soil beside Lake Atitlan is about the same size as the Indian kind, but its scent carries an extra layer of citrus freshness — locals say the lake mist clears punctually at ten in the morning, so the cardamom gets exactly five hours of sun a day, no more, no less, and its oil-accumulation curve is tuned to the perfect setting. At a small cooperative in Panajachel I watched women shell cardamom with small knives by hand, faster than the eye could follow, then drop it into a stainless-steel still. The oil that came out was pale green, like the color of the lake itself made into fragrance.",
+  },
+  '牙买加': {
+    description: "Allspice groves on the slopes of the Blue Mountains",
+    diary: "In the allspice groves halfway up the Blue Mountains, workers knock the fruit clusters down from the canopy with long bamboo poles — not picking, knocking. When the ripe berries dry, tiny oil glands cover their surface and catch the light like a dusting of black diamond dust. The distilled allspice leaf oil contains eugenol and cineole, and in Jamaica that raw sweet-spicy note is most often used not for massage but mixed a few drops into rum and rubbed on bones for rheumatism. An old farmer told me: 'The clinic is too far, medicine too dear, rum is cheap enough — that is our island's aromatherapy.'",
+  },
+  '埃塞俄比亚': {
+    description: "Frankincense tears from the Great Rift Valley",
+    diary: "Four hours south of Addis Ababa lies a frankincense-collecting area in the East African Rift Valley. Ethiopia's frankincense is Boswellia papyrifera — a different species from Oman's sacred frankincense, with less citrus and a lower, pine-resin smokiness. The tapper cut diagonal notches in the trunk with a curved knife, so fast it looked like minor surgery on an animal. He said something I wrote down in my notebook: 'Not every cut yields resin. Some trees have not been cut for three years, and one stroke makes them cry; some were cut last year and the wound is still healing — cut them again, and what they give you is not tears. It is blood.'",
+  },
+  '索马里': {
+    description: "Myrrh resin from the desert between Mogadishu and Bosaso",
+    diary: "The road between Mogadishu and Bosaso is one of the most dangerous in the world — not in mountains, but in desert. Yet Somali myrrh resin comes only from this region. Myrrh trees endure drought and can be tapped only once every three or four years. The tappers tie a rope around their waist, the other end fastened to the trunk — if a stray bullet or a sandstorm strikes, at least the body will not drift too far. I never met him; I read that line in a war reporter's interview. Later, in Turkey, I received a small packet of myrrh resin passed through third hands, not in ideal condition. But inside its scorched resin scent lingered exhaust fumes and desert dust — not the best myrrh I have ever smelled, but absolutely the batch I respect most.",
+  },
+  '苏格兰': {
+    description: "Wild juniper crawling the wind-beaten coast of Skye",
+    diary: "The wind on the Isle of Skye blows in from the Arctic Circle, and nothing here can stand straight — except the juniper. Wild juniper crawls along the ground, branches winding against the soil like a plant advancing on its belly. I hiked to the northern coast with an ecologist; he cut a sprig of juniper berries with the little knife on his keychain and handed it to me — the berries were tiny but rich with oil. 'The wind is too strong for trees to grow tall, so the berries concentrate all their strength instead.' On the way back, in a small herbal shop in Portree, I found a small bottle of juniper berry oil distilled on the island — handwritten label, chipped bottle mouth, but that bitter clarity between pine needle and citrus was wilder than anything from the mainland.",
+  },
+  '斐济': {
+    description: "Coconut oil slow-rendered over firewood on Taveuni",
+    diary: "The coconut oil workshop on Taveuni Island is manual — the flesh is grated into shreds and simmered slowly over firewood in a great iron pot for six hours, and the golden layer of oil that rises is ladled by hand into glass bottles. The owner said Fijian coconut oil simply has a higher lauric-acid ratio than Southeast Asian varieties. When I asked why, he pointed at the volcanic soil beneath the palms: 'The coconut trees here drink volcanic mud as they grow; they are unlike any mainland variety.' That sweet, mellow coconut scent stirred into the South Pacific sea breeze, and I suddenly understood — Fiji needs no still. The whole island is one giant natural fragrance apparatus.",
+  },
+  '不丹': {
+    description: "Sandalwood stamps and forests that out-earn their keep",
+    diary: "The national post office in Thimphu sells sandalwood stamps — real Himalayan sandalwood shavings pressed into stamps; rub one with your hand and a faint woody scent rises. I bought two full sheets, had them postmarked in Bhutan, and mailed them to Alice. Bhutan has no commercial essential-oil industry, but its forest cover reaches seventy-two percent, and the pine and juniper scent in the air is nature's own diffusion. Our guide said the government decrees that each year's felling must never exceed natural growth. Of all the fragrances I have smelled around the world, this may be the most expensive — because its price is set not by supply and demand, but by a whole people collectively willing to earn a little less.",
+  },
+  '老挝': {
+    description: "An open-air archive of bark and roots in Luang Prabang",
+    diary: "The morning market in Luang Prabang sits where the Mekong meets the Nam Khan, its stalls spread with bark, roots and dried leaves like an open-air botanical archive. On an old woman's stall stood a small jar of deep-green oil. I asked what it was; she spoke neither English nor Chinese, so she pointed at her leg and gave a thumbs-up. A young man beside her translated: 'It is a traditional Lao pain balm, steeped herself from eucalyptus leaves and several local vines.' I bought two jars. The scent was part herbal pharmacy, part rainforest — not a laboratory's precise blending, but one old woman's lifetime of experience, concentrated.",
+  },
 };

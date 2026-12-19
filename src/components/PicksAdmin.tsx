@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, CheckCircle2, Plus, Save, Search, Trash2, AlertTriangle } from 'lucide-react';
 import { ProductItem } from '../types';
 import { CURATED_PRODUCTS } from '../data/commerce';
@@ -24,10 +24,11 @@ export const PicksAdmin: React.FC<{ products: ProductItem[]; showToast: (msg: st
   const [saveError, setSaveError] = useState<string | null>(null);
   const [loadedFromDb, setLoadedFromDb] = useState<boolean | null>(null);
 
+  const dirtyRef = useRef(false);
   useEffect(() => {
     let mounted = true;
     loadPicks(true).then((cfg) => {
-      if (!mounted) return;
+      if (!mounted || dirtyRef.current) return; // 用户已开始编辑，不被异步加载覆盖（竞态守卫）
       setMonth(cfg.month);
       setCodes(cfg.codes);
       setLoadedFromDb(cfg !== STATIC_PICKS);
@@ -62,17 +63,20 @@ export const PicksAdmin: React.FC<{ products: ProductItem[]; showToast: (msg: st
     if (j < 0 || j >= codes.length) return;
     const next = [...codes];
     [next[i], next[j]] = [next[j], next[i]];
+    dirtyRef.current = true;
     setCodes(next);
   };
 
   const add = (code: string) => {
     if (codes.includes(code)) { showToast('已在名单中，不重复添加'); return; }
     if (codes.length >= MAX_PICKS) { showToast(`最多 ${MAX_PICKS} 款，请先移除一款`); return; }
+    dirtyRef.current = true;
     setCodes([...codes, code]);
   };
 
   const handleSave = async () => {
-    if (!/^\d{4}-\d{2}$/.test(month)) { setSaveError('月份格式应为 YYYY-MM，如 2026-12'); return; }
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) { setSaveError('月份格式应为 YYYY-MM（月份 01-12），如 2026-12'); return; }
+    if (saving) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -101,7 +105,7 @@ export const PicksAdmin: React.FC<{ products: ProductItem[]; showToast: (msg: st
           月份
           <input
             value={month}
-            onChange={(e) => setMonth(e.target.value)}
+            onChange={(e) => { dirtyRef.current = true; setMonth(e.target.value); }}
             placeholder="2026-12"
             className="ml-2 w-28 p-2 rounded-xl border border-[#2D2D2A]/15 font-mono text-sm text-[#2D2D2A]"
           />
@@ -123,7 +127,7 @@ export const PicksAdmin: React.FC<{ products: ProductItem[]; showToast: (msg: st
                 </div>
                 <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="上移" className="p-2 rounded-lg hover:bg-white disabled:opacity-30 cursor-pointer"><ArrowUp className="w-4 h-4" /></button>
                 <button onClick={() => move(i, 1)} disabled={i === codes.length - 1} aria-label="下移" className="p-2 rounded-lg hover:bg-white disabled:opacity-30 cursor-pointer"><ArrowDown className="w-4 h-4" /></button>
-                <button onClick={() => setCodes(codes.filter((c) => c !== code))} aria-label="移除" className="p-2 rounded-lg hover:bg-white text-[#D75437] cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                <button onClick={() => { dirtyRef.current = true; setCodes(codes.filter((c) => c !== code)); }} aria-label="移除" className="p-2 rounded-lg hover:bg-white text-[#D75437] cursor-pointer"><Trash2 className="w-4 h-4" /></button>
               </div>
             );
           })}

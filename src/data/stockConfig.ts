@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { assertAdminPermission } from '../lib/auth';
 import { setRuntimeStockOverrides, getStock } from './commerce';
 
 export type StockOverrides = Record<string, number>;
@@ -75,6 +76,7 @@ export async function loadStockOverridesStrict(): Promise<StockOverrides> {
 
 /** 保存库存覆盖（后台用，管理员登录态）。 */
 export async function saveStockOverrides(map: StockOverrides): Promise<void> {
+  assertAdminPermission('edit_inventory');
   const clean = normalize(map);
   const { error } = await supabase.from('site_config').upsert(
     { key: 'stock_overrides', value: clean, updated_at: new Date().toISOString() },
