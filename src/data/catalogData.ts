@@ -1358,7 +1358,7 @@ export const ALL_PRODUCTS: ProductItem[] = rawCatalogList.map((item, idx) => {
   };
 });
 
-// 原 16 款暂无实拍图共用占位图；2026-12-19 先补 4 款 featured 原料氛围示意图（Y-M-026-A/Y-M-022/Y-E-068/S-N-437，角标明示非实拍），余 12 款仍用 product-placeholder.svg
+// 原 16 款暂无实拍图共用占位图；2026-12-19 已分 4 批全部补完原料氛围示意图（角标明示非实拍，SVG 内嵌 JPG），DB_IMAGE_MAP 内占位图引用已清零
 // ★ DB 真实产品图映射（2026-08-07 转存本地 product-images——同域加载提速；按 code 匹配秒开即正确图）
 export const DB_IMAGE_MAP: Record<string, string> = {
   'J-A-601': '/product-images/J-A-601.webp',
@@ -1412,10 +1412,10 @@ export const DB_IMAGE_MAP: Record<string, string> = {
   'S-S-429': '/product-images/S-S-429.webp',
   'S-S-438': '/product-images/S-S-438.svg',
   'S-S-439': '/product-images/S-S-439.svg',
-  'S-S-440': '/product-placeholder.svg',
-  'S-S-441': '/product-placeholder.svg',
-  'S-S-442': '/product-placeholder.svg',
-  'S-S-443': '/product-placeholder.svg',
+  'S-S-440': '/product-images/S-S-440.svg',
+  'S-S-441': '/product-images/S-S-441.svg',
+  'S-S-442': '/product-images/S-S-442.svg',
+  'S-S-443': '/product-images/S-S-443.svg',
   'Y-B-001': '/product-images/Y-B-001.webp',
   'Y-B-002': '/product-images/Y-B-002.webp',
   'Y-B-003': '/product-images/Y-B-003.webp',
