@@ -484,6 +484,41 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
   return productsPromise;
 }
 
+
+// 寻香世界代表图纠错覆盖（2026-12-19 Eric 指出留尼汪/埃塞俄比亚/索马里/苏格兰/德国及亚洲多国图片不对）：
+// 全面核查 105 地标——13 处 DB 无图（此前回退通用底图）+ 15 处张冠李戴/失效图，
+// 统一替换为 Wikimedia Commons 对应国家代表图（逐张目视验证）；DB 数据不动，前端覆盖。旧仓库 destinations 仅 26 张、ericphoto 分支已不存在，无可恢复映射。
+const ATLAS_IMAGE_OVERRIDES: Record<string, string> = {
+  '缅甸': 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Bagan01.jpg/1280px-Bagan01.jpg',
+  '阿曼': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Wahiba_Sands_banner.jpg/1280px-Wahiba_Sands_banner.jpg.webp',
+  '巴拉圭': 'https://commons.wikimedia.org/wiki/Special:FilePath/Clock_tower_-_Jesuit_Reduction_of_Trinidad_-_Paraguay.JPG?width=1400',
+  '新西兰': 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Milford_Sound_%28New_Zealand%29.JPG/960px-Milford_Sound_%28New_Zealand%29.JPG',
+  '危地马拉': 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Guatemala-1595_-_Temple_of_the_Great_Jaguar_%282214578316%29.jpg/1280px-Guatemala-1595_-_Temple_of_the_Great_Jaguar_%282214578316%29.jpg',
+  '牙买加': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Blue_Lagoon%2C_Jamaica_-_panoramio.jpg/960px-Blue_Lagoon%2C_Jamaica_-_panoramio.jpg',
+  '留尼汪': 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Piton_de_La_Fournaise_-_Paysage_de_l%27%C3%AEle_de_La_R%C3%A9union.jpg/1280px-Piton_de_La_Fournaise_-_Paysage_de_l%27%C3%AEle_de_La_R%C3%A9union.jpg',
+  '埃塞俄比亚': 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Bete_Giyorgis_01.jpg/960px-Bete_Giyorgis_01.jpg.webp',
+  '索马里': 'https://commons.wikimedia.org/wiki/Special:FilePath/Aerial_view_of_Alula_town.jpg?width=1280',
+  '苏格兰': 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/View_towards_the_Quiraing.jpg/960px-View_towards_the_Quiraing.jpg',
+  '斐济': 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Mamanuca_Islands_-_panoramio_%281%29.jpg/960px-Mamanuca_Islands_-_panoramio_%281%29.jpg.webp',
+  '不丹': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Taktsang_Monastery%2C_Bhutan_03.jpg/1280px-Taktsang_Monastery%2C_Bhutan_03.jpg',
+  '老挝': 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Kuang_Si_Falls_and_a_turquoise_water_pool_in_Luang_Prabang_province_Laos.jpg/1280px-Kuang_Si_Falls_and_a_turquoise_water_pool_in_Luang_Prabang_province_Laos.jpg',
+  '突尼斯': 'https://commons.wikimedia.org/wiki/Special:FilePath/Tunisie_Sidi_Bousaid_01.jpg?width=1280',
+  '北马其顿': 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/View_of_Ohrid.jpg/1280px-View_of_Ohrid.jpg',
+  '多米尼加': 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/SantoDomingoedit.JPG/1280px-SantoDomingoedit.JPG',
+  '泰国': 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Wat_arun3.jpg/960px-Wat_arun3.jpg',
+  '约旦': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Petra_Jordan_BW_21.JPG/1280px-Petra_Jordan_BW_21.JPG',
+  '斯里兰卡': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/The_Lion_Rock%2C_Sigiriya%2C_Sri_Lanka.jpg/1280px-The_Lion_Rock%2C_Sigiriya%2C_Sri_Lanka.jpg',
+  '德国': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Schwangau_-_Schloss_Neuschwanstein_(b).JPG/1280px-Schwangau_-_Schloss_Neuschwanstein_(b).JPG',
+  '奥地利': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Hallstatt_-_Gesamtansicht.jpg/1280px-Hallstatt_-_Gesamtansicht.jpg',
+  '丹麦': 'https://commons.wikimedia.org/wiki/Special:FilePath/Nyhavn_Copenhagen_2.jpg?width=1280',
+  '匈牙利': 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Parlamentsgeb%C3%A4ude_Budapest.jpg/1280px-Parlamentsgeb%C3%A4ude_Budapest.jpg',
+  '波兰': 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/20091114_Krakow_Wawel_7770.jpg/1280px-20091114_Krakow_Wawel_7770.jpg',
+  '南极洲': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/00_2159_Eisberge_in_der_Gerlache_Stra%C3%9Fe_%28Antarktis%29.jpg/1280px-00_2159_Eisberge_in_der_Gerlache_Stra%C3%9Fe_%28Antarktis%29.jpg',
+  '辽宁': 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Skyline_of_Shenyang_3.jpg/1280px-Skyline_of_Shenyang_3.jpg',
+  '黑龙江': 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/26935-Harbin_%2829661238117%29.jpg/960px-26935-Harbin_%2829661238117%29.jpg.webp',
+  '古巴': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Old_Havana_%2838506432554%29.jpg/960px-Old_Havana_%2838506432554%29.jpg',
+};
+
 export async function fetchCountriesFromSupabase(): Promise<Country[]> {
   if (countriesPromise) return countriesPromise;
   countriesPromise = cachedOrFetch('countries', async () => {
@@ -520,9 +555,9 @@ export async function fetchCountriesFromSupabase(): Promise<Country[]> {
         c.is_china_province === true ||
         CHINA_PROVINCES.some((p) => c.name_cn && c.name_cn.includes(p));
 
-      const rawImg = c.image_url || c.scenery_url;
+      const rawImg = ATLAS_IMAGE_OVERRIDES[c.name_cn] || c.image_url || c.scenery_url;
       const fixedImg = fixUrl(rawImg) || '/home-hero-bg.webp';
-      const fixedScenery = fixUrl(c.scenery_url) || fixedImg;
+      const fixedScenery = ATLAS_IMAGE_OVERRIDES[c.name_cn] || fixUrl(c.scenery_url) || fixedImg;
 
       return {
         ...c,
