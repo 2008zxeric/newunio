@@ -162,7 +162,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
           >
             <button
               onClick={() => onNavigateTab('collection')}
-              className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#1C2E20]/90 backdrop-blur-md text-[#E8DAC8] font-sans text-xs tracking-widest font-semibold hover:bg-[#1C2E20] transition-all flex items-center justify-center gap-2 shadow-xl hover:shadow-2xl hover:scale-105 group border border-[#C5B49A]/40"
+              className="btn-sweep w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#1C2E20]/90 backdrop-blur-md text-[#E8DAC8] font-sans text-xs tracking-widest font-semibold hover:bg-[#1C2E20] transition-all flex items-center justify-center gap-2 shadow-xl hover:shadow-2xl hover:scale-105 group border border-[#C5B49A]/40"
             >
               <span>{t(lang, '探索 225 款全系作品', 'Explore all 225 works')}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform text-[#C5B49A]" />
@@ -178,7 +178,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
             <button
               onClick={() => onNavigateTab('pavilion')}
-              className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#D75437] text-white font-sans text-xs tracking-widest font-semibold hover:bg-[#c4452a] transition-all flex items-center justify-center gap-2 shadow-xl hover:scale-105"
+              className="btn-sweep w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#D75437] text-white font-sans text-xs tracking-widest font-semibold hover:bg-[#c4452a] transition-all flex items-center justify-center gap-2 shadow-xl hover:scale-105"
             >
               <ShoppingBag className="w-4 h-4" />
               <span>{t(lang, '严选好物 · 首发登记', 'Curated Picks · Waitlist First')}</span>
@@ -187,6 +187,13 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
         </motion.div>
       </section>
+
+      {/* 产地跑马灯：世界一百多处产地的呼吸感（设计自驱第一轮） */}
+      <div className="origin-marquee -mt-4 sm:-mt-8 py-3 border-y border-[#D2C4AD]/50" aria-hidden="true">
+        <div className="origin-marquee-track font-serif text-sm sm:text-base tracking-[0.25em] text-[#8C7E6A] whitespace-nowrap">
+          {[0,1].map(k=>(<span key={k} className="flex gap-10 pr-10">{['SOMALIA','MADAGASCAR','BULGARIA','PROVENCE','KYOTO','YUNNAN 云南','SICHUAN 四川','MOROCCO','TASMANIA','BHUTAN','ETHIOPIA','FIJI'].map(o=>(<span key={o}>{o} <span className="text-[#D4AF37]">✦</span></span>))}</span>))}
+        </div>
+      </div>
 
       {/* 5. FEATURED PRODUCTS SPOTLIGHT (明星单品展台) */}
       <section className="max-w-7xl mx-auto px-4 space-y-6 sm:space-y-8">
@@ -210,7 +217,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
         <div className="reveal-stagger grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
           {featuredPicks.map((pick, pickIdx) => pick.kind === 'curated' ? (() => { const product = pick.product; return (
-            <div key={product.code} onClick={() => onNavigateTab('pavilion')} className="spotlight-card group bg-[#1A2E1A] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/60 ring-1 ring-[#1A2E1A]/20 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
+            <div key={product.code} onClick={() => onNavigateTab('pavilion')} className="spotlight-card card-lift group bg-[#1A2E1A] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/60 ring-1 ring-[#1A2E1A]/20 hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
               <div className="space-y-2 sm:space-y-3">
                 <div className="relative aspect-square rounded-xl overflow-hidden">
                   <img loading="lazy" src={product.image || "/home-hero-bg.webp"} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }} alt={lang === 'en' ? product.en : product.cn} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -241,7 +248,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
             <div
               key={product.code}
               onClick={() => onSelectProduct(product)}
-              className="spotlight-card group bg-[#EFEDE7] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/50 ring-1 ring-[#1A2E1A]/10 hover:border-[#D4AF37] hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between"
+              className="spotlight-card card-lift group bg-[#EFEDE7] rounded-2xl p-3 sm:p-4 border border-[#D4AF37]/50 ring-1 ring-[#1A2E1A]/10 hover:border-[#D4AF37] hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between"
             >
               <div className="space-y-2 sm:space-y-3">
                 <div className="relative aspect-square rounded-xl overflow-hidden bg-black/5">

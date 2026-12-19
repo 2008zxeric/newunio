@@ -208,3 +208,19 @@ html.js-reveal .reveal-stagger:not(.is-visible) > * { opacity: 0; transform: tra
 }
 html { -webkit-tap-highlight-color: transparent; }
 button, a { touch-action: manipulation; }
+
+/* ═══ 设计自驱第一轮（2026-12-19，学 GitHub premium patterns，不引库）═══ */
+/* 1) 产地跑马灯 marquee：慢速无限、悬停暂停、边缘渐隐 */
+.origin-marquee{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.origin-marquee-track{display:flex;gap:2.5rem;width:max-content;animation:unio-marquee 46s linear infinite}
+.origin-marquee:hover .origin-marquee-track{animation-play-state:paused}
+@keyframes unio-marquee{to{transform:translateX(-50%)}}
+/* 2) 按钮金色扫光 fill-sweep：桌面 hover，克制 */
+.btn-sweep{position:relative;overflow:hidden;isolation:isolate}
+.btn-sweep::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 30%,rgba(212,175,55,.45) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s cubic-bezier(.22,.61,.36,1)}
+@media(hover:hover){.btn-sweep:hover::before{transform:translateX(120%)}}
+/* 3) 卡片编辑感：图片暖灰→彩色 + 慢缩放，卡片微抬 */
+.card-lift{transition:transform .5s cubic-bezier(.22,.61,.36,1),box-shadow .5s ease}
+.card-lift img{filter:saturate(.82) sepia(.12);transition:filter .6s ease,transform .8s cubic-bezier(.22,.61,.36,1)}
+@media(hover:hover){.card-lift:hover{transform:translateY(-4px)}.card-lift:hover img{filter:saturate(1.05) sepia(0)}}
+@media(prefers-reduced-motion:reduce){.origin-marquee-track{animation:none}.btn-sweep::before{display:none}.card-lift,.card-lift img{transition:none}}
