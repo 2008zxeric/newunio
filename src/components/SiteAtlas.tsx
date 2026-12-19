@@ -223,11 +223,13 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
   return (
     <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-8">
       {/* Top Banner Header */}
-      <div className="relative rounded-3xl overflow-hidden bg-[#2c2a26] text-[#f6f2eb] p-6 md:p-10 border border-[#d2c4ad]/30 shadow-2xl">
-        <div 
-          className="absolute inset-0 opacity-20 bg-cover bg-center mix-blend-overlay"
-          style={{ backgroundImage: `url('/home-hero-bg.webp')` }}
-        />
+      <div className="relative rounded-[2rem] overflow-hidden bg-[#17251B] text-[#f6f2eb] p-6 md:p-12 border border-[#d2c4ad]/25 shadow-[0_24px_60px_-24px_rgba(23,37,27,0.55)]">
+        {/* 顶部底图：随当前选中产地风景变化，缓慢推近；深绿渐变压暗保证文字对比 */}
+        <img key={selectedCountry?.id || 'hero'} src={selectedCountry?.scenery_url || selectedCountry?.image_url || '/home-hero-bg.webp'} alt="" aria-hidden
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-45 scale-105 transition-opacity duration-700" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#17251B]/95 via-[#17251B]/78 to-[#17251B]/35" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#17251B]/85 via-transparent to-[#17251B]/25" />
+        <div className="absolute inset-x-6 md:inset-x-12 top-5 h-px bg-gradient-to-r from-transparent via-[#d2c4ad]/50 to-transparent" />
         <LogoWatermark size={180} opacity={0.05} />
         <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
           <div className="space-y-3 max-w-2xl">
@@ -235,16 +237,16 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
               <Compass className="w-3.5 h-3.5" />
               <span>{t(lang, `ORIGINS · 涵盖 ${globalCountLabel} 个全球元境国家与 ${chinaCountLabel} 个中国原生产地地标`, `ORIGINS · ${globalCountLabel} countries and ${chinaCountLabel} Chinese origin landmarks`)}</span>
             </div>
-            <h1 className="font-serif text-3xl md:text-5xl text-white font-normal leading-tight">
+            <h1 className="font-serif text-4xl md:text-6xl text-white font-normal leading-[1.05] tracking-wide">
               {t(lang, "寻香世界", "Global Botanicals Atlas")}
             </h1>
-            <p className="text-xs md:text-sm text-[#b4aca2] leading-relaxed">
-              {t(lang, `从极境撷取芳香，因世界元于一息。涵盖保加利亚、法国、埃及、马达加斯加、西班牙、海地、墨西哥、肯尼亚、阿根廷、巴西、柬埔寨、古巴、伊朗、哈萨克斯坦、卢森堡、马来西亚、毛里求斯、摩纳哥、波兰、葡萄牙、新加坡、南非、津巴布韦、冰岛、印度、印度尼西亚、约旦、荷兰、菲律宾、泰国、土耳其、阿联酋、越南、澳大利亚、新西兰等 ${globalCountLabel} 个全球元境国家与 ${chinaCountLabel} 个中国原生产地元境地标。每一款精油均精确标记原产地纬度、海拔与气候基因。`, `Gathered from the far reaches of the earth, for the world breathes as one. From Bulgaria, France and Egypt to Madagascar, Spain, Haiti and beyond — ${globalCountLabel} countries and ${chinaCountLabel} Chinese origin landmarks, each oil traced to its latitude, altitude and climate.`)}
+            <p className="text-sm md:text-[15px] text-[#d8d0c2] leading-relaxed max-w-xl">
+              {t(lang, `从极境撷取芳香，因世界元于一息。每一处产地，都标注纬度、海拔与气候——香从哪里来，一眼可溯。`, `Gathered from the far reaches of the earth, for the world breathes as one. Every origin is traced to its latitude, altitude and climate.`)}
             </p>
           </div>
 
           {/* Mode Switch Tabs */}
-          <div className="flex bg-[#1a241e] p-1.5 rounded-2xl border border-[#d2c4ad]/30 self-start md:self-auto">
+          <div className="flex bg-black/30 backdrop-blur-md p-1.5 rounded-2xl border border-[#d2c4ad]/35 self-start md:self-auto shadow-lg">
             <button
               onClick={() => { setActiveTab('global'); setSelectedRegion('all'); }}
               className={`px-5 py-2.5 rounded-xl text-xs font-serif transition-all flex items-center gap-2 ${
@@ -290,8 +292,12 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
               placeholder={t(lang, "搜索产地、植物、或寻香笔记...", "Search origins, plants, or field notes...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-[#2D2D2A]/15 text-xs text-[#2D2D2A] focus:outline-none focus:border-[#8C7E6A]"
+              className="w-full min-h-[44px] pl-9 pr-9 py-2 rounded-xl bg-white border border-[#2D2D2A]/15 text-sm md:text-xs text-[#2D2D2A] placeholder:text-[#8C7E6A]/80 focus:outline-none focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 transition"
             />
+            {searchQuery && (
+              <button aria-label={t(lang, '清空搜索', 'Clear search')} onClick={() => setSearchQuery('')}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full text-[#8C7E6A] hover:bg-[#F7F3EA] hover:text-[#2D2D2A] transition">×</button>
+            )}
           </div>
         </div>
 
@@ -340,22 +346,40 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
               {t(lang, "加载寻香地图档案中...", "Loading the atlas...")}
             </div>
           ) : filteredCountries.length === 0 ? (
-            <div className="py-16 text-center text-xs text-[#8C7E6A] bg-[#F9F7F2] rounded-2xl p-6">
-              {t(lang, "未搜索到匹配的寻香地标，请尝试切换关键字。", "No matching origins found. Try a different keyword.")}
+            <div className="py-14 text-center bg-[#F9F7F2] rounded-3xl border border-dashed border-[#d2c4ad]/70 p-6 space-y-3">
+              <Compass className="w-6 h-6 mx-auto text-[#d2c4ad]" />
+              <p className="font-serif text-sm text-[#2D2D2A]">{t(lang, '这片土地，暂未留下寻香足迹', 'No footprints here yet')}</p>
+              <p className="text-xs text-[#8C7E6A]">{t(lang, '换个产地、植物名，或清空搜索看全部。', 'Try another origin or plant, or clear the search.')}</p>
+              <button onClick={() => { setSearchQuery(''); setSelectedRegion('all'); }} className="min-h-[44px] px-5 rounded-full bg-[#2D2D2A] text-[#d2c4ad] text-xs font-serif hover:bg-[#17251B] transition">{t(lang, '查看全部产地', 'View all origins')}</button>
             </div>
           ) : (
             <div className="space-y-4">
               {/* 热门产地置顶：代表作品最多，直达免下翻 */}
               {!forceOpen && hotCountries.length > 0 && (
                 <div>
-                  <div className="text-[10px] font-mono tracking-widest text-[#8C7E6A] mb-2">{t(lang, '代表作品最多的产地', 'TOP ORIGINS BY WORKS')}</div>
-                  <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-                    {hotCountries.map((c) => (
-                      <button key={c.id} onClick={() => setSelectedCountry(c)}
-                        className={`shrink-0 px-3 py-2 rounded-full text-xs font-serif border transition-all ${selectedCountry?.id === c.id ? 'bg-[#2D2D2A] text-[#d2c4ad] border-[#d2c4ad]' : 'bg-white text-[#2D2D2A] border-[#2D2D2A]/15 hover:border-[#8C7E6A]'}`}>
-                        {countryName(c)} <span className="font-mono text-[10px] opacity-70">{productCountByCountry.get(c.id)}</span>
+                  <div className="flex items-center gap-3 mb-2.5">
+                    <span className="text-[10px] font-mono tracking-[0.22em] text-[#8C7E6A]">{t(lang, '代表作品最多的产地', 'TOP ORIGINS BY WORKS')}</span>
+                    <span className="flex-1 h-px bg-gradient-to-r from-[#d2c4ad]/70 to-transparent" />
+                  </div>
+                  {/* 网格平铺一眼看全，不横滑：手机2列 / 平板与桌面左栏4列×2行 */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {hotCountries.map((c, i) => {
+                      const sel = selectedCountry?.id === c.id;
+                      return (
+                      <button key={c.id} onClick={() => setSelectedCountry(c)} aria-pressed={sel}
+                        className={`group relative overflow-hidden rounded-2xl border text-left min-h-[76px] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${sel ? 'border-[#D4AF37] ring-1 ring-[#D4AF37]/70 shadow-[0_10px_24px_-12px_rgba(140,109,63,0.65)]' : 'border-[#2D2D2A]/10 hover:border-[#d2c4ad] hover:shadow-[0_10px_24px_-14px_rgba(45,45,42,0.45)]'}`}>
+                        <img loading="lazy" src={c.scenery_url || c.image_url} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        <span className={`absolute inset-0 ${sel ? 'bg-gradient-to-t from-[#17251B]/95 via-[#17251B]/55 to-[#17251B]/15' : 'bg-gradient-to-t from-black/85 via-black/45 to-black/10'}`} />
+                        <span className="relative flex h-full flex-col justify-between p-2.5">
+                          <span className="flex items-center justify-between">
+                            <span className="font-mono text-[9px] tracking-widest text-[#d2c4ad]">{String(i + 1).padStart(2, '0')}</span>
+                            <span className="font-mono text-[9px] px-1.5 py-0.5 rounded-full bg-black/35 backdrop-blur-sm text-[#f6f2eb]">{t(lang, `${productCountByCountry.get(c.id)} 款`, `${productCountByCountry.get(c.id)} works`)}</span>
+                          </span>
+                          <span className="font-serif text-[13px] leading-tight text-white truncate">{countryName(c)}</span>
+                        </span>
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -365,7 +389,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                 return (
                   <div key={group} className="rounded-2xl border border-[#2D2D2A]/10 bg-white overflow-hidden">
                     <button onClick={() => setOpenGroups((g) => ({ ...g, [group]: !open }))}
-                      className="w-full flex items-center justify-between px-4 py-3 min-h-[44px] bg-[#F9F7F2] text-left">
+                      className="w-full flex items-center justify-between px-4 py-3 min-h-[44px] bg-[#F9F7F2] hover:bg-[#F7F3EA] transition-colors text-left">
                       <span className="font-serif text-sm text-[#2D2D2A]">{regionLabel(group)} <span className="font-mono text-[10px] text-[#8C7E6A]">{list.length}</span></span>
                       {open ? <ChevronUp className="w-4 h-4 text-[#8C7E6A]" /> : <ChevronDown className="w-4 h-4 text-[#8C7E6A]" />}
                     </button>
@@ -376,8 +400,8 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                           const n = productCountByCountry.get(c.id) || 0;
                           return (
                             <button key={c.id} onClick={() => setSelectedCountry(c)}
-                              className={`w-full flex items-center gap-3 px-3 py-2.5 min-h-[52px] text-left transition-colors ${isSelected ? 'bg-[#2D2D2A] text-[#F9F7F2]' : 'hover:bg-[#F9F7F2] text-[#2D2D2A]'}`}>
-                              <img loading="lazy" src={c.scenery_url || c.image_url} alt={c.name_cn} className="w-10 h-10 rounded-lg object-cover shrink-0 bg-gray-200" />
+                              className={`relative w-full flex items-center gap-3 px-3 py-2.5 min-h-[52px] text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D4AF37] ${isSelected ? 'bg-[#17251B] text-[#F9F7F2] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-[3px] before:bg-gradient-to-b before:from-[#D4AF37] before:to-[#d2c4ad]' : 'hover:bg-[#F9F7F2] text-[#2D2D2A]'}`}>
+                              <img loading="lazy" src={c.scenery_url || c.image_url} alt={c.name_cn} className="w-10 h-10 rounded-xl object-cover shrink-0 bg-[#F7F3EA] ring-1 ring-black/5" />
                               <span className="flex-1 min-w-0">
                                 <span className={`block font-serif text-sm truncate ${isSelected ? 'text-[#d2c4ad]' : ''}`}>{countryName(c)}</span>
                                 <span className={`block text-[10px] truncate ${isSelected ? 'text-[#b4aca2]' : 'text-[#8C7E6A]'}`}>{regionLabel(c.sub_region || c.region)}{c.visit_count > 0 ? ` · ${t(lang, `到访 ${c.visit_count} 次`, `Visited ${c.visit_count}x`)}` : ''}</span>
@@ -399,10 +423,10 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
         {/* Right Selected Country Showcase Detail */}
         <div className="lg:col-span-7">
           {selectedCountry ? (
-            <div className="sticky top-24 bg-white rounded-3xl border border-[#2D2D2A]/10 p-6 md:p-8 space-y-6 shadow-xl">
+            <div className="sticky top-24 bg-white rounded-[2rem] border border-[#2D2D2A]/10 p-6 md:p-8 space-y-6 shadow-[0_24px_60px_-28px_rgba(45,45,42,0.35)]">
               {/* Header Photo Showcase */}
-              <div className="relative h-64 md:h-80 rounded-2xl overflow-hidden">
-                <img
+              <div className="relative h-64 md:h-80 rounded-[1.4rem] overflow-hidden ring-1 ring-black/5">
+                <img key={selectedCountry.id}
                   src={selectedCountry.scenery_url || selectedCountry.image_url}
                   alt={selectedCountry.name_cn}
                   className="w-full h-full object-cover"
@@ -480,7 +504,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                       <div
                         key={p.code}
                         onClick={() => onSelectProduct && onSelectProduct(p)}
-                        className="p-3 rounded-xl border border-[#2D2D2A]/10 bg-[#F9F7F2] hover:bg-white hover:border-[#8C7E6A] transition-all cursor-pointer flex items-center gap-3 group"
+                        className="p-3 rounded-xl border border-[#2D2D2A]/10 bg-[#F9F7F2] hover:bg-white hover:border-[#d2c4ad] hover:shadow-[0_12px_28px_-16px_rgba(45,45,42,0.4)] hover:-translate-y-0.5 transition-all duration-300 cursor-pointer flex items-center gap-3 group"
                       >
                         <img loading="lazy"
                           src={p.image}
