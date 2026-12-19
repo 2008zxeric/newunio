@@ -242,9 +242,14 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                 {/* 商品列表 */}
                 <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
                   {cart.length === 0 ? (
-                    <div className="text-center py-16 text-slate-400 text-sm">
-                      <ShoppingBag className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                      {t(lang, '购物车还是空的，去馆藏逛逛吧', 'Your cart is empty — explore the collection')}
+                    <div className="text-center py-16 text-slate-400 text-sm space-y-3">
+                      <ShoppingBag className="w-12 h-12 mx-auto opacity-30" />
+                      <p className="font-serif text-[#2D2D2A]">{t(lang, '购物车还是空的', 'Your cart is empty')}</p>
+                      <p className="text-xs leading-relaxed">{t(lang, '从本月严选开始，或按夜晚、晨间、专注的时刻去馆藏找香。', 'Start with this month’s picks, or shop the collection by moment.')}</p>
+                      <div className="flex flex-wrap justify-center gap-2 pt-1">
+                        <button onClick={() => { onClose(); window.location.hash = '#/pavilion'; }} className="px-4 min-h-[44px] rounded-full bg-[#D75437] text-white text-xs font-semibold hover:bg-[#c4452a] transition-colors">{t(lang, '看本月严选', 'View Monthly Picks')}</button>
+                        <button onClick={() => { onClose(); window.location.hash = '#/collection'; }} className="px-4 min-h-[44px] rounded-full bg-white border border-[#8C7E6A]/40 text-[#2D2D2A] text-xs font-semibold hover:border-[#D4AF37] transition-colors">{t(lang, '逛完整馆藏', 'Browse Collection')}</button>
+                      </div>
                     </div>
                   ) : (
                     cart.map((item) => (

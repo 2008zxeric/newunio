@@ -25,6 +25,24 @@ interface ProductCatalogProps {
 const toSeriesFilter = (s?: string | null): SeriesKey | 'all' =>
   s && (Object.keys(SERIES_META) as string[]).includes(s) ? (s as SeriesKey) : 'all';
 
+/** 场景导览（场景词，非功效宣称）：按品名/简介关键词匹配，帮助访客按使用时刻找香 */
+const SCENES = [
+  { id: 'night', zh: '夜晚时光', en: 'Evening Wind-Down', kw: ['薰衣草','檀香','雪松','依兰','安眠','睡眠','深眠','好梦','夜'] },
+  { id: 'morning', zh: '晨间清新', en: 'Morning Fresh', kw: ['柠檬','甜橙','佛手柑','葡萄柚','薄荷','橙','柑橘','清新'] },
+  { id: 'focus', zh: '专注时刻', en: 'Focus Time', kw: ['迷迭香','薄荷','尤加利','桉','专注','清明','醒脑'] },
+  { id: 'space', zh: '空间氛围', en: 'Space Ambience', kw: ['线香','香插','香炉','晶石','扩香','空间','乳香','檀香'] },
+  { id: 'daily', zh: '日常护理', en: 'Daily Care', kw: ['纯露','玫瑰','洋甘菊','荷荷巴','基础油','滋润','保湿'] },
+] as const;
+type SceneId = typeof SCENES[number]['id'];
+const matchesScene = (product: ProductItem, scene: SceneId) => {
+  const def = SCENES.find((x) => x.id === scene);
+  if (!def) return true;
+  if (scene === 'space' && product.series === 'jing') return true;
+  if (scene === 'daily' && product.series === 'sheng') return true;
+  const hay = `${product.cn} ${product.en} ${product.shortDesc || ''} ${product.subgroup || ''}`;
+  return def.kw.some((k) => hay.includes(k));
+};
+
 export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct, initialSeries }) => {
   const [allProducts, setAllProducts] = useState<ProductItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,6 +55,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
   useStockVersion(); // 后台库存覆盖到达后重渲染
   const [sortBy, setSortBy] = useState<'no' | 'code' | 'cn' | 'priceAsc' | 'priceDesc'>('no');
   const [onlyWishlist, setOnlyWishlist] = useState(false);
+  const [selectedScene, setSelectedScene] = useState<SceneId | 'all'>('all');
   // 分批渲染：首批 48 卡，滚动接近底部自动续载（225 卡全量 DOM 在手机上卡顿）
   const PAGE_SIZE = 48;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -90,6 +109,9 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
       // Subgroup filter
       if (selectedSubgroup !== 'all' && product.subgroup !== selectedSubgroup) return false;
 
+      // Scene filter（场景导览）
+      if (selectedScene !== 'all' && !matchesScene(product, selectedScene)) return false;
+
       // Search query with Pinyin support (e.g. "ning", "n", "nm" -> "柠檬")
       if (searchQuery.trim()) {
         return matchProductWithPinyin(product, searchQuery);
@@ -112,10 +134,10 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
       if (sortBy === 'cn') return a.cn.localeCompare(b.cn, 'zh-CN');
       return a.no - b.no;
     });
-  }, [selectedSeries, selectedSubgroup, searchQuery, sortBy, onlyWishlist, wishlistCodes, allProducts]);
+  }, [selectedSeries, selectedSubgroup, selectedScene, searchQuery, sortBy, onlyWishlist, wishlistCodes, allProducts]);
 
   // 筛选/搜索/排序变化时回到首批
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [selectedSeries, selectedSubgroup, searchQuery, sortBy, onlyWishlist]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [selectedSeries, selectedSubgroup, selectedScene, searchQuery, sortBy, onlyWishlist]);
 
   const visibleProducts = filteredProducts.slice(0, visibleCount);
   const hasMore = visibleCount < filteredProducts.length;
@@ -130,6 +152,12 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
     io.observe(el);
     return () => io.disconnect();
   }, [hasMore, visibleCount]);
+
+  const clearAllFilters = () => {
+    setSearchQuery(''); setSelectedSeries('all'); setSelectedSubgroup('all');
+    setSelectedScene('all'); setOnlyWishlist(false);
+  };
+  const hasActiveFilters = !!searchQuery || selectedSeries !== 'all' || selectedSubgroup !== 'all' || selectedScene !== 'all' || onlyWishlist;
 
   return (
     <div className="w-full max-w-7xl mx-auto py-8 px-4 space-y-6">
@@ -308,6 +336,26 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
 
       </div>
 
+      {/* Scene guide + active filter chips */}
+      <div className="flex flex-wrap items-center gap-2 text-xs font-sans px-1">
+        <span className="text-[#8C7E6A] text-[11px] whitespace-nowrap">{t(lang, '按时刻找香:', 'Shop by moment:')}</span>
+        {SCENES.map((scene) => {
+          const count = allProducts.filter((p) => matchesScene(p, scene.id)).length;
+          const active = selectedScene === scene.id;
+          return (
+            <button key={scene.id} onClick={() => setSelectedScene(active ? 'all' : scene.id)}
+              className={`px-3.5 min-h-[40px] rounded-full whitespace-nowrap transition-all ${active ? 'bg-[#1A2E1A] text-[#F6F2EB] font-medium shadow-xs' : 'bg-white border border-[#2D2D2A]/15 text-[#2D2D2A]/75 hover:border-[#D4AF37]'}`}>
+              {t(lang, scene.zh, scene.en)} ({count})
+            </button>
+          );
+        })}
+        {hasActiveFilters && (
+          <button onClick={clearAllFilters} className="px-3.5 min-h-[40px] rounded-full bg-[#D75437]/10 text-[#D75437] font-semibold whitespace-nowrap hover:bg-[#D75437]/20 transition-colors">
+            {t(lang, '一键清空筛选 ✕', 'Clear all filters ✕')}
+          </button>
+        )}
+      </div>
+
       {/* Catalog Results Count */}
       <div className="flex justify-between items-center text-xs text-[#8C7E6A] px-1 font-sans">
         <span>{t(lang, '已为您筛选出', 'Showing')} <strong className="text-[#2c2a26] font-semibold">{filteredProducts.length}</strong> {t(lang, '款经典作品', 'works')}</span>
@@ -443,13 +491,11 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
       )}
       {filteredProducts.length === 0 ? (
         <div className="text-center py-16 bg-[#FFFFFF] border border-[#2D2D2A]/12 rounded-2xl space-y-3 shadow-xs">
-          <p className="text-sm text-[#8C7E6A] font-sans">{t(lang, '未找到符合条件的香气作品', 'No works match your search')}</p>
+          <Sparkles className="w-8 h-8 mx-auto text-[#D4AF37]" />
+          <p className="text-sm text-[#2D2D2A] font-serif">{t(lang, '这一刻还没有找到合适的香', 'No scent found for this moment yet')}</p>
+          <p className="text-xs text-[#8C7E6A] font-sans max-w-sm mx-auto leading-relaxed">{t(lang, '试试拼音首字母（如 ning 找柠檬），或清空筛选，回到全部馆藏慢慢逛。', 'Try pinyin initials (e.g. “ning” for lemon), or clear filters to browse the full collection.')}</p>
           <button
-            onClick={() => {
-              setSearchQuery('');
-              setSelectedSeries('all');
-              setSelectedSubgroup('all');
-            }}
+            onClick={clearAllFilters}
             className="px-4 min-h-[44px] rounded-full bg-[#2D2D2A] text-[#F9F7F2] text-xs font-sans font-medium hover:bg-[#8C7E6A] transition-colors"
           >
             {t(lang, '重置搜索与筛选', 'Reset search & filters')}

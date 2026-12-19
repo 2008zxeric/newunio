@@ -237,7 +237,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                     {/* Multi-layered Sub-Badge (225款作品 / 元境地标 / 智能调配 etc) */}
                     {item.badge && (
-                      <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono transition-all border whitespace-nowrap ${
+                      <span className={`hidden 2xl:inline-block text-[9px] px-1.5 py-0.2 rounded-full font-mono transition-all border whitespace-nowrap ${
                         isActive 
                           ? isHome 
                             ? 'bg-[#17251B]/15 text-[#17251B] border-[#17251B]/30 font-bold' 
