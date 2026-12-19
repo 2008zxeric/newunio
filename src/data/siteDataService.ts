@@ -324,7 +324,7 @@ export const FALLBACK_COUNTRIES: Country[] = [
   }
 ];
 
-const PRODUCTS_LS_KEY = 'unio_products_ls_v2'; // v2: 作废可能含无价卡的旧缓存
+const PRODUCTS_LS_KEY = 'unio_products_ls_v3'; // v3: 作废含通用 price(每升成本)误作售价的旧缓存
 
 /** 读取 localStorage 持久化产品缓存（TTL 内直接返回，刷新页面秒开不重新请求 Supabase） */
 function readProductsLsCache(): ProductItem[] | null {
@@ -414,9 +414,10 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
             p.price_10ml ? `¥${p.price_10ml}/10ml` : null,
             p.price_15ml ? `¥${p.price_15ml}/15ml` : null,
             p.price_30ml ? `¥${p.price_30ml}/30ml` : null,
-            p.price ? `¥${p.price}` : null,
+            // 通用 p.price 为每升成本，绝不作前台售价（2026-12-19 Eric 批准修复）；
+            // 合/生/香 DB 无规格价字段，靠下方回退本地目录规格价展示与售卖。
           ].filter(Boolean) as string[];
-          // DB 价格全空时回退本地目录价，避免前台无价（2026-12-16 健康检查发现 3 款无价）
+          // DB 无规格价时回退本地目录价（合10ml/生100ml/香件等规格价在此）
           return dbPrices.length ? dbPrices : (ALL_PRODUCTS.find((cp) => cp.code === p.code)?.prices || []);
         })(),
         tag: p.element || p.category || '元境精油',
