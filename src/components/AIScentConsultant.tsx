@@ -11,7 +11,8 @@ import { UnioLogo } from './UnioLogo';
 import { useSavedFormulas, SavedFormulaItem } from '../hooks/useSavedFormulas';
 import { useLang } from '../lib/useLang';
 import { useCart } from '../context/CartContext';
-import { useCurrency, formatAmount, parseCnyPrice } from '../lib/useCurrency';
+import { useCurrency, formatAmount, parseCnyPrice, usdInt } from '../lib/useCurrency';
+import { getStock, CURATED_PRODUCTS } from '../data/commerce';
 import { track } from '../lib/track';
 
 /**
@@ -189,7 +190,7 @@ function detectScene(text: string): SceneKey {
 export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectProduct }) => {
   const lang = useLang();
   const cur = useCurrency();
-  const { addToCart } = useCart();
+  const { addToCart, cart } = useCart();
   const { savedFormulas, saveFormula, removeFormula } = useSavedFormulas();
   const L = (cn: string, en: string) => (lang === 'en' ? en : cn);
 
@@ -356,6 +357,27 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
     setAdded(true);
     track('ai_add_set', { valueUsd: totalCny / 7.2, qty: items.length });
   };
+
+  // 免邮凑单：整套加购后购物车未满 $49 时，内嵌推荐一款场景相配补充品
+  const cartUsd = cart.reduce((sum, i) => {
+    const c = CURATED_PRODUCTS.find((x) => x.code === i.code);
+    return sum + (c ? c.priceUsd : usdInt(parseCnyPrice(i.price))) * i.qty;
+  }, 0);
+  const shipGap = Math.round((49 - cartUsd) * 100) / 100;
+  const complement = (() => {
+    if (!added || cartUsd <= 0 || shipGap <= 0) return null;
+    const inCart = new Set(cart.map((i) => i.code));
+    const avoid = new Set([...AVOID[household], ...profileAvoid(profile)]);
+    const sceneCodes = Array.from(new Set(POOLS[scene].flatMap((f) => f.ingredients.map((i) => i.code))));
+    const candidates = sceneCodes
+      .map((code) => byCode.get(code))
+      .filter((p): p is ProductItem => !!p && !inCart.has(p.code) && !avoid.has(p.code)
+        && parseCnyPrice(p.prices?.[0]) > 0 && getStock(p.code) > 0)
+      .map((p) => ({ product: p, usd: usdInt(parseCnyPrice(p.prices[0])) }))
+      .filter((c) => c.usd >= shipGap)
+      .sort((a, b) => a.usd - b.usd);
+    return candidates[0] || null;
+  })();
 
   const onSave = () => {
     if (!formula || saved) return;
@@ -685,6 +707,30 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                   ? L('已加入购物车', 'Added to cart')
                   : `${L('整套加入购物车', 'Add the full set to cart')} · ${formatAmount(totalCny, cur)}`}
               </button>
+              {added && shipGap > 0 && complement && (
+                <div className="mt-4 rounded-2xl border border-[#D4AF37]/60 bg-[#fbf7ec] px-4 py-4 text-left">
+                  <p className="text-sm text-[#4a463c] leading-relaxed">
+                    {L(`还差 $${shipGap % 1 ? shipGap.toFixed(2) : shipGap} 即可免邮。这一支与当前场景相配，加入后刚好跨过 $49：`,
+                       `$${shipGap % 1 ? shipGap.toFixed(2) : shipGap} away from free shipping. This one pairs with your scene and takes your order over $49:`)}
+                  </p>
+                  <div className="mt-3 flex items-center gap-3">
+                    {complement.product.image
+                      ? <img src={complement.product.image} alt="" className="w-11 h-11 rounded-xl object-cover bg-[#f1ead9] shrink-0" loading="lazy" />
+                      : <span className="w-11 h-11 rounded-xl bg-[#f1ead9] shrink-0" />}
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-serif text-base text-[#2c2a26] truncate">{lang === 'en' ? complement.product.en : complement.product.cn}</span>
+                      <span className="block text-xs text-[#8a8578]">${complement.usd}</span>
+                    </span>
+                    <button onClick={() => { addSet([{ product: complement.product }]); }}
+                      className="shrink-0 min-h-[44px] rounded-full bg-[#1A2E1A] text-[#F9F7F2] px-4 text-sm font-serif">
+                      {L('加入购物车', 'Add to cart')}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {added && shipGap <= 0 && cartUsd > 0 && (
+                <p className="mt-4 text-center text-sm text-[#5a7a3a]">{L('已满 $49，本单免邮', 'Free shipping unlocked ($49+)')}</p>
+              )}
               <button onClick={onSave}
                 className="mt-3 w-full min-h-[52px] rounded-full border border-[#1A2E1A]/30 bg-white/70 text-[#1A2E1A] font-serif text-base flex items-center justify-center gap-2 hover:border-[#D4AF37]">
                 {saved ? <Check size={18} className="text-[#b08d2f]" /> : <Heart size={18} className="text-[#b08d2f]" />}
