@@ -1358,7 +1358,7 @@ export const ALL_PRODUCTS: ProductItem[] = rawCatalogList.map((item, idx) => {
   };
 });
 
-// 16 款暂无实拍图，共用品牌占位图 product-placeholder.svg（原为 16 份相同的 1.74MB PNG，2026-12-16 合并瘦身；WebP 版因推送通道仅支持文本暂缓）
+// 原 16 款暂无实拍图共用占位图；2026-12-19 先补 4 款 featured 原料氛围示意图（Y-M-026-A/Y-M-022/Y-E-068/S-N-437，角标明示非实拍），余 12 款仍用 product-placeholder.svg
 // ★ DB 真实产品图映射（2026-08-07 转存本地 product-images——同域加载提速；按 code 匹配秒开即正确图）
 export const DB_IMAGE_MAP: Record<string, string> = {
   'J-A-601': '/product-images/J-A-601.webp',
@@ -1398,7 +1398,7 @@ export const DB_IMAGE_MAP: Record<string, string> = {
   'S-N-432': '/product-images/S-N-432.webp',
   'S-N-433': '/product-images/S-N-433.webp',
   'S-N-436': '/product-placeholder.svg',
-  'S-N-437': '/product-placeholder.svg',
+  'S-N-437': '/product-images/S-N-437.svg', // 原料氛围示意（AI生成，角标明示；JPG原图同名 .jpg，SVG为文本推送载体）
   'S-R-432': '/product-images/S-R-432.webp',
   'S-R-433': '/product-images/S-R-433.webp',
   'S-R-434': '/product-images/S-R-434.webp',
@@ -1455,7 +1455,7 @@ export const DB_IMAGE_MAP: Record<string, string> = {
   'Y-B-037': '/product-images/Y-B-037.webp',
   'Y-B-038': '/product-images/Y-B-038.webp',
   'Y-B-039': '/product-images/Y-B-039.webp',
-  'Y-E-068': '/product-placeholder.svg',
+  'Y-E-068': '/product-images/Y-E-068.svg', // 原料氛围示意（AI生成，角标明示；JPG原图同名 .jpg，SVG为文本推送载体）
   'Y-H-069': '/product-images/Y-H-069.webp',
   'Y-H-070': '/product-images/Y-H-070.webp',
   'Y-H-071': '/product-images/Y-H-071.webp',
@@ -1486,11 +1486,11 @@ export const DB_IMAGE_MAP: Record<string, string> = {
   'Y-J-020': '/product-images/Y-J-020.webp',
   'Y-J-021': '/product-images/Y-J-021.webp',
   'Y-J-023': '/product-images/Y-J-023.webp',
-  'Y-M-022': '/product-placeholder.svg',
+  'Y-M-022': '/product-images/Y-M-022.svg', // 原料氛围示意（AI生成，角标明示；JPG原图同名 .jpg，SVG为文本推送载体）
   'Y-M-024': '/product-images/Y-M-024.webp',
   'Y-M-025': '/product-images/Y-M-025.webp',
   'Y-M-026': '/product-images/Y-M-026.webp',
-  'Y-M-026-A': '/product-placeholder.svg',
+  'Y-M-026-A': '/product-images/Y-M-026-A.svg', // 原料氛围示意（AI生成，角标明示；JPG原图同名 .jpg，SVG为文本推送载体）
   'Y-M-027': '/product-images/Y-M-027.webp',
   'Y-M-028': '/product-images/Y-M-028.webp',
   'Y-M-029': '/product-images/Y-M-029.webp',
