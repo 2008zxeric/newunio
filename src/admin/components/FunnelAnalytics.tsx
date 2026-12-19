@@ -22,10 +22,11 @@ const STEPS: { key: string; label: string; color: string }[] = [
   { key: 'order_paid', label: '已付款', color: '#D75437' },
 ];
 
-export function FunnelAnalytics() {
+export function FunnelAnalytics({ refreshKey = 0 }: { refreshKey?: number }) {
   const [events, setEvents] = useState<Ev[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [days, setDays] = useState<7 | 30>(30);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -37,13 +38,12 @@ export function FunnelAnalytics() {
           .gte('created_at', since)
           .order('created_at', { ascending: false })
           .limit(10000);
-        if (!error && data) setEvents(data as Ev[]);
-      } catch {
-        /* 静默：漏斗区不阻塞仪表盘 */
-      }
+        if (error) { setFailed(true); setEvents([]); }
+        else if (data) { setFailed(false); setEvents(data as Ev[]); }
+      } catch { setFailed(true); setEvents([]); }
       setLoaded(true);
     })();
-  }, [days]);
+  }, [days, refreshKey]);
 
   const { counts, sessions, paidUsd, waitlist, topViewed, topAdded } = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -100,6 +100,8 @@ export function FunnelAnalytics() {
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
         {!loaded ? (
           <p className="py-5 text-center text-xs text-slate-400">加载中…</p>
+        ) : failed ? (
+          <p className="py-5 text-center text-xs text-red-500">漏斗数据加载失败，请点上方「刷新数据」重试</p>
         ) : events.length === 0 ? (
           <p className="py-5 text-center text-xs text-slate-400">
             暂无埋点数据——客人浏览产品后自动开始统计（无个人信息）
@@ -116,7 +118,7 @@ export function FunnelAnalytics() {
                     <div className="flex-1 h-7 rounded-lg bg-slate-100 overflow-hidden">
                       <div
                         className="h-full rounded-lg transition-all"
-                        style={{ width: `${Math.max(2, (n / max) * 100)}%`, backgroundColor: s.color }}
+                        style={{ width: `${n === 0 ? 0 : Math.max(2, (n / max) * 100)}%`, backgroundColor: s.color }}
                       />
                     </div>
                     <span className="w-14 shrink-0 text-right text-sm font-bold text-[#2D2D2A]">{n}</span>

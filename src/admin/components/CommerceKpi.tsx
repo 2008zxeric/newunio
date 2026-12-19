@@ -6,8 +6,9 @@ import { supabase } from '../../lib/supabase';
 interface Kpi { orders30: number; paid30: number; revenueCny30: number; waitlist: number; members: number; loaded: boolean }
 
 /** 成交 KPI 条：近30天订单/已付款/营收、待处理到货提醒、会员数。管理员 RLS 下直读 orders/members。 */
-export function CommerceKpi() {
+export function CommerceKpi({ refreshKey = 0 }: { refreshKey?: number }) {
   const [k, setK] = useState<Kpi>({ orders30: 0, paid30: 0, revenueCny30: 0, waitlist: 0, members: 0, loaded: false });
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     (async () => {
       try {
@@ -16,8 +17,10 @@ export function CommerceKpi() {
           supabase.from('orders').select('status,total_price,note,created_at').gte('created_at', since).limit(1000),
           supabase.from('members').select('id', { count: 'exact', head: true }),
         ]);
+        if (ord.error || mem.error) { setFailed(true); setK((p) => ({ ...p, loaded: true })); return; }
+        setFailed(false);
         const rows = ord.data || [];
-        const paid = rows.filter((r: any) => ['paid', 'prepared', 'shipped', 'delivered'].includes(r.status) || String(r.note || '').includes('PayPal 已付款'));
+        const paid = rows.filter((r: any) => r.status !== 'cancelled' && (['paid', 'prepared', 'shipped', 'delivered'].includes(r.status) || String(r.note || '').includes('PayPal 已付款')));
         setK({
           orders30: rows.length,
           paid30: paid.length,
@@ -26,15 +29,15 @@ export function CommerceKpi() {
           members: mem.count || 0,
           loaded: true,
         });
-      } catch { setK((p) => ({ ...p, loaded: true })); }
+      } catch { setFailed(true); setK((p) => ({ ...p, loaded: true })); }
     })();
-  }, []);
+  }, [refreshKey]);
   const cards = [
-    { label: '近30天订单', value: k.loaded ? k.orders30 : '…', icon: ShoppingCart, to: '/admin/orders', accent: '#D75437' },
-    { label: '已付款订单', value: k.loaded ? k.paid30 : '…', icon: DollarSign, to: '/admin/orders', accent: '#059669' },
-    { label: '近30天营收 ¥', value: k.loaded ? k.revenueCny30.toLocaleString() : '…', icon: DollarSign, to: '/admin/orders', accent: '#D4AF37' },
-    { label: '到货提醒待补货', value: k.loaded ? k.waitlist : '…', icon: BellRing, to: '/admin/orders', accent: '#F59E0B' },
-    { label: '会员总数', value: k.loaded ? k.members : '…', icon: Users, to: '/admin/members', accent: '#1C39BB' },
+    { label: '近30天订单', value: failed ? '加载失败' : k.loaded ? k.orders30 : '…', icon: ShoppingCart, to: '/admin/orders', accent: '#D75437' },
+    { label: '已付款订单', value: failed ? '—' : k.loaded ? k.paid30 : '…', icon: DollarSign, to: '/admin/orders', accent: '#059669' },
+    { label: '近30天营收 ¥', value: failed ? '—' : k.loaded ? k.revenueCny30.toLocaleString() : '…', icon: DollarSign, to: '/admin/orders', accent: '#D4AF37' },
+    { label: '近30天到货提醒', value: failed ? '—' : k.loaded ? k.waitlist : '…', icon: BellRing, to: '/admin/orders', accent: '#F59E0B' },
+    { label: '会员总数', value: failed ? '—' : k.loaded ? k.members : '…', icon: Users, to: '/admin/members', accent: '#1C39BB' },
   ];
   return (
     <div>
@@ -43,7 +46,7 @@ export function CommerceKpi() {
         {cards.map((c) => (
           <Link key={c.label} to={c.to} className="p-4 rounded-2xl bg-[#1A2E1A] text-white hover:shadow-lg transition-all">
             <c.icon size={16} style={{ color: c.accent }} />
-            <p className="text-2xl font-bold mt-2">{c.value}</p>
+            <p className={`font-bold mt-2 ${failed ? "text-sm text-red-300" : "text-2xl"}`}>{c.value}</p>
             <p className="text-[11px] text-white/60 mt-0.5">{c.label}</p>
           </Link>
         ))}

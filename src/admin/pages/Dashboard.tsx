@@ -142,6 +142,9 @@ export default function AdminDashboard() {
     }
   };
 
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refreshAll = () => { setRefreshKey((k) => k + 1); loadStats(); };
+
   useEffect(() => {
     loadStats();
   }, []);
@@ -461,10 +464,13 @@ export default function AdminDashboard() {
           <AlertCircle size={32} className="mx-auto mb-3 text-red-400" />
           <p className="text-sm text-red-600 font-medium mb-2">加载数据失败</p>
           <p className="text-xs text-red-400 mb-4">{loadError}</p>
-          <button onClick={loadStats} className="px-4 py-2 bg-[#4A7C59] text-white text-sm rounded-xl hover:bg-[#3D6B4A]">
+          <button onClick={refreshAll} className="px-4 py-2 bg-[#4A7C59] text-white text-sm rounded-xl hover:bg-[#3D6B4A]">
             重新加载
           </button>
         </div>
+        <CommerceKpi refreshKey={refreshKey} />
+        <CommerceAnalytics refreshKey={refreshKey} />
+        <FunnelAnalytics refreshKey={refreshKey} />
       </div>
     );
   }
@@ -482,16 +488,16 @@ export default function AdminDashboard() {
             <p className="text-xs text-[#b4aca2] mt-1 font-mono tracking-wider">SUPABASE CONNECTED · 数据实时同步</p>
           </div>
         </div>
-        <button onClick={loadStats} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 text-xs text-[#b4aca2] hover:bg-[#d2c4ad] hover:text-[#2c2a26] transition-all">
+        <button onClick={refreshAll} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 text-xs text-[#b4aca2] hover:bg-[#d2c4ad] hover:text-[#2c2a26] transition-all">
           <RefreshCw size={13} /> 刷新数据
         </button>
       </div>
 
-      <CommerceKpi />
+      <CommerceKpi refreshKey={refreshKey} />
 
-      <CommerceAnalytics />
+      <CommerceAnalytics refreshKey={refreshKey} />
 
-      <FunnelAnalytics />
+      <FunnelAnalytics refreshKey={refreshKey} />
 
       {/* 统计卡片 — 响应式3列 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

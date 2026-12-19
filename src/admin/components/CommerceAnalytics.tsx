@@ -30,10 +30,11 @@ function rank(orders: any[], filter: (o: any) => boolean): RankRow[] {
   return [...map.values()].sort((a, b) => b.qty - a.qty).slice(0, 8);
 }
 
-export function CommerceAnalytics() {
+export function CommerceAnalytics({ refreshKey = 0 }: { refreshKey?: number }) {
   const [hot, setHot] = useState<RankRow[]>([]);
   const [wait, setWait] = useState<RankRow[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -43,16 +44,16 @@ export function CommerceAnalytics() {
           .select('items,status,note')
           .order('created_at', { ascending: false })
           .limit(1000);
-        if (!error && data) {
-          setHot(rank(data, (o) => PAID_STATUSES.includes(o.status) || String(o.note || '').includes('PayPal 已付款')));
+        if (error) { setFailed(true); }
+        else if (data) {
+          setFailed(false);
+          setHot(rank(data, (o) => o.status !== 'cancelled' && (PAID_STATUSES.includes(o.status) || String(o.note || '').includes('PayPal 已付款'))));
           setWait(rank(data, (o) => String(o.note || '').startsWith('到货提醒') && o.status === 'pending'));
         }
-      } catch {
-        /* 静默：分析区不阻塞仪表盘 */
-      }
+      } catch { setFailed(true); }
       setLoaded(true);
     })();
-  }, []);
+  }, [refreshKey]);
 
   const panel = (title: string, icon: React.ReactNode, rows: RankRow[], empty: string, accent: string) => (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -62,6 +63,8 @@ export function CommerceAnalytics() {
       </div>
       {!loaded ? (
         <p className="p-5 text-center text-xs text-slate-400">加载中…</p>
+      ) : failed ? (
+        <p className="p-5 text-center text-xs text-red-500">加载失败，请点上方「刷新数据」重试</p>
       ) : rows.length === 0 ? (
         <p className="p-5 text-center text-xs text-slate-400">{empty}</p>
       ) : (

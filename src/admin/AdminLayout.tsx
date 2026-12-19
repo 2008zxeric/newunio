@@ -493,6 +493,28 @@ export default function AdminLayout() {
             <LayoutDashboard size={20} />
             <span className="text-[9px] font-medium">首页</span>
           </Link>
+          {/* 订单（日常最高频） */}
+          <Link
+            to="/admin/orders"
+            onClick={() => setShowMoreDrawer(false)}
+            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0 ${
+              location.pathname.startsWith('/admin/orders') ? 'text-emerald-600' : 'text-slate-400'
+            }`}
+          >
+            <ClipboardList size={20} />
+            <span className="text-[9px] font-medium">订单</span>
+          </Link>
+          {/* 库存开关（售罄/补货） */}
+          <Link
+            to="/admin/stock"
+            onClick={() => setShowMoreDrawer(false)}
+            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0 ${
+              location.pathname.startsWith('/admin/stock') ? 'text-emerald-600' : 'text-slate-400'
+            }`}
+          >
+            <Package size={20} />
+            <span className="text-[9px] font-medium">库存开关</span>
+          </Link>
           {/* 产品 */}
           <Link
             to="/admin/products"
@@ -501,30 +523,8 @@ export default function AdminLayout() {
               location.pathname.startsWith('/admin/products') ? 'text-emerald-600' : 'text-slate-400'
             }`}
           >
-            <Package size={20} />
-            <span className="text-[9px] font-medium">产品</span>
-          </Link>
-          {/* 库存 */}
-          <Link
-            to="/admin/inventory"
-            onClick={() => setShowMoreDrawer(false)}
-            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0 ${
-              location.pathname.startsWith('/admin/inventory') ? 'text-emerald-600' : 'text-slate-400'
-            }`}
-          >
             <Warehouse size={20} />
-            <span className="text-[9px] font-medium">库存</span>
-          </Link>
-          {/* 评价 */}
-          <Link
-            to="/admin/reviews"
-            onClick={() => setShowMoreDrawer(false)}
-            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0 ${
-              location.pathname.startsWith('/admin/reviews') ? 'text-emerald-600' : 'text-slate-400'
-            }`}
-          >
-            <MessageSquare size={20} />
-            <span className="text-[9px] font-medium">评价</span>
+            <span className="text-[9px] font-medium">产品</span>
           </Link>
           {/* 更多 */}
           <button
