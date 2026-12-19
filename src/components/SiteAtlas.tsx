@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { Globe, MapPin, Search, Sparkles, Navigation, ChevronRight, Compass, ArrowUpRight, Filter, BookOpen, Lock, Footprints , ChevronUp, ChevronDown } from 'lucide-react';
+import { Globe, MapPin, Search, Sparkles, Navigation, ChevronRight, Compass, ArrowUpRight, Filter, BookOpen, Lock, Footprints , ChevronUp, ChevronDown, X, ChevronLeft, Maximize2 } from 'lucide-react';
 import { Country, ProductItem } from '../types';
 import { fetchCountriesFromSupabase, fetchProductsFromSupabase, COUNTRY_COORDS } from '../data/siteDataService';
 import { UnioLogo } from './UnioLogo';
@@ -31,6 +31,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [readerOpen, setReaderOpen] = useState(false);
   const { addToCart } = useCart();
 
   useEffect(() => {
@@ -181,6 +182,27 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
     return products.filter((p) => matchesOrigin(p, selectedCountry))
       .sort((a, b) => (order[a.series] ?? 9) - (order[b.series] ?? 9));
   }, [products, selectedCountry]);
+
+  // 沉浸阅读：点国家卡片/详情大图打开大图+大字日记，上下切换走当前筛选列表
+  const openReader = (c: Country) => { setSelectedCountry(c); setReaderOpen(true); };
+  const readerIndex = selectedCountry ? filteredCountries.findIndex((c) => c.id === selectedCountry.id) : -1;
+  const stepReader = (dir: 1 | -1) => {
+    if (!filteredCountries.length) return;
+    const next = filteredCountries[(readerIndex + dir + filteredCountries.length) % filteredCountries.length];
+    if (next) setSelectedCountry(next);
+  };
+  useEffect(() => {
+    if (!readerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setReaderOpen(false);
+      if (e.key === 'ArrowRight') stepReader(1);
+      if (e.key === 'ArrowLeft') stepReader(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener('keydown', onKey); };
+  }, [readerOpen, readerIndex, filteredCountries]);
 
   const SERIES_LABEL: Record<string, [string, string]> = {
     yuan: ['元 · 单方', 'YUAN · Single'], he: ['合 · 复方', 'HE · Blend'],
@@ -338,7 +360,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
         <div className="lg:col-span-5 space-y-4 max-h-[780px] overflow-y-auto pr-1">
           <div className="text-xs text-[#8C7E6A] font-mono flex items-center justify-between">
             <span>{t(lang, `共 ${showingLabel} 处产地`, `SHOWING ${showingLabel} ORIGIN DESTINATIONS`)}</span>
-            <span>{t(lang, "点击查看详情", "CLICK TO VIEW DETAILS")}</span>
+            <span>{t(lang, "点击卡片放大阅读", "TAP A CARD FOR LARGE VIEW")}</span>
           </div>
 
           {loading ? (
@@ -366,7 +388,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                     {hotCountries.map((c, i) => {
                       const sel = selectedCountry?.id === c.id;
                       return (
-                      <button key={c.id} onClick={() => setSelectedCountry(c)} aria-pressed={sel}
+                      <button key={c.id} onClick={() => openReader(c)} aria-pressed={sel} aria-label={t(lang, `放大阅读 ${c.name_cn}`, `Open ${c.name_en || c.name_cn} in large view`)}
                         className={`group relative overflow-hidden rounded-2xl border text-left min-h-[76px] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${sel ? 'border-[#D4AF37] ring-1 ring-[#D4AF37]/70 shadow-[0_10px_24px_-12px_rgba(140,109,63,0.65)]' : 'border-[#2D2D2A]/10 hover:border-[#d2c4ad] hover:shadow-[0_10px_24px_-14px_rgba(45,45,42,0.45)]'}`}>
                         <img loading="lazy" src={c.scenery_url || c.image_url} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                         <span className={`absolute inset-0 ${sel ? 'bg-gradient-to-t from-[#17251B]/95 via-[#17251B]/55 to-[#17251B]/15' : 'bg-gradient-to-t from-black/85 via-black/45 to-black/10'}`} />
@@ -399,7 +421,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                           const isSelected = selectedCountry?.id === c.id;
                           const n = productCountByCountry.get(c.id) || 0;
                           return (
-                            <button key={c.id} onClick={() => setSelectedCountry(c)}
+                            <button key={c.id} onClick={() => openReader(c)} aria-label={t(lang, `放大阅读 ${c.name_cn}`, `Open ${c.name_en || c.name_cn} in large view`)}
                               className={`relative w-full flex items-center gap-3 px-3 py-2.5 min-h-[52px] text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D4AF37] ${isSelected ? 'bg-[#17251B] text-[#F9F7F2] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-[3px] before:bg-gradient-to-b before:from-[#D4AF37] before:to-[#d2c4ad]' : 'hover:bg-[#F9F7F2] text-[#2D2D2A]'}`}>
                               <img loading="lazy" src={c.scenery_url || c.image_url} alt={c.name_cn} className="w-10 h-10 rounded-xl object-cover shrink-0 bg-[#F7F3EA] ring-1 ring-black/5" />
                               <span className="flex-1 min-w-0">
@@ -425,13 +447,19 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
           {selectedCountry ? (
             <div className="sticky top-24 bg-white rounded-[2rem] border border-[#2D2D2A]/10 p-6 md:p-8 space-y-6 shadow-[0_24px_60px_-28px_rgba(45,45,42,0.35)]">
               {/* Header Photo Showcase */}
-              <div className="relative h-64 md:h-80 rounded-[1.4rem] overflow-hidden ring-1 ring-black/5">
+              <div role="button" tabIndex={0} aria-label={t(lang, '放大阅读该产地', 'Open this origin in large view')}
+                onClick={() => selectedCountry && openReader(selectedCountry)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (selectedCountry) openReader(selectedCountry); } }}
+                className="group relative h-64 md:h-80 rounded-[1.4rem] overflow-hidden ring-1 ring-black/5 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
                 <img key={selectedCountry.id}
                   src={selectedCountry.scenery_url || selectedCountry.image_url}
                   alt={selectedCountry.name_cn}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full bg-black/40 backdrop-blur-md border border-white/25 text-white text-xs font-serif group-hover:bg-black/60 transition-colors">
+                  <Maximize2 className="w-3.5 h-3.5 text-[#d2c4ad]" />{t(lang, '放大阅读', 'Large view')}
+                </span>
 
                 <div className="absolute bottom-4 left-4 right-4 text-white space-y-1">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] text-[#d2c4ad] font-mono">
@@ -548,6 +576,145 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
           )}
         </div>
       </div>
+
+      {/* 沉浸阅读大弹窗：大图 + 大字日记 + 代表作品；关闭/上下切换常驻顶栏 */}
+      {readerOpen && selectedCountry && (
+        <div className="fixed inset-0 z-[95] bg-[#101a13]/97 backdrop-blur-sm overflow-y-auto" role="dialog" aria-modal="true"
+          aria-label={countryName(selectedCountry)} onClick={() => setReaderOpen(false)}>
+          <div className="min-h-full" onClick={(e) => e.stopPropagation()}>
+            {/* 顶栏：上一个 / 名称计数 / 下一个 / 关闭（安全区适配） */}
+            <div className="sticky top-0 z-10 bg-[#101a13]/90 backdrop-blur-md border-b border-[#d2c4ad]/20"
+              style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+              <div className="max-w-5xl mx-auto px-3 md:px-6 h-16 flex items-center gap-2">
+                <button onClick={() => stepReader(-1)} aria-label={t(lang, '上一个产地', 'Previous origin')}
+                  className="shrink-0 w-11 h-11 rounded-full border border-[#d2c4ad]/40 text-[#d2c4ad] flex items-center justify-center hover:bg-[#d2c4ad]/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <div className="flex-1 min-w-0 text-center">
+                  <div className="font-serif text-base md:text-lg text-[#f6f2eb] truncate">{countryName(selectedCountry)}</div>
+                  <div className="font-mono text-[10px] tracking-widest text-[#b4aca2]">
+                    {readerIndex >= 0 ? `${readerIndex + 1} / ${filteredCountries.length}` : ''} · {regionLabel(selectedCountry.sub_region || selectedCountry.region)}
+                  </div>
+                </div>
+                <button onClick={() => stepReader(1)} aria-label={t(lang, '下一个产地', 'Next origin')}
+                  className="shrink-0 w-11 h-11 rounded-full border border-[#d2c4ad]/40 text-[#d2c4ad] flex items-center justify-center hover:bg-[#d2c4ad]/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+                <button onClick={() => setReaderOpen(false)} aria-label={t(lang, '关闭放大阅读', 'Close large view')} autoFocus
+                  className="shrink-0 w-11 h-11 rounded-full bg-[#d2c4ad] text-[#17251B] flex items-center justify-center hover:bg-[#e5d9c3] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <article key={selectedCountry.id} className="max-w-5xl mx-auto px-4 md:px-6 pb-16" style={{ paddingBottom: 'max(4rem, env(safe-area-inset-bottom))' }}>
+              {/* 大图 */}
+              <div className="relative mt-4 md:mt-6 h-[42vh] md:h-[54vh] rounded-[1.6rem] overflow-hidden ring-1 ring-[#d2c4ad]/30 shadow-[0_32px_80px_-32px_rgba(0,0,0,0.8)]">
+                <img src={selectedCountry.scenery_url || selectedCountry.image_url} alt={selectedCountry.name_cn}
+                  className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/70 to-transparent" />
+                <div className="absolute bottom-5 left-5 right-5 md:bottom-7 md:left-8 md:right-8 text-white space-y-2">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] text-[#d2c4ad] font-mono">
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>LAT/LON: {selectedCountry.coordinates ? `${selectedCountry.coordinates[1]}°N, ${selectedCountry.coordinates[0]}°E` : 'LOCAL COORD'}</span>
+                    {selectedCountry.visit_count > 0 && <span>· {t(lang, `到访 ${selectedCountry.visit_count} 次`, `Visited ${selectedCountry.visit_count}x`)}</span>}
+                  </div>
+                  <h2 className="font-serif text-3xl md:text-5xl font-semibold leading-tight">{countryName(selectedCountry)}</h2>
+                  <p className="text-sm text-[#d2c4ad]">{t(lang, '地质及气候特质', 'Geology & climate')}：{regionLabel(selectedCountry.sub_region || selectedCountry.region)}</p>
+                </div>
+              </div>
+
+              {/* 大字正文：易读行高与字号 */}
+              <div className="max-w-3xl mx-auto mt-8 md:mt-10 space-y-8">
+                <section className="space-y-3">
+                  <h3 className="text-xs uppercase tracking-[0.25em] text-[#d2c4ad] font-semibold flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" /><span>{t(lang, '元境地理与蒸馏环境', 'Terroir & Distillation')}</span>
+                  </h3>
+                  <p className="text-base md:text-lg text-[#f0eadf] leading-[1.9]">{atlasDesc(selectedCountry)}</p>
+                  {selectedCountry.technical_info && (
+                    <div className="p-4 rounded-2xl bg-white/5 border border-[#d2c4ad]/25 text-sm text-[#d8d0c2] font-mono leading-relaxed">
+                      ⚙️ {t(lang, '萃取指标', 'Extraction notes')}: {selectedCountry.technical_info}
+                    </div>
+                  )}
+                </section>
+
+                {selectedCountry.eric_diary && (
+                  <section className="p-5 md:p-7 rounded-3xl bg-[#2c2a26] border border-[#d2c4ad]/30 space-y-3">
+                    <div className="flex items-center gap-2 text-sm text-[#d2c4ad] font-serif">
+                      <Compass className="w-4.5 h-4.5" />
+                      <span className="font-semibold tracking-wide">{t(lang, '寻香人 ERIC 寻香日记', 'ERIC\u2019S FIELD JOURNAL')}</span>
+                    </div>
+                    <p className="text-base md:text-[17px] text-[#e8e2d4] leading-[1.95] italic">“{atlasDiary(selectedCountry)}”</p>
+                  </section>
+                )}
+                {selectedCountry.alice_diary && (
+                  <section className="p-5 md:p-7 rounded-3xl bg-[#16211a] border border-[#d2c4ad]/30 space-y-3">
+                    <div className="flex items-center gap-2 text-sm text-[#d2c4ad] font-serif">
+                      <BookOpen className="w-4.5 h-4.5" />
+                      <span className="font-semibold tracking-wide">{t(lang, '创始人 ALICE 芳疗师日记', 'FOUNDER ALICE\u2019S AROMATHERAPY JOURNAL')}</span>
+                    </div>
+                    <p className="text-base md:text-[17px] text-[#e8e2d4] leading-[1.95] italic">“{selectedCountry.alice_diary}”</p>
+                  </section>
+                )}
+
+                {/* 代表作品：可点详情（先关阅读层避免弹窗叠压）、可直接加购 */}
+                <section className="space-y-4">
+                  <h3 className="text-xs uppercase tracking-[0.25em] text-[#d2c4ad] font-semibold flex items-center justify-between gap-3">
+                    <span>{t(lang, `该产地代表作品 · 单方优先 (${relatedProducts.length})`, `Signature Works From This Origin (${relatedProducts.length})`)}</span>
+                    <span className="text-[10px] text-[#b4aca2] tracking-widest">{t(lang, '产地关联', 'ORIGIN LINKED')}</span>
+                  </h3>
+                  {relatedProducts.length === 0 ? (
+                    <p className="text-sm text-[#b4aca2] italic leading-relaxed">{t(lang, '该产地暂无直接标注原产地的在售作品——寻香足迹先行，作品待补。', 'No works are tagged to this origin yet — the journey is recorded, the works are to come.')}</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {relatedProducts.slice(0, 8).map((p) => (
+                        <div key={p.code} onClick={() => { setReaderOpen(false); onSelectProduct && onSelectProduct(p); }}
+                          className="p-3.5 rounded-2xl border border-[#d2c4ad]/25 bg-white/[0.06] hover:bg-white/[0.1] hover:border-[#d2c4ad]/60 transition-colors cursor-pointer flex items-center gap-3.5 group">
+                          <img loading="lazy" src={p.image} alt={p.cn} className="w-14 h-14 rounded-xl object-cover shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="font-serif text-sm font-semibold text-[#f6f2eb] group-hover:text-[#d2c4ad] truncate">{lang === 'en' ? (p.en || p.cn) : p.cn}</div>
+                            <div className="text-[11px] text-[#b4aca2] font-mono truncate">{p.code} · {p.prices[0] ? formatPrice(p.prices[0], currency) : ''}</div>
+                            <div className="mt-1.5 flex items-center gap-1.5">
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#d2c4ad] text-[#17251B] font-serif">{t(lang, SERIES_LABEL[p.series]?.[0] || p.series, SERIES_LABEL[p.series]?.[1] || p.series)}</span>
+                              <span className="text-[10px] text-[#b4aca2] truncate">{p.origin}</span>
+                            </div>
+                          </div>
+                          {p.prices[0] && getStock(p.code) > 0 ? (
+                            <button aria-label={t(lang, '加入购物车', 'Add to cart')}
+                              onClick={(e) => { e.stopPropagation(); addToCart({ code: p.code, cn: p.cn, en: p.en, price: p.prices[0], qty: 1, image: p.image }); }}
+                              className="shrink-0 min-h-[44px] px-4 rounded-full bg-[#D75437] text-white text-xs font-serif hover:bg-[#c4452a] transition-colors">
+                              {t(lang, '加购', 'Add')}
+                            </button>
+                          ) : (
+                            <ArrowUpRight className="w-4 h-4 text-[#d2c4ad] shrink-0" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {relatedProducts.length > 8 && (
+                    <p className="text-xs text-[#b4aca2]">{t(lang, `另有 ${relatedProducts.length - 8} 款来自该产地，可在馆藏按产地搜索查看。`, `${relatedProducts.length - 8} more from this origin — search the collection by origin.`)}</p>
+                  )}
+                </section>
+
+                {/* 底部上下切换（长文读完不用回顶） */}
+                <nav className="flex items-center justify-between gap-3 pt-2">
+                  <button onClick={() => stepReader(-1)} className="min-h-[44px] px-4 rounded-full border border-[#d2c4ad]/40 text-[#d2c4ad] text-sm font-serif inline-flex items-center gap-1.5 hover:bg-[#d2c4ad]/15 transition-colors">
+                    <ChevronLeft className="w-4 h-4" />{t(lang, '上一个产地', 'Previous')}
+                  </button>
+                  <button onClick={() => setReaderOpen(false)} className="min-h-[44px] px-5 rounded-full bg-[#d2c4ad] text-[#17251B] text-sm font-serif hover:bg-[#e5d9c3] transition-colors">
+                    {t(lang, '回到寻香世界', 'Back to atlas')}
+                  </button>
+                  <button onClick={() => stepReader(1)} className="min-h-[44px] px-4 rounded-full border border-[#d2c4ad]/40 text-[#d2c4ad] text-sm font-serif inline-flex items-center gap-1.5 hover:bg-[#d2c4ad]/15 transition-colors">
+                    {t(lang, '下一个产地', 'Next')}<ChevronRight className="w-4 h-4" />
+                  </button>
+                </nav>
+              </div>
+            </article>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
