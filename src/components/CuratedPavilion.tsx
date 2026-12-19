@@ -15,7 +15,7 @@ import { QuickAdd, HoverSecondImage } from './QuickAdd';
  * 面向欧美市场的成熟成品线：UNIO 策展选品、品控、讲产地，现货直付。
  * 与 225 款馆藏陈列（确认库存后付款）严格分开。
  */
-export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any) => void }) {
+export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectProduct?: (p: any) => void; onNavigateTab?: (tab: string) => void }) {
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
   const lang = useLang();
@@ -242,6 +242,12 @@ export function CuratedPavilion({ onSelectProduct }: { onSelectProduct?: (p: any
         {t(lang,'馆藏作品默认每款现货 1 件；超出库存的部分登记到货提醒，补货后联系确认再付款。','Collection works are one piece in stock by default; beyond that, join the waitlist and we confirm before payment when restocked.')}
       </p>
       {/* 产品内页：V2 骨架（严选墨绿金边 + NO. 徽章） */}
+      {onNavigateTab && (
+        <button onClick={() => onNavigateTab('collection')} className="w-full min-h-[56px] rounded-2xl border border-[#8C7E6A]/40 bg-white px-5 py-4 flex items-center justify-between gap-3 text-left hover:border-[#D4AF37] transition-colors">
+          <span className="text-sm text-[#2D2D2A]"><span className="font-serif font-bold">{t(lang,'想看全部？逛完整馆藏 225 款','Want everything? Browse the full 225-work collection')}</span><span className="block text-xs text-[#8C7E6A] mt-0.5">{t(lang,'元 · 合 · 生 · 香四大系列，按产地与场景慢慢找','Four series — search by origin, scene or name')}</span></span>
+          <span className="shrink-0 text-[#D75437]">→</span>
+        </button>
+      )}
       {detail && (
         <DetailShell
           curated

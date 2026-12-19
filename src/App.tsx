@@ -405,10 +405,11 @@ export default function App() {
               <ProductCatalog
                 onSelectProduct={openProduct}
                 initialSeries={collectionSeries}
+                onNavigateTab={setActiveTab}
               />
             )}
 
-            {activeTab === 'pavilion' && <CuratedPavilion onSelectProduct={openProduct} />}
+            {activeTab === 'pavilion' && <CuratedPavilion onSelectProduct={openProduct} onNavigateTab={setActiveTab} />}
 
             {activeTab === 'policies' && <PoliciesPage />}
 

@@ -19,6 +19,7 @@ interface ProductCatalogProps {
   onSelectProduct: (product: ProductItem) => void;
   /** 入口指定的初始系列筛选（如页脚按系列跳转 'yuan'|'he'|'sheng'|'jing'）；null/缺省为全部 */
   initialSeries?: string | null;
+  onNavigateTab?: (tab: string) => void;
 }
 
 const toSeriesFilter = (s?: string | null): SeriesKey | 'all' =>
@@ -42,7 +43,7 @@ const matchesScene = (product: ProductItem, scene: SceneId) => {
   return def.kw.some((k) => hay.includes(k));
 };
 
-export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct, initialSeries }) => {
+export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct, initialSeries, onNavigateTab }) => {
   const [allProducts, setAllProducts] = useState<ProductItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -166,6 +167,12 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
         }
       />
 
+      {onNavigateTab && (
+        <button onClick={() => onNavigateTab('pavilion')} className="w-full min-h-[52px] rounded-2xl bg-[#1A2E1A] text-[#E8E2D5] px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#223a22] transition-colors">
+          <span className="text-sm"><span className="font-serif font-bold">{t(lang,'不知道选哪款？先看本月严选 10 款','Not sure where to start? See this month’s 10 picks')}</span><span className="block text-xs text-[#D5CBB9]/80 mt-0.5">{t(lang,'策展人每月从馆藏中挑出当月最好的作品','Hand-picked from the collection, refreshed monthly')}</span></span>
+          <span className="shrink-0 text-[#D4AF37]">→</span>
+        </button>
+      )}
       {/* Filter & Search Bar */}
       <div className="bg-[#FFFFFF] border border-[#2D2D2A]/12 rounded-3xl p-5 md:p-6 space-y-4 shadow-sm relative overflow-hidden">
         
