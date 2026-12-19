@@ -457,14 +457,14 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Floating App Bottom Bar for Quick Mobile Navigation */}
       <div className="fixed bottom-0 left-0 right-0 z-40 xl:hidden bg-[#121E15]/82 glass-dock border-t border-[#C5B49A]/30 px-1 sm:px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] flex items-stretch justify-around shadow-2xl font-sans no-print" role="navigation" aria-label={t(lang, '主导航', 'Main navigation')}>
-        {navItems.filter((i) => ['home', 'collection', 'pavilion', 'atlas', 'ai-consult', 'profile'].includes(i.id)).map((item) => {
+        {navItems.filter((i) => ['home', 'collection', 'pavilion', 'atlas', 'ai-consult', 'story', 'profile'].includes(i.id)).map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           return (
             <button
               key={item.id}
               onClick={() => handleSelectTab(item.id)}
-              className={`flex-1 flex flex-col items-center justify-center min-h-[52px] min-w-[48px] py-1.5 px-1 rounded-xl transition-all relative cursor-pointer ${
+              className={`flex-1 flex flex-col items-center justify-center min-h-[52px] min-w-[44px] py-1.5 px-0.5 rounded-xl transition-all relative cursor-pointer ${
                 isActive ? 'text-[#E8DAC8]' : 'text-[#C5B49A]/60 hover:text-[#E8DAC8]'
               }`}
             >
