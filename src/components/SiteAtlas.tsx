@@ -9,6 +9,8 @@ import { LogoWatermark } from './LogoWatermark';
 import { useLang, t } from '../lib/useLang';
 import { ATLAS_EN } from '../data/atlasEn';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
+import { useCart } from '../context/CartContext';
+import { getStock } from '../data/commerce';
 
 interface SiteAtlasProps {
   onSelectProduct?: (product: ProductItem) => void;
@@ -28,6 +30,8 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const { addToCart } = useCart();
 
   useEffect(() => {
     async function loadData() {
@@ -151,16 +155,49 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
     }
   }, [filteredCountries]);
 
-  // Find products associated with selected country
+  const matchesOrigin = (p: ProductItem, c: Country) =>
+    Boolean(p.origin) && (p.origin.includes(c.name_cn) ||
+      (c.name_en ? p.origin.toLowerCase().includes(c.name_en.toLowerCase()) : false));
+
+  // 每处产地的代表作品数（列表徽章 + 热门置顶依据）
+  const productCountByCountry = useMemo(() => {
+    const m = new Map<string, number>();
+    countries.forEach((c) => m.set(c.id, products.filter((p) => matchesOrigin(p, c)).length));
+    return m;
+  }, [countries, products]);
+
+  // 热门产地：代表作品最多的 8 处，置顶横滑直达，免长列表下翻
+  const hotCountries = useMemo(() =>
+    [...filteredCountries]
+      .filter((c) => (productCountByCountry.get(c.id) || 0) > 0)
+      .sort((a, b) => (productCountByCountry.get(b.id) || 0) - (productCountByCountry.get(a.id) || 0))
+      .slice(0, 8),
+  [filteredCountries, productCountByCountry]);
+
+  // 国家详情代表产品：单方（元）优先，其次合/生/香
   const relatedProducts = useMemo(() => {
     if (!selectedCountry) return [];
-    return products.filter((p) => {
-      return (
-        p.origin.includes(selectedCountry.name_cn) ||
-        (selectedCountry.name_en && p.origin.toLowerCase().includes(selectedCountry.name_en.toLowerCase()))
-      );
-    });
+    const order: Record<string, number> = { yuan: 0, he: 1, sheng: 2, jing: 3 };
+    return products.filter((p) => matchesOrigin(p, selectedCountry))
+      .sort((a, b) => (order[a.series] ?? 9) - (order[b.series] ?? 9));
   }, [products, selectedCountry]);
+
+  const SERIES_LABEL: Record<string, [string, string]> = {
+    yuan: ['元 · 单方', 'YUAN · Single'], he: ['合 · 复方', 'HE · Blend'],
+    sheng: ['生 · 纯露', 'SHENG · Hydrosol'], jing: ['香 · 空间', 'XIANG · Space'],
+  };
+
+  // 左侧按大洲/区域分组（搜索或选定区域时自动展开）
+  const groupedCountries = useMemo(() => {
+    const groups = new Map<string, Country[]>();
+    filteredCountries.forEach((c) => {
+      const g = isAntarctica(c) ? '南极洲' : (c.region || c.sub_region || '其他');
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g)!.push(c);
+    });
+    return [...groups.entries()];
+  }, [filteredCountries]);
+  const forceOpen = Boolean(searchQuery.trim()) || selectedRegion !== 'all';
 
   const REGIONS = activeTab === 'global' 
     ? ['all', '欧洲', '亚洲', '非洲', '美洲', '大洋洲', '南极洲'] 
@@ -307,76 +344,55 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
               {t(lang, "未搜索到匹配的寻香地标，请尝试切换关键字。", "No matching origins found. Try a different keyword.")}
             </div>
           ) : (
-            filteredCountries.map((c) => {
-              const isSelected = selectedCountry?.id === c.id;
-              return (
-                <div
-                  key={c.id}
-                  onClick={() => setSelectedCountry(c)}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-3 ${
-                    isSelected
-                      ? 'bg-[#2D2D2A] text-[#F9F7F2] border-[#d2c4ad] shadow-lg scale-[1.01]'
-                      : 'bg-white hover:bg-[#F9F7F2] text-[#2D2D2A] border-[#2D2D2A]/10'
-                  }`}
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 relative bg-gray-200">
-                      <img loading="lazy"
-                        src={c.scenery_url || c.image_url}
-                        alt={c.name_cn}
-                        className="w-full h-full object-cover"
-                      />
-                      {isSelected && (
-                        <div className="absolute inset-0 bg-[#d2c4ad]/20 border-2 border-[#d2c4ad] rounded-xl" />
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <h3 className={`font-serif font-medium text-base truncate ${isSelected ? 'text-[#d2c4ad]' : 'text-[#2D2D2A]'}`}>
-                          {countryName(c)}
-                        </h3>
-                        <span className={`text-[10px] px-2 py-0.5 rounded ${isSelected ? 'bg-white/10 text-[#d2c4ad]' : 'bg-[#2D2D2A]/5 text-[#8C7E6A]'}`}>
-                          {regionLabel(c.sub_region || c.region)}
-                        </span>
-                      </div>
-                      {/* 原产地到访次数（0 次 → UNLOCKED 待解锁） */}
-                      <div className="flex items-center gap-1.5">
-                        {c.visit_count > 0 ? (
-                          <span className={`inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border ${isSelected ? 'bg-[#d2c4ad]/20 text-[#d2c4ad] border-[#d2c4ad]/40' : 'bg-[#F7F3EA] text-[#8C6D3F] border-[#d2c4ad]/60 shadow-sm'}`}>
-                            <Footprints className="w-3 h-3" />
-                            <span>{t(lang, `原产地到访 ${c.visit_count} 次`, `Visited ${c.visit_count} ${c.visit_count === 1 ? "time" : "times"}`)}</span>
-                          </span>
-                        ) : (
-                          <span className={`inline-flex items-center gap-1 text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border ${isSelected ? 'bg-white/5 text-[#8a857a] border-white/15' : 'bg-[#F1EFEA] text-[#A39D93] border-[#2D2D2A]/15'}`}>
-                            <Lock className="w-3 h-3" />
-                            <span>{t(lang, "待探访", "TO BE EXPLORED")}</span>
-                          </span>
-                        )}
-                      </div>
-                      <p className={`text-xs line-clamp-1 ${isSelected ? 'text-[#b4aca2]' : 'text-[#8C7E6A]'}`}>
-                        {atlasDesc(c)}
-                      </p>
-                    </div>
-
-                    <ChevronRight className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-[#d2c4ad]' : 'text-[#2D2D2A]/30'}`} />
+            <div className="space-y-4">
+              {/* 热门产地置顶：代表作品最多，直达免下翻 */}
+              {!forceOpen && hotCountries.length > 0 && (
+                <div>
+                  <div className="text-[10px] font-mono tracking-widest text-[#8C7E6A] mb-2">{t(lang, '代表作品最多的产地', 'TOP ORIGINS BY WORKS')}</div>
+                  <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+                    {hotCountries.map((c) => (
+                      <button key={c.id} onClick={() => setSelectedCountry(c)}
+                        className={`shrink-0 px-3 py-2 rounded-full text-xs font-serif border transition-all ${selectedCountry?.id === c.id ? 'bg-[#2D2D2A] text-[#d2c4ad] border-[#d2c4ad]' : 'bg-white text-[#2D2D2A] border-[#2D2D2A]/15 hover:border-[#8C7E6A]'}`}>
+                        {countryName(c)} <span className="font-mono text-[10px] opacity-70">{productCountByCountry.get(c.id)}</span>
+                      </button>
+                    ))}
                   </div>
-
-                  {/* 寻香人 ERIC 寻香旅记（每个国家卡片下方） */}
-                  {c.eric_diary && (
-                    <div className={`pt-3 border-t ${isSelected ? 'border-[#d2c4ad]/20' : 'border-[#2D2D2A]/10'}`}>
-                      <div className={`flex items-center gap-1.5 text-[10px] font-serif font-semibold tracking-wide ${isSelected ? 'text-[#d2c4ad]' : 'text-[#B08968]'}`}>
-                        <Compass className="w-3 h-3" />
-                        <span>{t(lang, "寻香人 ERIC 寻香旅记", "ERIC\u2019S FIELD NOTES")}</span>
-                      </div>
-                      <p className={`mt-1.5 text-[11px] leading-relaxed font-serif italic ${isSelected ? 'text-[#b4aca2]' : 'text-[#8C7E6A]'}`}>
-                        “{atlasDiary(c)}”
-                      </p>
-                    </div>
-                  )}
                 </div>
-              );
-            })
+              )}
+              {/* 大洲/区域分组折叠 + 紧凑行 */}
+              {groupedCountries.map(([group, list]) => {
+                const open = forceOpen || openGroups[group] || list.some((c) => c.id === selectedCountry?.id);
+                return (
+                  <div key={group} className="rounded-2xl border border-[#2D2D2A]/10 bg-white overflow-hidden">
+                    <button onClick={() => setOpenGroups((g) => ({ ...g, [group]: !open }))}
+                      className="w-full flex items-center justify-between px-4 py-3 min-h-[44px] bg-[#F9F7F2] text-left">
+                      <span className="font-serif text-sm text-[#2D2D2A]">{regionLabel(group)} <span className="font-mono text-[10px] text-[#8C7E6A]">{list.length}</span></span>
+                      {open ? <ChevronUp className="w-4 h-4 text-[#8C7E6A]" /> : <ChevronDown className="w-4 h-4 text-[#8C7E6A]" />}
+                    </button>
+                    {open && (
+                      <div className="divide-y divide-[#2D2D2A]/5">
+                        {list.map((c) => {
+                          const isSelected = selectedCountry?.id === c.id;
+                          const n = productCountByCountry.get(c.id) || 0;
+                          return (
+                            <button key={c.id} onClick={() => setSelectedCountry(c)}
+                              className={`w-full flex items-center gap-3 px-3 py-2.5 min-h-[52px] text-left transition-colors ${isSelected ? 'bg-[#2D2D2A] text-[#F9F7F2]' : 'hover:bg-[#F9F7F2] text-[#2D2D2A]'}`}>
+                              <img loading="lazy" src={c.scenery_url || c.image_url} alt={c.name_cn} className="w-10 h-10 rounded-lg object-cover shrink-0 bg-gray-200" />
+                              <span className="flex-1 min-w-0">
+                                <span className={`block font-serif text-sm truncate ${isSelected ? 'text-[#d2c4ad]' : ''}`}>{countryName(c)}</span>
+                                <span className={`block text-[10px] truncate ${isSelected ? 'text-[#b4aca2]' : 'text-[#8C7E6A]'}`}>{regionLabel(c.sub_region || c.region)}{c.visit_count > 0 ? ` · ${t(lang, `到访 ${c.visit_count} 次`, `Visited ${c.visit_count}x`)}` : ''}</span>
+                              </span>
+                              {n > 0 && <span className={`shrink-0 text-[10px] font-mono px-2 py-0.5 rounded-full ${isSelected ? 'bg-[#d2c4ad]/20 text-[#d2c4ad]' : 'bg-[#F7F3EA] text-[#8C6D3F] border border-[#d2c4ad]/60'}`}>{t(lang, `${n} 款作品`, `${n} works`)}</span>}
+                              <ChevronRight className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#d2c4ad]' : 'text-[#2D2D2A]/30'}`} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
 
@@ -452,15 +468,15 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
               {/* Connected Products */}
               <div className="space-y-3 pt-2">
                 <h4 className="text-xs uppercase tracking-widest text-[#2D2D2A] font-semibold flex items-center justify-between">
-                  <span>{t(lang, `来自该地标的 UNIO 元香作品 (${relatedProducts.length})`, `UNIO Works From This Origin (${relatedProducts.length})`)}</span>
+                  <span>{t(lang, `该产地代表作品 · 单方优先 (${relatedProducts.length})`, `Signature Works From This Origin (${relatedProducts.length})`)}</span>
                   <span className="text-[10px] text-[#8C7E6A]">{t(lang, "产地关联", "ORIGIN LINKED")}</span>
                 </h4>
 
                 {relatedProducts.length === 0 ? (
-                  <p className="text-xs text-[#8C7E6A] italic">{t(lang, "暂无直接标注作品，可通过主目录查看该产地定制配方。", "No works are tagged to this origin yet. Browse the catalog for blends from this region.")}</p>
+                  <p className="text-xs text-[#8C7E6A] italic">{t(lang, "该产地暂无直接标注原产地的在售作品——寻香足迹先行，作品待补。", "No works are tagged to this origin yet — the journey is recorded, the works are to come.")}</p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {relatedProducts.map((p) => (
+                    {relatedProducts.slice(0, 8).map((p) => (
                       <div
                         key={p.code}
                         onClick={() => onSelectProduct && onSelectProduct(p)}
@@ -478,11 +494,26 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                           <div className="text-[10px] text-[#8C7E6A] font-mono truncate">
                             {p.code} · {p.prices[0] ? formatPrice(p.prices[0], currency) : ''}
                           </div>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#2D2D2A] text-[#d2c4ad] font-serif">{t(lang, SERIES_LABEL[p.series]?.[0] || p.series, SERIES_LABEL[p.series]?.[1] || p.series)}</span>
+                            <span className="text-[9px] text-[#8C7E6A] truncate">{p.origin}</span>
+                          </div>
                         </div>
-                        <ArrowUpRight className="w-3.5 h-3.5 text-[#8C7E6A] opacity-0 group-hover:opacity-100 transition-opacity" />
+                        {p.prices[0] && getStock(p.code) > 0 ? (
+                          <button aria-label={t(lang, '加入购物车', 'Add to cart')}
+                            onClick={(e) => { e.stopPropagation(); addToCart({ code: p.code, cn: p.cn, en: p.en, price: p.prices[0], qty: 1, image: p.image }); }}
+                            className="shrink-0 min-h-[44px] px-3 rounded-full bg-[#2D2D2A] text-[#d2c4ad] text-[11px] font-serif hover:bg-[#8C7E6A] hover:text-white transition-colors">
+                            {t(lang, '加购', 'Add')}
+                          </button>
+                        ) : (
+                          <ArrowUpRight className="w-3.5 h-3.5 text-[#8C7E6A] shrink-0" />
+                        )}
                       </div>
                     ))}
                   </div>
+                )}
+                {relatedProducts.length > 8 && (
+                  <p className="text-[10px] text-[#8C7E6A]">{t(lang, `另有 ${relatedProducts.length - 8} 款来自该产地，可在馆藏按产地搜索查看。`, `${relatedProducts.length - 8} more from this origin — search the collection by origin.`)}</p>
                 )}
               </div>
             </div>
