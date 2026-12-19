@@ -44,7 +44,7 @@ export function MemberDashboard() {
             <div>
               <p className="text-[10px] text-white/70 tracking-widest">{t(lang, 'UNIO 会员等级', 'UNIO Membership')}</p>
               <h3 className="font-serif text-xl font-bold text-white">
-                {lvl(level)} <span className="text-xs font-normal text-white/70">{level.name}</span>
+                {lvl(level)}{lang !== 'en' && <> <span className="text-xs font-normal text-white/70">{level.name}</span></>}
               </h3>
             </div>
           </div>
@@ -68,7 +68,7 @@ export function MemberDashboard() {
         </div>
         {nextLevel && (
           <p className="text-[10px] text-white/50">
-            {t(lang, '升级', 'Next')} {lvl(nextLevel)}：{nextLevel.threshold} {t(lang, '积分', 'pts')} · {nextLevel.discount < 1 ? off(nextLevel.discount) : t(lang, '原价', 'Full price')} · {ben(nextLevel.benefits[0])}
+            {t(lang, '升级', 'Next')} {lvl(nextLevel)}：{nextLevel.threshold} {t(lang, '积分', 'pts')} · {nextLevel.discount < 1 ? off(nextLevel.discount) : t(lang, '原价', 'Full price')}{ben(nextLevel.benefits[0]) !== off(nextLevel.discount) && <> · {ben(nextLevel.benefits[0])}</>}
           </p>
         )}
 

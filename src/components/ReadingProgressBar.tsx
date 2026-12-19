@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen } from 'lucide-react';
+import { useLang, t } from '../lib/useLang';
 
 interface ReadingProgressBarProps {
   activeTab?: string;
 }
 
 export const ReadingProgressBar: React.FC<ReadingProgressBarProps> = ({ activeTab }) => {
+  const lang = useLang();
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isScrolling, setIsScrolling] = useState(false);
 
@@ -59,7 +61,7 @@ export const ReadingProgressBar: React.FC<ReadingProgressBarProps> = ({ activeTa
             className="fixed top-3 right-4 sm:right-8 z-[100] bg-[#1C2E20]/90 backdrop-blur-md border border-[#C5B49A]/40 text-[#E8DAC8] px-3 py-1 rounded-full text-[11px] font-mono shadow-lg flex items-center gap-1.5 pointer-events-none"
           >
             <BookOpen className="w-3 h-3 text-[#C5B49A]" />
-            <span>阅读进度</span>
+            <span>{t(lang, '阅读进度', 'Reading')}</span>
             <span className="font-bold text-[#C5B49A]">{Math.round(scrollProgress)}%</span>
           </motion.div>
         )}
