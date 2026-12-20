@@ -243,7 +243,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                 <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
                   {cart.length === 0 ? (
                     <div className="text-center py-16 text-slate-400 text-sm space-y-3">
-                      <ShoppingBag className="w-12 h-12 mx-auto opacity-30" />
+                      <img src="/henry-mascot.svg" alt="Henry" className="w-20 h-20 mx-auto rounded-full object-cover ring-2 ring-[#D4AF37]/50" />
                       <p className="font-serif text-[#2D2D2A]">{t(lang, '购物车还是空的', 'Your cart is empty')}</p>
                       <p className="text-xs leading-relaxed">{t(lang, '从本月严选开始，或按夜晚、晨间、专注的时刻去馆藏找香。', 'Start with this month’s picks, or shop the collection by moment.')}</p>
                       <div className="flex flex-wrap justify-center gap-2 pt-1">

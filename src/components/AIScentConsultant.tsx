@@ -458,7 +458,7 @@ export const AIScentConsultant: React.FC<AIScentConsultantProps> = ({ onSelectPr
                 <span className="text-xs text-[#8a8578]">{L('基础 1 / 3', 'Step 1 of 3')}</span>
               </div>
               <div className="pt-8 sm:pt-12 text-center">
-                <div className="flex justify-center mb-6"><UnioLogo className="w-12 h-12 opacity-90" /></div>
+                <div className="flex flex-col items-center mb-6"><img src="/henry-mascot.svg" alt="Henry" className="w-16 h-16 rounded-full object-cover ring-2 ring-[#D4AF37]/60 shadow-sm" /><span className="mt-2 text-[11px] tracking-widest text-[#8a8578]">{L('HENRY · 寻香向导陪你调配', 'HENRY · YOUR SCENT GUIDE')}</span></div>
                 <h1 className="font-serif text-3xl sm:text-4xl leading-snug text-[#1A2E1A]">
                   {L(g.cn, g.en)}{lang === 'en' ? ',' : '，'}<br />
                   {L('你想让自己回到什么状态？', 'what state would you like to return to?')}

@@ -238,6 +238,8 @@ export default function App() {
   const [directCheckoutItems, setDirectCheckoutItems] = useState<any[] | null>(null);
   const { cart, cartTotal } = useCart();
   const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
+  const cartUsd = cart.reduce((a, i) => { const c = CURATED_PRODUCTS.find((x) => x.code === i.code); return a + (c ? c.priceUsd : usdInt(parseCnyPrice(i.price))) * i.qty; }, 0);
+  const shipGap = Math.max(0, 49 - cartUsd);
   const [cartToast, setCartToast] = useState(false);
   const prevCartCount = React.useRef(cartCount);
   useEffect(() => {
@@ -315,9 +317,17 @@ export default function App() {
 
       {/* 独立站公告条：包邮门槛 + 发货时效 + 安全支付 */}
       <div className="bg-[#2c2a26] text-[#d2c4ad] text-center text-[10px] sm:text-xs py-2 px-3 sm:px-4 whitespace-nowrap overflow-hidden text-ellipsis tracking-wide no-print">
+        {cartCount > 0 ? (
+          <button onClick={() => setCartOpen(true)} className="min-h-[24px] hover:text-[#FAF8F5] transition-colors">
+            {shipGap > 0
+              ? (lang === 'zh' ? `购物车还差 $${shipGap % 1 ? shipGap.toFixed(2) : shipGap} 免邮 · 点此查看` : `$${shipGap % 1 ? shipGap.toFixed(2) : shipGap} away from free shipping · View cart`)
+              : (lang === 'zh' ? '已满 $49，本单免邮 · 点此结账' : 'Free shipping unlocked ($49+) · Checkout')}
+          </button>
+        ) : (<>
         {lang !== 'zh' && 'Free shipping over $49 · GC-MS lab-tested · COA on file · Secure PayPal checkout'}
         {lang === 'bi' && <span className="hidden sm:inline text-[#b4aca2]">　满 $49 包邮 · 中国发货</span>}
         {lang === 'zh' && '满 $49 包邮 · GC-MS 实验室检测 · 每批次 COA 归档 · PayPal 安全支付'}
+        </>)}
       </div>
 
       {/* Top Header（直接挂根容器，sticky 才能相对视口固定） */}
@@ -541,6 +551,10 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-4">
+              <button onClick={() => setActiveTab('story')} className="flex items-center gap-2 min-h-[44px] hover:text-[#2D2D2A] transition-colors" title={lang==='en'?'Meet Henry, our scent guide':'认识寻香向导 Henry'}>
+                <img src="/henry-mascot.svg" alt="Henry" className="w-8 h-8 rounded-full object-cover ring-1 ring-[#D4AF37]/60" loading="lazy" />
+                <span className="hidden sm:inline">{lang==='en'?'Henry · Scent Guide':'Henry · 寻香向导'}</span>
+              </button>
               <span className="font-mono text-[10px] text-[#8C7E6A]">© {YEAR_RANGE_TEXT} UNIO AROMA</span>
               <button
                 onClick={scrollToTop}
