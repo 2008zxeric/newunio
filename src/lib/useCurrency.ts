@@ -30,12 +30,16 @@ export function parseCnyPrice(priceStr: unknown): number {
   return m ? parseFloat(m[1].replace(/,/g, '')) || 0 : 0;
 }
 
-/** 把 ¥580/5ml 这类价格串按货币模式显示 */
+/** 把 ¥580/5ml 这类价格串按货币模式显示；USD 模式下中文计量单位同步英译（¥428/件 → $59/each） */
 export function formatPrice(priceStr: string, cur: Currency): string {
   if (cur === 'CNY') return priceStr;
   const m = String(priceStr).match(/¥\s*([0-9.]+)\s*(\/.*)?/);
   if (!m) return priceStr;
-  return `$${usdInt(parseFloat(m[1]))}${m[2] || ''}`;
+  const unit = (m[2] || '')
+    .replace(/件/g, 'each')
+    .replace(/套/g, 'set')
+    .replace(/盒/g, 'box');
+  return `$${usdInt(parseFloat(m[1]))}${unit}`;
 }
 
 /** 把人民币金额数值按货币模式显示（购物车合计等） */

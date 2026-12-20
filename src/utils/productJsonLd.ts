@@ -1,12 +1,14 @@
 import type { ProductItem, SeriesKey } from '../types';
+import { usdInt } from '../lib/useCurrency';
 
 /**
  * Product JSON-LD（schema.org）构建器。
  * 供产品详情弹窗打开时注入 <script type="application/ld+json">，
  * 让搜索引擎理解每一款作品的名称、价格、产地与系列归属。
  *
- * 注意：本站暂无产品独立详情页 URL（路线图第 ③ 项），故暂不写 url 字段；
- * 待详情页 URL 落地后再补。
+ * 口径与前台一致（2026-12-19 运维批次）：默认 EN+USD、英文名作主名、
+ * offers 为美元整数价（¥7.2/$，与 PayPal 实收一致）、
+ * url 指向产品直达链接 #/collection?product=CODE（2026-12-16 已上线）。
  */
 
 const SERIES_LABEL: Record<SeriesKey, string> = {
@@ -37,20 +39,25 @@ export function buildProductJsonLd(product: ProductItem): Record<string, unknown
       : `${SITE_ORIGIN}${product.image.startsWith('/') ? '' : '/'}${product.image}`
     : undefined;
 
+  const productUrl = product.code
+    ? `${SITE_ORIGIN}/#/collection?product=${encodeURIComponent(product.code)}`
+    : undefined;
+
   const offers: Record<string, unknown>[] = [];
   for (const spec of product.prices || []) {
     const parsed = parsePriceSpec(spec);
     if (!parsed) continue;
     offers.push({
       '@type': 'Offer',
-      price: parsed.price,
-      priceCurrency: 'CNY',
+      url: productUrl,
+      price: usdInt(parsed.price),
+      priceCurrency: 'USD',
       availability:
         product.stock === 0
           ? 'https://schema.org/OutOfStock'
           : 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
-      name: `${product.cn} ${parsed.specLabel}`,
+      name: `${product.en || product.cn} ${parsed.specLabel.replace(/件/g, 'each').replace(/套/g, 'set').replace(/盒/g, 'box')}`,
     });
   }
 
@@ -63,8 +70,9 @@ export function buildProductJsonLd(product: ProductItem): Record<string, unknown
     '@context': 'https://schema.org',
     '@type': 'Product',
     sku: product.code,
-    name: product.cn,
-    alternateName: product.en || undefined,
+    url: productUrl,
+    name: product.en || product.cn,
+    alternateName: product.en ? product.cn : undefined,
     description: description || undefined,
     category: SERIES_LABEL[product.series],
     brand: { '@type': 'Organization', name: 'UNIO 元香', url: `${SITE_ORIGIN}/` },

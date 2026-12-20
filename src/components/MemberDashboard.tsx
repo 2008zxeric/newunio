@@ -55,7 +55,7 @@ export function MemberDashboard() {
       {/* 进度条 */}
       <div className="px-5 py-4 space-y-3">
         <div className="flex justify-between text-[11px] text-[#d2c4ad]/80">
-          <span>{t(lang, '当前权益', 'Current benefit')}：{level.discount < 1 ? off(level.discount) : t(lang, '基础会员权益', 'Member benefits')}</span>
+          <span>{t(lang, '当前权益', 'Current benefit')}{lang === 'en' ? ': ' : '：'}{level.discount < 1 ? off(level.discount) : t(lang, '基础会员权益', 'Member benefits')}</span>
           <span>
             {nextLevel ? t(lang, `距 ${nextLevel.cn} 还差 ${Math.max(0, nextLevel.threshold - points)} 积分`, `${Math.max(0, nextLevel.threshold - points)} pts to ${lvl(nextLevel)}`) : t(lang, '已达最高等级', 'Top tier reached')}
           </span>
@@ -68,7 +68,7 @@ export function MemberDashboard() {
         </div>
         {nextLevel && (
           <p className="text-[10px] text-white/50">
-            {t(lang, '升级', 'Next')} {lvl(nextLevel)}：{nextLevel.threshold} {t(lang, '积分', 'pts')} · {nextLevel.discount < 1 ? off(nextLevel.discount) : t(lang, '原价', 'Full price')}{ben(nextLevel.benefits[0]) !== off(nextLevel.discount) && <> · {ben(nextLevel.benefits[0])}</>}
+            {t(lang, '升级', 'Next')} {lvl(nextLevel)}{lang === 'en' ? ': ' : '：'}{nextLevel.threshold} {t(lang, '积分', 'pts')} · {nextLevel.discount < 1 ? off(nextLevel.discount) : t(lang, '原价', 'Full price')}{ben(nextLevel.benefits[0]) !== off(nextLevel.discount) && <> · {ben(nextLevel.benefits[0])}</>}
           </p>
         )}
 

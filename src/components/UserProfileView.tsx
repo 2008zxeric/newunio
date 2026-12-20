@@ -266,8 +266,7 @@ const [profile, setProfile] = useState<UserHealthProfile>(() => {
       <div className="mt-4 bg-white rounded-3xl border border-[#C5B49A]/20 p-6 space-y-4 shadow-sm">
         <h3 className="font-serif font-bold text-base text-[#2D2D2A]">{t(lang, '尊享礼遇', 'Member benefits')}</h3>
         <div className="space-y-2 text-xs text-[#8C7E6A]">
-          <p>{t(lang, '当前等级', 'Current tier')}: <span className="font-bold text-[#704B14]">{lang === 'en' ? memberData.level.name : lang === 'zh' ? memberData.level.cn : `${memberData.level.cn} (${memberData.level.name})`}</span></p>
-          <p>{t(lang, '专属折扣', 'Member discount')}: <span className="font-bold text-[#704B14]">{memberData.level.discount < 1 ? t(lang, `${(memberData.level.discount * 100).toFixed(0)} 折`, `${Math.round((1 - memberData.level.discount) * 100)}% off`) : t(lang, '无折扣（基础权益）', 'No discount yet (base benefits)')}</span></p>
+          {/* 当前等级与折扣已在上方 MemberDashboard 展示，此处不重复（2026-12-19 运维去重） */}
           <p>{t(lang, '每月专属香氛样册', 'Monthly scent samples')}: <span className="font-bold text-[#704B14]">{memberData.level.samplesCount} {t(lang, '份', 'sets')}</span></p>
           {memberData.isOverride && <p className="text-[10px] text-[#D75437]">{t(lang, '（管理员指定等级）', '(Tier set by our team)')}</p>}
         </div>
