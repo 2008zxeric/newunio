@@ -221,8 +221,9 @@ button, a { touch-action: manipulation; }
 @media(hover:hover){.btn-sweep:hover::before{transform:translateX(120%)}}
 /* 3) 卡片编辑感：图片暖灰→彩色 + 慢缩放，卡片微抬 */
 .card-lift{transition:transform .5s cubic-bezier(.22,.61,.36,1),box-shadow .5s ease}
-.card-lift img{filter:saturate(.82) sepia(.12);transition:filter .6s ease,transform .8s cubic-bezier(.22,.61,.36,1)}
-@media(hover:hover){.card-lift:hover{transform:translateY(-4px)}.card-lift:hover img{filter:saturate(1.05) sepia(0)}}
+.card-lift img{transition:filter .6s ease,transform .8s cubic-bezier(.22,.61,.36,1)}
+/* 产品为中心：降饱和只在可 hover 的桌面作过渡，手机/Pad 无 hover 时产品保持真实色彩 */
+@media(hover:hover) and (pointer:fine){.card-lift img{filter:saturate(.9) sepia(.06)}.card-lift:hover{transform:translateY(-4px)}.card-lift:hover img{filter:saturate(1.03) sepia(0)}}
 @media(prefers-reduced-motion:reduce){.origin-marquee-track{animation:none}.btn-sweep::before{display:none}.card-lift,.card-lift img{transition:none}}
 
 /* ═══ ui-ux-pro-max 核查批（2026-12-21，品牌规则优先）═══ */
@@ -234,3 +235,8 @@ button:disabled{cursor:not-allowed;opacity:.55}
 @media(hover:none){button:active,[role="button"]:active{transform:scale(.98)}}
 /* 跑马灯键盘/触摸聚焦时暂停（auto-rotation controls） */
 .origin-marquee:focus-within .origin-marquee-track{animation-play-state:paused}
+
+/* ═══ 克制批（2026-12-21，Eric：不要过度、不抢产品焦点）═══ */
+/* 后台纯图标按钮（关闭/刷新等 p-1~p-2）触摸目标放大：只扩命中区与居中，不改图标大小与配色 */
+.admin-app button:has(> svg:only-child){min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:1023px){.admin-app button:has(> svg:only-child){min-width:44px;min-height:44px}}
