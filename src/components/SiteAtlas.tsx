@@ -12,6 +12,7 @@ import { useCurrency, formatPrice } from '../lib/useCurrency';
 import { useCart } from '../context/CartContext';
 import { getStock } from '../data/commerce';
 import { BrandStoryEntry } from './BrandStoryEntry';
+import { originEn } from '../lib/originEn';
 
 interface SiteAtlasProps {
   onSelectProduct?: (product: ProductItem) => void;
@@ -210,16 +211,30 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
     sheng: ['生 · 纯露', 'SHENG · Hydrosol'], jing: ['香 · 空间', 'XIANG · Space'],
   };
 
-  // 左侧按大洲/区域分组（搜索或选定区域时自动展开）
+  // 左侧按大洲/区域分组（搜索或选定区域时自动展开）。
+  // 分组口径与上方筛选按钮一致：全球北美洲/南美洲并入美洲（不再出现
+  // 美洲 9 + 北美洲 2 + 南美洲 1 与筛选 12 对不上的重复组头）；
+  // 中国按七区 sub_region 分组（此前全挤在「神州」一个组头下，
+  // 与七区筛选口径不一致），全国级条目无分区归入「神州」。
   const groupedCountries = useMemo(() => {
     const groups = new Map<string, Country[]>();
     filteredCountries.forEach((c) => {
-      const g = isAntarctica(c) ? '南极洲' : (c.region || c.sub_region || '其他');
+      let g: string;
+      if (isAntarctica(c)) g = '南极洲';
+      else if (activeTab === 'china') g = c.sub_region || '神州';
+      else if (['美洲', '北美洲', '南美洲'].includes(c.region) || ['美洲', '北美洲', '南美洲'].includes(c.sub_region)) g = '美洲';
+      else g = c.region || c.sub_region || '其他';
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g)!.push(c);
     });
-    return [...groups.entries()];
-  }, [filteredCountries]);
+    const order = activeTab === 'global'
+      ? ['欧洲', '亚洲', '非洲', '美洲', '大洋洲', '南极洲']
+      : ['华东', '西南', '华南', '华中', '西北', '华北', '东北', '神州'];
+    return [...groups.entries()].sort((a, b) => {
+      const ia = order.indexOf(a[0]); const ib = order.indexOf(b[0]);
+      return (ia === -1 ? order.length : ia) - (ib === -1 ? order.length : ib);
+    });
+  }, [filteredCountries, activeTab]);
   const forceOpen = Boolean(searchQuery.trim()) || selectedRegion !== 'all';
 
   const REGIONS = activeTab === 'global' 
@@ -237,6 +252,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
   };
   const regionLabel = (r?: string) => (r ? t(lang, r, REGION_EN[r] || r) : '');
   const countryName = (c: Country) => lang === 'en' ? (c.name_en || c.name_cn) : lang === 'zh' ? c.name_cn : `${c.name_cn}${c.name_en ? ` / ${c.name_en}` : ''}`;
+  const worksLabel = (n: number) => t(lang, `${n} 款作品`, `${n} ${n === 1 ? 'work' : 'works'}`);
 
   // 加载完成前计数显示省略号，避免 Supabase 数据到达前“0”闪现误导访客
   const globalCountLabel = loading ? '…' : globalCountriesList.length;
@@ -396,7 +412,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                         <span className="relative flex h-full flex-col justify-between p-2.5">
                           <span className="flex items-center justify-between">
                             <span className="font-mono text-[9px] tracking-widest text-[#d2c4ad]">{String(i + 1).padStart(2, '0')}</span>
-                            <span className="font-mono text-[9px] px-1.5 py-0.5 rounded-full bg-black/35 backdrop-blur-sm text-[#f6f2eb]">{t(lang, `${productCountByCountry.get(c.id)} 款`, `${productCountByCountry.get(c.id)} works`)}</span>
+                            <span className="font-mono text-[9px] px-1.5 py-0.5 rounded-full bg-black/35 backdrop-blur-sm text-[#f6f2eb]">{t(lang, `${productCountByCountry.get(c.id)} 款`, `${productCountByCountry.get(c.id)} ${productCountByCountry.get(c.id) === 1 ? 'work' : 'works'}`)}</span>
                           </span>
                           <span className="font-serif text-[13px] leading-tight text-white truncate">{countryName(c)}</span>
                         </span>
@@ -424,12 +440,12 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                           return (
                             <button key={c.id} onClick={() => openReader(c)} aria-label={t(lang, `放大阅读 ${c.name_cn}`, `Open ${c.name_en || c.name_cn} in large view`)}
                               className={`relative w-full flex items-center gap-3 px-3 py-2.5 min-h-[52px] text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D4AF37] ${isSelected ? 'bg-[#17251B] text-[#F9F7F2] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-[3px] before:bg-gradient-to-b before:from-[#D4AF37] before:to-[#d2c4ad]' : 'hover:bg-[#F9F7F2] text-[#2D2D2A]'}`}>
-                              <img loading="lazy" src={c.scenery_url || c.image_url} alt={c.name_cn} className="w-10 h-10 rounded-xl object-cover shrink-0 bg-[#F7F3EA] ring-1 ring-black/5" />
+                              <img loading="lazy" src={c.scenery_url || c.image_url} alt={countryName(c)} className="w-10 h-10 rounded-xl object-cover shrink-0 bg-[#F7F3EA] ring-1 ring-black/5" />
                               <span className="flex-1 min-w-0">
                                 <span className={`block font-serif text-sm truncate ${isSelected ? 'text-[#d2c4ad]' : ''}`}>{countryName(c)}</span>
                                 <span className={`block text-[10px] truncate ${isSelected ? 'text-[#b4aca2]' : 'text-[#8C7E6A]'}`}>{regionLabel(c.sub_region || c.region)}{c.visit_count > 0 ? ` · ${t(lang, `到访 ${c.visit_count} 次`, `Visited ${c.visit_count}x`)}` : ''}</span>
                               </span>
-                              {n > 0 && <span className={`shrink-0 text-[10px] font-mono px-2 py-0.5 rounded-full ${isSelected ? 'bg-[#d2c4ad]/20 text-[#d2c4ad]' : 'bg-[#F7F3EA] text-[#8C6D3F] border border-[#d2c4ad]/60'}`}>{t(lang, `${n} 款作品`, `${n} works`)}</span>}
+                              {n > 0 && <span className={`shrink-0 text-[10px] font-mono px-2 py-0.5 rounded-full ${isSelected ? 'bg-[#d2c4ad]/20 text-[#d2c4ad]' : 'bg-[#F7F3EA] text-[#8C6D3F] border border-[#d2c4ad]/60'}`}>{worksLabel(n)}</span>}
                               <ChevronRight className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#d2c4ad]' : 'text-[#2D2D2A]/30'}`} />
                             </button>
                           );
@@ -454,7 +470,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                 className="group relative h-64 md:h-80 rounded-[1.4rem] overflow-hidden ring-1 ring-black/5 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
                 <img key={selectedCountry.id}
                   src={selectedCountry.scenery_url || selectedCountry.image_url}
-                  alt={selectedCountry.name_cn}
+                  alt={countryName(selectedCountry)}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
@@ -471,7 +487,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                     {countryName(selectedCountry)}
                   </h2>
                   <p className="text-xs text-[#d2c4ad] font-light">
-                    {t(lang, "地质及气候特质", "Geology & climate")}：{regionLabel(selectedCountry.sub_region || selectedCountry.region)}
+                    {t(lang, "地质及气候特质：", "Geology & climate: ")}{regionLabel(selectedCountry.sub_region || selectedCountry.region)}
                   </p>
                 </div>
               </div>
@@ -537,7 +553,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                       >
                         <img loading="lazy"
                           src={p.image}
-                          alt={p.cn}
+                          alt={lang === 'en' ? (p.en || p.cn) : p.cn}
                           className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
                         />
                         <div className="min-w-0 flex-1">
@@ -549,7 +565,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                           </div>
                           <div className="mt-1 flex items-center gap-1.5">
                             <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#2D2D2A] text-[#d2c4ad] font-serif">{t(lang, SERIES_LABEL[p.series]?.[0] || p.series, SERIES_LABEL[p.series]?.[1] || p.series)}</span>
-                            <span className="text-[9px] text-[#8C7E6A] truncate">{p.origin}</span>
+                            <span className="text-[9px] text-[#8C7E6A] truncate">{lang === 'en' ? originEn(p.origin) : p.origin}</span>
                           </div>
                         </div>
                         {p.prices[0] && getStock(p.code) > 0 ? (
@@ -611,7 +627,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
             <article key={selectedCountry.id} className="max-w-5xl mx-auto px-4 md:px-6 pb-16" style={{ paddingBottom: 'max(4rem, env(safe-area-inset-bottom))' }}>
               {/* 大图 */}
               <div className="relative mt-4 md:mt-6 h-[42vh] md:h-[54vh] rounded-[1.6rem] overflow-hidden ring-1 ring-[#d2c4ad]/30 shadow-[0_32px_80px_-32px_rgba(0,0,0,0.8)]">
-                <img src={selectedCountry.scenery_url || selectedCountry.image_url} alt={selectedCountry.name_cn}
+                <img src={selectedCountry.scenery_url || selectedCountry.image_url} alt={countryName(selectedCountry)}
                   className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
                 <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/70 to-transparent" />
@@ -622,7 +638,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                     {selectedCountry.visit_count > 0 && <span>· {t(lang, `到访 ${selectedCountry.visit_count} 次`, `Visited ${selectedCountry.visit_count}x`)}</span>}
                   </div>
                   <h2 className="font-serif text-3xl md:text-5xl font-semibold leading-tight">{countryName(selectedCountry)}</h2>
-                  <p className="text-sm text-[#d2c4ad]">{t(lang, '地质及气候特质', 'Geology & climate')}：{regionLabel(selectedCountry.sub_region || selectedCountry.region)}</p>
+                  <p className="text-sm text-[#d2c4ad]">{t(lang, '地质及气候特质：', 'Geology & climate: ')}{regionLabel(selectedCountry.sub_region || selectedCountry.region)}</p>
                 </div>
               </div>
 
@@ -672,13 +688,13 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                       {relatedProducts.slice(0, 8).map((p) => (
                         <div key={p.code} onClick={() => { setReaderOpen(false); onSelectProduct && onSelectProduct(p); }}
                           className="p-3.5 rounded-2xl border border-[#d2c4ad]/25 bg-white/[0.06] hover:bg-white/[0.1] hover:border-[#d2c4ad]/60 transition-colors cursor-pointer flex items-center gap-3.5 group">
-                          <img loading="lazy" src={p.image} alt={p.cn} className="w-14 h-14 rounded-xl object-cover shrink-0" />
+                          <img loading="lazy" src={p.image} alt={lang === 'en' ? (p.en || p.cn) : p.cn} className="w-14 h-14 rounded-xl object-cover shrink-0" />
                           <div className="min-w-0 flex-1">
                             <div className="font-serif text-sm font-semibold text-[#f6f2eb] group-hover:text-[#d2c4ad] truncate">{lang === 'en' ? (p.en || p.cn) : p.cn}</div>
                             <div className="text-[11px] text-[#b4aca2] font-mono truncate">{p.code} · {p.prices[0] ? formatPrice(p.prices[0], currency) : ''}</div>
                             <div className="mt-1.5 flex items-center gap-1.5">
                               <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#d2c4ad] text-[#17251B] font-serif">{t(lang, SERIES_LABEL[p.series]?.[0] || p.series, SERIES_LABEL[p.series]?.[1] || p.series)}</span>
-                              <span className="text-[10px] text-[#b4aca2] truncate">{p.origin}</span>
+                              <span className="text-[10px] text-[#b4aca2] truncate">{lang === 'en' ? originEn(p.origin) : p.origin}</span>
                             </div>
                           </div>
                           {p.prices[0] && getStock(p.code) > 0 ? (

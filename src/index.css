@@ -224,3 +224,13 @@ button, a { touch-action: manipulation; }
 .card-lift img{filter:saturate(.82) sepia(.12);transition:filter .6s ease,transform .8s cubic-bezier(.22,.61,.36,1)}
 @media(hover:hover){.card-lift:hover{transform:translateY(-4px)}.card-lift:hover img{filter:saturate(1.05) sepia(0)}}
 @media(prefers-reduced-motion:reduce){.origin-marquee-track{animation:none}.btn-sweep::before{display:none}.card-lift,.card-lift img{transition:none}}
+
+/* ═══ ui-ux-pro-max 核查批（2026-12-21，品牌规则优先）═══ */
+/* 键盘焦点环：金色双环，深浅底都可见（WCAG focus-visible） */
+:focus-visible{outline:2px solid #D4AF37;outline-offset:2px;border-radius:4px}
+button:not(:disabled),[role="button"]{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.55}
+/* 按压反馈：手机点按有回应，不靠 hover */
+@media(hover:none){button:active,[role="button"]:active{transform:scale(.98)}}
+/* 跑马灯键盘/触摸聚焦时暂停（auto-rotation controls） */
+.origin-marquee:focus-within .origin-marquee-track{animation-play-state:paused}
