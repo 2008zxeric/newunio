@@ -3,6 +3,16 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+// 密钥迁移护栏：旧变量名若还残留 legacy anon JWT，构建前剔除，
+// 避免 Vite 把它原样内联进浏览器产物（运行时本已忽略，见
+// src/lib/supabasePublicConfig.ts）。新 publishable 值不受影响。
+if (
+  process.env.VITE_SUPABASE_ANON_KEY &&
+  !process.env.VITE_SUPABASE_ANON_KEY.startsWith('sb_publishable_')
+) {
+  delete process.env.VITE_SUPABASE_ANON_KEY;
+}
+
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],

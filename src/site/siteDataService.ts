@@ -6,14 +6,17 @@
  */
 
 import { Product, Series, Country, Banner } from './types';
+import {
+  SUPABASE_PUBLISHABLE_KEY,
+  SUPABASE_URL,
+} from '../lib/supabasePublicConfig';
 
-// Supabase 配置
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://xuicjydgtoltdhkbqoju.supabase.co';
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1aWNqeWRndG9sdGRoa2Jxb2p1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1MzI2NjgsImV4cCI6MjA5MTEwODY2OH0.7E-VPqi7m9WbCWw96jbEeVdVBVrwubIjAGEB-_MV5ng'; // anon key: public by design, RLS is the boundary
+// Supabase 配置：publishable key 只走 apikey 头；它不是 JWT，
+// 放进 Authorization: Bearer 会被平台按 JWT 解析并拒绝。
+const SUPABASE_KEY = SUPABASE_PUBLISHABLE_KEY;
 
 const headers = {
   'apikey': SUPABASE_KEY,
-  'Authorization': `Bearer ${SUPABASE_KEY}`,
 };
 
 // ============ 内存缓存 + localStorage 持久化（减少重复请求导致的10秒+等待） ============
