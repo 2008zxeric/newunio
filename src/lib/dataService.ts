@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-import { createClient } from '@supabase/supabase-js';
 import type { 
   Product, Country, Series, SeriesCode, Banner, SiteText, HomeRecommend,
   PurchaseRecord, SalesRecord, ProductInventory, DictItem, AdminUser, FinanceRecord
@@ -593,9 +592,14 @@ export const reviewService = {
     return { data: (data || []) as Review[], total: count || 0 };
   },
 
-  /** 提交新评价（待审核） */
-  submit: (record: Partial<Review>): Promise<Review> =>
-    create<Review>('reviews', { ...record, status: 'pending', is_approved: false }),
+  /** 提交新评价（待审核）。不使用 RETURNING：RLS 下匿名可插入 pending
+      但只能读取 approved，带回读的插入会被策略拒绝。 */
+  submit: async (record: Partial<Review>): Promise<Review> => {
+    const payload = { ...record, status: 'pending', is_approved: false };
+    const { error } = await supabase.from('reviews').insert(payload as any);
+    if (error) throw error;
+    return payload as Review;
+  },
 
   /** 设置审核状态 */
   setApproved: async (id: string, approved: boolean): Promise<void> => {
@@ -671,20 +675,12 @@ export const financeRecordService = {
 };
 
 // ============================================
-// 数据库初始化（自动创建缺失的列）
+// 数据库初始化
 // ============================================
-export const supabaseAdmin = createClient(
-  'https://xuicjydgtoltdhkbqoju.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1aWNqeWRndG9sdGRoa2Jxb2p1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NTUzMjY2OCwiZXhwIjoyMDkxMTA4NjY4fQ.PrfPpjQH0pWxzUUVqooXui1f3avjexLNsMPlj6CtvUQ',
-  {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-      storageKey: 'sb-xuicjydgtoltdhkbqoju-auth-token-admin',
-    },
-  }
-);
+// NOTE: The former service_role client that lived here was removed
+// (2026-12-25 security remediation). Privileged keys must never ship
+// in frontend code; admin writes go through the shared client and are
+// authorised by Supabase Auth + RLS policies (see supabase/migrations).
 
 export async function initDatabaseSchema() {
   // Schema is stable — columns already exist in production.
