@@ -2,7 +2,7 @@
  * UNIO AROMA 后台 — 评价审核管理页
  * - 列表展示所有待审核 / 已通过 / 已拒绝的评价
  * - 一键通过 / 拒绝，可加备注
- * - 使用 service_role key 绕过 RLS 读取所有评价
+ * - 通过共享客户端读取（Supabase Auth 登录态 + RLS 策略授权）
  */
 
 import { useEffect, useState, useCallback } from 'react';
@@ -10,15 +10,12 @@ import {
   MessageCircle, CheckCircle, XCircle, Clock, RefreshCw,
   ChevronDown, Loader2, Eye, EyeOff, MapPin
 } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
 import { useAuth } from '../../lib/auth';
+import { supabase } from '../../lib/supabase';
 import { useToast } from '../components/Toast';
 
-// ⚠️ 后台用 service_role 绕过 RLS
-const adminSupabase = createClient(
-  'https://xuicjydgtoltdhkbqoju.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1aWNqeWRndG9sdGRoa2Jxb2p1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NTUzMjY2OCwiZXhwIjoyMDkxMTA4NjY4fQ.PrfPpjQH0pWxzUUVqooXui1f3avjexLNsMPlj6CtvUQ'
-);
+// 使用共享客户端：管理员以 Supabase Auth 登录后，JWT 携带 authenticated
+// 角色，RLS 策略据此放行后台读写。切勿在此引入任何特权密钥。
 
 interface Review {
   id: string;
@@ -59,7 +56,7 @@ export default function ReviewManage() {
   const fetchReviews = useCallback(async () => {
     setLoading(true);
     try {
-      let query = adminSupabase
+      let query = supabase
         .from('reviews')
         .select('*')
         .order('created_at', { ascending: false });
@@ -83,7 +80,7 @@ export default function ReviewManage() {
   // 统计各状态数量（不受 filter 限制）
   const [counts, setCounts] = useState<Record<string, number>>({});
   useEffect(() => {
-    adminSupabase.from('reviews').select('status').then(({ data }) => {
+    supabase.from('reviews').select('status').then(({ data }) => {
       if (!data) return;
       const c: Record<string, number> = { pending: 0, approved: 0, rejected: 0 };
       data.forEach(r => { c[r.status] = (c[r.status] || 0) + 1; });
@@ -94,7 +91,7 @@ export default function ReviewManage() {
   const doAction = async (id: string, status: 'approved' | 'rejected', note?: string) => {
     setActionLoading(id);
     try {
-      const { error } = await adminSupabase
+      const { error } = await supabase
         .from('reviews')
         .update({
           status,
