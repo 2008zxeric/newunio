@@ -11,7 +11,7 @@ import { useWishlist } from '../hooks/useWishlist';
 import { useStockVersion } from '../data/stockConfig';
 import { useLang, t } from '../lib/useLang';
 import { parseCnyPrice } from '../lib/useCurrency';
-import { originEn } from '../lib/originEn';
+import { originEn, plantPartEn } from '../lib/originEn';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
 import { QuickAdd, HoverSecondImage } from './QuickAdd';
 
@@ -424,7 +424,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
                       ) : null}
                       {product.plantPart && (
                         <span className="text-[9px] text-[#1C2E20] font-mono bg-[#E8DAC8]/40 px-1.5 py-0.5 rounded-md shrink-0">
-                          {product.plantPart}
+                          {lang === 'en' ? plantPartEn(product.plantPart) : product.plantPart}
                         </span>
                       )}
                     </div>

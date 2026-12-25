@@ -104,6 +104,8 @@ const ORIGIN_EN: Record<string, string> = {
   '中国云南': 'Yunnan, China',
   '中国湖北': 'Hubei, China',
   '中国湖北蕲春': 'Qichun, Hubei, China',
+  '中国·湖北蕲春': 'Qichun, Hubei, China',
+  '湖北蕲春': 'Qichun, Hubei',
   '中国蕲春': 'Qichun, China',
   '俄罗斯(西伯利亚)': 'Siberia, Russia',
   '匈牙利': 'Hungary',
@@ -145,7 +147,33 @@ export function originEn(origin?: string): string {
   if (!origin) return '';
   return origin
     .split('/')
-    .map((part) => ORIGIN_EN[part.trim()] ?? part.trim())
+    .map((part) => ORIGIN_EN[part.trim().replace(/\s*·\s*/g, '·')] ?? part.trim())
     .filter(Boolean)
     .join(' / ');
+}
+
+const PLANT_PART_EN: Record<string, string> = {
+  '全株': 'Whole plant',
+  '树脂': 'Resin',
+  '树皮': 'Bark',
+  '枝叶': 'Branches & Leaves',
+  '果皮': 'Peel',
+  '新鲜嫩叶': 'Leaves',
+  '新鲜叶片': 'Leaves',
+  '干燥根部': 'Roots',
+  // catalogData 默认部位短语（无专家档案时兜底，2026-12-23 馆藏 No.225 英文模式整句中文泄漏）
+  '全株芳香花叶/枝干/果皮': 'Whole aromatic plant',
+  '新鲜低温蒸馏花水水相': 'Fresh low-temperature distillate',
+  '多重协同天然植萃': 'Synergistic botanical blend',
+  '天然矿物/木材/高温陶瓷': 'Natural mineral / wood / ceramic',
+};
+
+/** 英文模式植物部位显示：词典命中用英文；「中文 (English)」取括号内英文；其余原样 */
+export function plantPartEn(part?: string): string {
+  if (!part) return '';
+  const trimmed = part.trim();
+  if (PLANT_PART_EN[trimmed]) return PLANT_PART_EN[trimmed];
+  const paren = trimmed.match(/\(([^)]+)\)\s*$/);
+  if (paren && /[一-鿿]/.test(trimmed)) return paren[1].trim();
+  return trimmed;
 }

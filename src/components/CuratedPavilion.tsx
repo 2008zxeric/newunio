@@ -14,7 +14,7 @@ import { BrandStoryEntry } from './BrandStoryEntry';
 /**
  * 严选展馆 Curated Pavilion
  * 面向欧美市场的成熟成品线：UNIO 策展选品、品控、讲产地，现货直付。
- * 与 225 款馆藏陈列（确认库存后付款）严格分开。
+ * 与 218 款馆藏陈列（确认库存后付款）严格分开。
  */
 export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectProduct?: (p: any) => void; onNavigateTab?: (tab: string) => void }) {
   const { addToCart } = useCart();
@@ -51,7 +51,7 @@ export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectPr
           <h2 className="font-serif text-3xl sm:text-5xl font-bold leading-tight">{t(lang, 'UNIO 严选好物', 'UNIO Monthly Picks')}</h2>
           <p className="text-sm sm:text-base text-[#e8e2d5]/90 max-w-2xl leading-relaxed">
             {t(lang, '冬至夜最长，香气最暖。每月 15 号左右，从元·合·生·香四大系列挑出 10 款当月最好的作品，新入藏好物先在这里首发登记——同一品牌、同一品控，馆藏款现货直付、国际配送。',
-              'The longest night of winter calls for the warmest scent. Around the 15th each month we pick ten finest works from the four UNIO series — new arrivals open for waitlist registration here first — same brand, same quality control, shipped worldwide.')}
+              'The longest night of winter calls for the warmest scent. Around the 15th each month we pick ten finest works from the four UNIO series — new arrivals debut here first — same brand, same quality control, shipped worldwide.')}
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-white/12 border border-white/25 backdrop-blur"><Timer className="w-3.5 h-3.5 text-[#D4AF37]" />{t(lang, `距下次更新约 ${daysToUpdate} 天`, `Next update in about ${daysToUpdate} days`)}</span>
@@ -64,7 +64,7 @@ export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectPr
       {/* 信任徽章行 */}
       <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
         {[
-          { icon: Award, zh: '始于 2003 · 225 款作品', en: 'Since 2003 · 225 works' },
+          { icon: Award, zh: '始于 2003 · 数百款作品', en: 'Since 2003 · Hundreds of works' },
           { icon: Leaf, zh: '105 处产地地标', en: '105 places of origin' },
           { icon: ShieldCheck, zh: '样品实测品控', en: 'Sample-tested QC' },
           { icon: PackageCheck, zh: '破损包退换 · 缺货全额退款', en: 'Breakage covered · Full refund if out of stock' },
@@ -208,9 +208,9 @@ export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectPr
               'Light the tip, fan out the flame, rest on the holder. Use in a ventilated space, one stick at a time, about 20–30 minutes.')}</p>
           </div>
           <div>
-            <p className="font-bold text-[#f6f2eb] mb-1">{t(lang, '什么时候能买', 'When can I buy')}</p>
-            <p>{t(lang, '样品品控中，首批限量。点「登记到货提醒」留下邮箱，上架第一时间通知你。',
-              'Now in quality testing, first batch limited. Join the waitlist and we will email you at launch.')}</p>
+            <p className="font-bold text-[#f6f2eb] mb-1">{t(lang, '现在可以买', 'Available now')}</p>
+            <p>{t(lang, '样品品控已通过，首批限量现货。加入购物车即可下单，售完登记到货提醒。',
+              'Quality testing passed — first batch now in stock, limited quantity. Add to cart to order; if sold out, join the waitlist.')}</p>
           </div>
         </div>
       </div>
@@ -245,7 +245,7 @@ export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectPr
       {/* 产品内页：V2 骨架（严选墨绿金边 + NO. 徽章） */}
       {onNavigateTab && (
         <button onClick={() => onNavigateTab('collection')} className="w-full min-h-[56px] rounded-2xl border border-[#8C7E6A]/40 bg-white px-5 py-4 flex items-center justify-between gap-3 text-left hover:border-[#D4AF37] transition-colors">
-          <span className="text-sm text-[#2D2D2A]"><span className="font-serif font-bold">{t(lang,'想看全部？逛完整馆藏 225 款','Want everything? Browse the full 225-work collection')}</span><span className="block text-xs text-[#8C7E6A] mt-0.5">{t(lang,'元 · 合 · 生 · 香四大系列，按产地与场景慢慢找','Four series — search by origin, scene or name')}</span></span>
+          <span className="text-sm text-[#2D2D2A]"><span className="font-serif font-bold">{t(lang,'想看全部？逛完整馆藏 218 款','Want everything? Browse the full 218-work collection')}</span><span className="block text-xs text-[#8C7E6A] mt-0.5">{t(lang,'元 · 合 · 生 · 香四大系列，按产地与场景慢慢找','Four series — search by origin, scene or name')}</span></span>
           <span className="shrink-0 text-[#D75437]">→</span>
         </button>
       )}

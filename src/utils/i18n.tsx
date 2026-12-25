@@ -55,9 +55,11 @@ export const BilingualHeader: React.FC<{
         </span>
         <h2 className="font-serif text-2xl sm:text-4xl text-[#2D2D2A] leading-tight flex flex-wrap items-baseline gap-2">
           <span>{titleZh}</span>
-          <span className="font-serif italic font-light text-lg sm:text-2xl text-[#8C7E6A] block sm:inline">
-            / {titleEn}
-          </span>
+          {titleEn && (
+            <span className="font-serif italic font-light text-lg sm:text-2xl text-[#8C7E6A] block sm:inline">
+              / {titleEn}
+            </span>
+          )}
         </h2>
         <p className="text-xs sm:text-sm text-[#2D2D2A]/75 max-w-3xl font-sans leading-relaxed pt-0.5">
           <span>{descZh}</span>

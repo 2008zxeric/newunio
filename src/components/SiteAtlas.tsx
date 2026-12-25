@@ -274,7 +274,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d2c4ad]/20 border border-[#d2c4ad]/30 text-[#d2c4ad] text-xs font-serif">
               <Compass className="w-3.5 h-3.5" />
-              <span>{t(lang, `ORIGINS · 涵盖 ${globalCountLabel} 个全球元境国家与 ${chinaCountLabel} 个中国原生产地地标`, `ORIGINS · ${globalCountLabel} countries and ${chinaCountLabel} Chinese origin landmarks`)}</span>
+              <span>{t(lang, `ORIGINS · 涵盖 ${globalCountLabel} 处全球产地地标与 ${chinaCountLabel} 处中国原生产地地标`, `ORIGINS · ${globalCountLabel} global origin landmarks and ${chinaCountLabel} Chinese origin landmarks`)}</span>
             </div>
             <h1 className="font-serif text-4xl md:text-6xl text-white font-normal leading-[1.05] tracking-wide">
               {t(lang, "寻香世界", "Global Botanicals Atlas")}

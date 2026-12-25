@@ -15,7 +15,8 @@ export type FunnelEvent =
   | 'waitlist_submit'
   | 'ai_consult_start'
   | 'ai_formula_complete'
-  | 'ai_add_set';
+  | 'ai_add_set'
+  | 'paypal_error';
 
 const SESSION_KEY = 'unio_funnel_session';
 
@@ -45,8 +46,10 @@ export function track(
   try {
     const dedupeKey = `${event}:${opts.productCode || ''}`;
     const now = Date.now();
-    if (event === 'product_view' || event === 'checkout_start') {
-      if (now - (lastSent.get(dedupeKey) || 0) < 2000) return;
+    // checkout_start 30 秒内只记一次：反复开关结算抽屉不刷量（2026-12-22 实测同会话 5 秒内重复 2 次）
+    const dedupeMs = event === 'checkout_start' || event === 'paypal_error' ? 30000 : 2000;
+    if (event === 'product_view' || event === 'checkout_start' || event === 'paypal_error') {
+      if (now - (lastSent.get(dedupeKey) || 0) < dedupeMs) return;
       lastSent.set(dedupeKey, now);
     }
     const lang =

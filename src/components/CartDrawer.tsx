@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, Trash2, Minus, Plus, ShoppingBag, CheckCircle2, MessageCircle, MapPin, Copy, ClipboardCheck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
@@ -35,7 +35,6 @@ interface CartDrawerProps {
  * 提交后询问是否从心愿单移除已下单产品；集成快捷咨询（线下店地址一键复制）
  */
 export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist, autoCheckout = false, checkoutItems = null }: CartDrawerProps) {
-  const reduceMotion = useReducedMotion();
   const currency = useCurrency();
   const lang = useLang();
   useStockVersion(); // 后台库存覆盖到达后重渲染
@@ -102,7 +101,8 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
   const inquiryTotal = sumOf(inquiryItems);
   // 漏斗埋点：进入结算步骤记 checkout_start（金额为现货部分美元额，无 PII）
   React.useEffect(() => {
-    if (open && step === 'checkout') {
+    // 仅现货可付款时记 checkout_start：空车/纯到货提醒进结算不算结账流失（2026-12-22 实测 qty=0/$0 一条）
+    if (open && step === 'checkout' && directItems.length > 0) {
       track('checkout_start', { qty: directItems.reduce((a, i) => a + i.qty, 0), valueUsd: directUsd });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -217,7 +217,6 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           onClick={onClose}
         >
           <motion.div
@@ -225,7 +224,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'tween', duration: reduceMotion ? 0 : 0.24, ease: [0.22, 0.61, 0.36, 1] }}
+            transition={{ type: 'tween', duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* 头部 */}
@@ -443,7 +442,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     totalUsd={directUsd}
                     description={`UNIO AROMA - ${directItems.map((i) => i.en || i.cn).join(', ')}`.slice(0, 120)}
                     onSuccess={handlePayPalSuccess}
-                    onError={(msg) => setPaypalError(msg)}
+                    onError={(msg) => { setPaypalError(msg); track('paypal_error', { qty: directItems.reduce((a, i) => a + i.qty, 0), valueUsd: directUsd }); }}
                   />
                   {paypalError && <p className="text-center text-[11px] text-red-500">{paypalError}</p>}
                   </>
