@@ -189,7 +189,7 @@ export const productService = {
   getAll: async (): Promise<Product[]> => {
     const { data, error } = await supabase
       .from('products')
-      .select('id, code, name_cn, name_en, image_url, is_active, series_id, sort_order, series(code, name_cn), price_10ml, price_30ml, price_50ml, price_100ml, price_piece, price_5ml, price_15ml, category, supplier_code, element, short_desc, created_at')
+      .select('id, code, name_cn, name_en, image_url, is_active, series_id, sort_order, series(code, name_cn), price_10ml, price_30ml, price_50ml, price_100ml, price_piece, price_5ml, price_15ml, category, supplier_code, element, short_desc, created_at, remaining_ml')
       .order('sort_order');
     if (error) throw error;
     return (data || []).map(row => {
@@ -228,12 +228,16 @@ export const productService = {
   update: (id: string, record: Partial<Product>) => update<Product>('products', id, record),
   delete: (id: string) => remove('products', id),
 
-  // 批量上架/下架
-  bulkUpdateStatus: async (ids: string[], isActive: boolean): Promise<void> => {
-    await supabase
+  // 批量上架/下架：检查 error 并返回实际更新行数（旧版吞错，失败也报成功）
+  bulkUpdateStatus: async (ids: string[], isActive: boolean): Promise<number> => {
+    if (ids.length === 0) return 0;
+    const { data, error } = await supabase
       .from('products')
       .update({ is_active: isActive })
-      .in('id', ids);
+      .in('id', ids)
+      .select('id');
+    if (error) throw error;
+    return (data || []).length;
   },
 
   // 批量导入
@@ -559,6 +563,16 @@ interface ReviewQueryOptions {
 }
 
 export const reviewService = {
+  /** 待审核评价计数（看板待办用；旧口径只数第一页 15 条且用旧字段 is_approved） */
+  countPending: async (): Promise<number> => {
+    const { count, error } = await supabase
+      .from('reviews')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending');
+    if (error) throw error;
+    return count || 0;
+  },
+
   /** 获取已审核评价（前台展示用） */
   getApproved: async (productCode?: string): Promise<Review[]> => {
     let query = supabase

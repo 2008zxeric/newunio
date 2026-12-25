@@ -18,6 +18,9 @@ import { matchProduct } from '../../lib/searchUtils';
 import { CommerceKpi } from '../components/CommerceKpi';
 import { CommerceAnalytics } from '../components/CommerceAnalytics';
 import { FunnelAnalytics } from '../components/FunnelAnalytics';
+import { supabase } from '../../lib/supabase';
+import { adminTokens } from '../lib/adminTokens';
+import { needsAttention } from '../lib/productAttention';
 
 interface StatCard {
   title: string;
@@ -40,6 +43,9 @@ export default function AdminDashboard() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [recentProducts, setRecentProducts] = useState<any[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
+  // ---- P0 第二批：待办队列 + KPI 日期切换 ----
+  const [kpiDays, setKpiDays] = useState(30);
+  const [todo, setTodo] = useState({ attention: 0, toShip: 0, toVerify: 0, pendingReviews: 0 });
 
   // ---- 财务摘要 ----
   const [financeSummary, setFinanceSummary] = useState({
@@ -84,7 +90,24 @@ export default function AdminDashboard() {
       const activeProducts = products.filter(p => p.is_active).length;
       const activeCountries = countries.filter(c => c.is_active).length;
       const totalReviews = reviewResult.total;
-      const pendingReviews = (reviewResult.data || []).filter((r: any) => !r.is_approved).length;
+      // 待审口径修正：按 status='pending' 全量计数（旧版只数第一页 15 条且用旧字段）
+      const pendingReviews = await reviewService.countPending().catch(() => 0);
+      // 待办：待关注商品 / 待发货（paid+prepared）/ 待核销（pending 且 PayPal 已付款）
+      const orderCounts = await Promise.resolve(supabase.from('orders').select('status,note').limit(1000))
+        .then(({ data, error }) => {
+          if (error || !data) return { toShip: 0, toVerify: 0 };
+          return {
+            toShip: data.filter((o: any) => ['paid', 'prepared'].includes(o.status)).length,
+            toVerify: data.filter((o: any) => o.status === 'pending' && String(o.note || '').includes('PayPal 已付款')).length,
+          };
+        })
+        .catch(() => ({ toShip: 0, toVerify: 0 }));
+      setTodo({
+        attention: products.filter(needsAttention).length,
+        toShip: orderCounts.toShip,
+        toVerify: orderCounts.toVerify,
+        pendingReviews,
+      });
 
       const totalSales = sStats.totalRevenue;
       const totalPurchases = pStats.totalCost;
@@ -493,7 +516,52 @@ export default function AdminDashboard() {
         </button>
       </div>
 
-      <CommerceKpi refreshKey={refreshKey} />
+      {/* 待我处理队列（零项隐藏，全零报平安） */}
+      {(() => {
+        const items = [
+          { label: '待关注商品', count: todo.attention, unit: '款', to: '/admin/products?attention=1', hint: '下架/缺价/缺图等，调整后重新上架' },
+          { label: '待发货订单', count: todo.toShip, unit: '单', to: '/admin/orders?status=prepared', hint: '已付款待配货/待发货（含 paid）' },
+          { label: '待核销订单', count: todo.toVerify, unit: '单', to: '/admin/orders?status=pending', hint: 'PayPal 已付款待核销' },
+          { label: '待审核评价', count: todo.pendingReviews, unit: '条', to: '/admin/reviews', hint: 'status=pending' },
+          { label: '库存预警', count: financeSummary.lowStockCount > 0 ? financeSummary.lowStockCount : 0, unit: '款', to: '/admin/inventory?tab=overview', hint: '低库存' },
+          { label: '待报销', count: financeSummary.pendingReimburse, unit: '条', to: '/admin/inventory?tab=reimburse', hint: '待审批' },
+        ].filter(i => i.count > 0);
+        return (
+          <div className="rounded-3xl p-5 lg:p-6" style={{ backgroundColor: adminTokens.cream, border: `1px solid ${adminTokens.border}` }}>
+            <h3 className="font-bold text-base mb-3" style={{ color: adminTokens.ink }}>待我处理</h3>
+            {items.length === 0 ? (
+              <p className="text-sm" style={{ color: adminTokens.muted }}>今日无待办 ✓</p>
+            ) : (
+              <div className="divide-y" style={{ borderColor: adminTokens.border }}>
+                {items.map(item => (
+                  <button key={item.label} onClick={() => navigate(item.to)}
+                    className="w-full flex items-center gap-3 py-2.5 text-left hover:opacity-80 transition-opacity">
+                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: adminTokens.amber }} />
+                    <span className="text-sm font-medium" style={{ color: adminTokens.text }}>{item.label}</span>
+                    <span className="text-sm font-bold" style={{ color: adminTokens.amber }}>{item.count} {item.unit}</span>
+                    <span className="text-xs hidden sm:inline" style={{ color: adminTokens.muted }}>{item.hint}</span>
+                    <ArrowRight size={14} className="ml-auto" style={{ color: adminTokens.muted }} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* KPI 日期切换 */}
+      <div className="flex items-center gap-2">
+        {[{ d: 1, label: '今日' }, { d: 7, label: '近7天' }, { d: 30, label: '近30天' }].map(opt => (
+          <button key={opt.d} onClick={() => setKpiDays(opt.d)}
+            className="px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all"
+            style={kpiDays === opt.d
+              ? { backgroundColor: adminTokens.ink, color: '#fff', borderColor: adminTokens.ink }
+              : { backgroundColor: '#fff', color: adminTokens.muted, borderColor: adminTokens.border }}>
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      <CommerceKpi refreshKey={refreshKey} days={kpiDays} />
 
       <CommerceAnalytics refreshKey={refreshKey} />
 
