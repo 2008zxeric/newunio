@@ -307,7 +307,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
       </div>
 
       {/* 2. CORE FOUR SERIES SHOWCASE (四大系列: 元 · 合 · 生 · 香) */}
-      <section className="max-w-7xl mx-auto px-4 space-y-8">
+      <section className="reveal-once max-w-7xl mx-auto px-4 space-y-8">
         <div className="text-center space-y-2">
           <span className="text-xs tracking-[0.35em] text-[#8C7E6A] uppercase font-mono font-medium block">
             {t(lang, '四大核心体系', 'THE FOUR CORE SERIES')}

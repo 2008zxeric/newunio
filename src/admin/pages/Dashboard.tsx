@@ -583,8 +583,8 @@ export default function AdminDashboard() {
             <div
               key={idx}
               onClick={() => isClickable && handleCardClick(stat)}
-              className={`group relative p-4 rounded-2xl bg-white border transition-all duration-300 ${
-                isClickable ? 'cursor-pointer hover:shadow-md hover:border-[#D5E2D5] hover:scale-[1.02]' : ''
+              className={`motion-card group relative p-4 rounded-2xl bg-white border ${
+                isClickable ? 'cursor-pointer hover:shadow-md hover:border-[#D5E2D5]' : ''
               } ${stat.title === '待报销' && financeSummary.pendingReimburse > 0 ? 'border-amber-300 ring-1 ring-amber-200' : 'border-[#E0ECE0]'}`}
             >
               <div className="flex items-start justify-between">

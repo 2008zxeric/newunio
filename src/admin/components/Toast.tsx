@@ -47,7 +47,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const remove = useCallback((id: number) => {
     setToasts(prev => prev.map(t => t.id === id ? { ...t, leaving: true } : t));
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 300);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 200);
   }, []);
 
   const add = useCallback((type: ToastType, message: string, durationOrOptions?: number | ToastOptions) => {
@@ -100,7 +100,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-card border shadow-card bg-paper transition-all duration-300 max-w-sm ${bgColors[t.type]} ${t.leaving ? 'opacity-0 translate-x-4 scale-95' : 'opacity-100 translate-x-0 scale-100'}`}
+            className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-card border shadow-card bg-paper toast-enter transition-all duration-200 max-w-sm ${bgColors[t.type]} ${t.leaving ? 'opacity-0 translate-x-4 scale-95' : 'opacity-100 translate-x-0 scale-100'}`}
           >
             {icons[t.type]}
             <span className="text-sm text-inktext flex-1 leading-snug">{t.message}</span>

@@ -45,7 +45,7 @@ export function CommerceKpi({ refreshKey = 0, days = 30 }: { refreshKey?: number
       <p className="text-[11px] font-bold tracking-widest text-[#5C725C] uppercase mb-2">成交总览 · Commerce</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {cards.map((c) => (
-          <Link key={c.label} to={c.to} className="p-4 rounded-2xl bg-[#1A2E1A] text-white hover:shadow-lg transition-all">
+          <Link key={c.label} to={c.to} className="p-4 rounded-2xl bg-[#1A2E1A] text-white motion-card hover:shadow-lg">
             <c.icon size={16} style={{ color: c.accent }} />
             <p className={`font-bold mt-2 ${failed ? "text-sm text-red-300" : "text-2xl"}`}>{c.value}</p>
             <p className="text-[11px] text-white/60 mt-0.5">{c.label}</p>

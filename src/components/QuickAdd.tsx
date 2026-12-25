@@ -105,7 +105,7 @@ export const QuickAdd: React.FC<{ product: QuickAddProduct; dark?: boolean; comp
           title={inStock ? t(lang, '加入购物车', 'Add to Cart') : t(lang, '登记到货提醒', 'Join Waitlist')}
         >
           {added ? (
-            <><CheckCircle2 className="w-3.5 h-3.5" /> {t(lang, '已加入', 'Added')}</>
+            <><CheckCircle2 className="added-pop w-3.5 h-3.5" /> {t(lang, '已加入', 'Added')}</>
           ) : inStock ? (
             <><ShoppingBag className="w-3.5 h-3.5" /> {compact ? t(lang, '加购', 'Add') : t(lang, '加入购物车', 'Add to Cart')}</>
           ) : (

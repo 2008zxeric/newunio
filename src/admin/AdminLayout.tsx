@@ -214,7 +214,7 @@ export default function AdminLayout() {
                 to={path || ''}
                 onClick={() => setMobileOpen(false)}
                 className={`
-                  flex items-center gap-3 px-3 py-2.5 rounded-control transition-colors duration-200 group relative
+                  admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-control transition-colors duration-200 group relative ${active ? 'is-active' : ''}
                   ${active
                     ? 'bg-ink-soft text-cream font-semibold'
                     : 'text-cream/65 hover:text-cream hover:bg-gold-soft/10'
@@ -227,9 +227,7 @@ export default function AdminLayout() {
                 {!collapsed && 'label' in item && (
                   <span className="text-[15px] truncate">{item.label}</span>
                 )}
-                {active && !collapsed && (
-                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 bg-gold rounded-r-full" />
-                )}
+                <div aria-hidden="true" className={`admin-nav-indicator ${active ? 'is-active' : ''} absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 bg-gold rounded-r-full`} />
               </Link>
             );
           })}
@@ -341,7 +339,7 @@ export default function AdminLayout() {
         </header>
 
         {/* 内容区域 — 桌面页边距 24px；移动端底部留白避开底栏 */}
-        <main className="flex-1 p-3.5 sm:p-5 lg:p-6 overflow-y-auto pb-20 lg:pb-6 animate-fade-in">
+        <main key={location.pathname} className="flex-1 p-3.5 sm:p-5 lg:p-6 overflow-y-auto pb-20 lg:pb-6 admin-page-enter">
           <Outlet />
         </main>
       </div>
