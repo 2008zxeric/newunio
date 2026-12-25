@@ -68,14 +68,14 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
       {children}
       {options && (
         <div
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-ink/40 backdrop-blur-sm px-4"
+          className="dialog-overlay-enter fixed inset-0 z-[200] flex items-center justify-center bg-ink/40 backdrop-blur-sm px-4"
           onClick={() => settle(false)}
         >
           <div
             role="alertdialog"
             aria-modal="true"
             aria-label={options.title}
-            className="w-full max-w-sm rounded-card bg-paper p-6 shadow-dialog border border-line"
+            className="dialog-pop-enter w-full max-w-sm rounded-card bg-paper p-6 shadow-dialog border border-line"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">

@@ -270,7 +270,7 @@ export default function App() {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); } });
     }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-    const scan = () => document.querySelectorAll('.reveal-stagger:not(.is-visible)').forEach((el) => io.observe(el));
+    const scan = () => document.querySelectorAll('.reveal-stagger:not(.is-visible), .reveal-once:not(.is-visible)').forEach((el) => io.observe(el));
     scan();
     const mo = new MutationObserver(scan);
     mo.observe(document.body, { childList: true, subtree: true });

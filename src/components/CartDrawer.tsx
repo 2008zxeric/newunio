@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { X, Trash2, Minus, Plus, ShoppingBag, CheckCircle2, MessageCircle, MapPin, Copy, ClipboardCheck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
@@ -35,6 +35,7 @@ interface CartDrawerProps {
  * 提交后询问是否从心愿单移除已下单产品；集成快捷咨询（线下店地址一键复制）
  */
 export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist, autoCheckout = false, checkoutItems = null }: CartDrawerProps) {
+  const reduceMotion = useReducedMotion();
   const currency = useCurrency();
   const lang = useLang();
   useStockVersion(); // 后台库存覆盖到达后重渲染
@@ -216,6 +217,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           onClick={onClose}
         >
           <motion.div
@@ -223,7 +225,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'tween', duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ type: 'tween', duration: reduceMotion ? 0 : 0.24, ease: [0.22, 0.61, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* 头部 */}

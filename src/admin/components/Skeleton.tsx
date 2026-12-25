@@ -3,7 +3,7 @@ import React from 'react';
 
 // 基础骨架块
 export const SkBlock: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <div className={`animate-pulse bg-[#E8EDE8] rounded ${className}`} />
+  <div className={`skeleton-breathe bg-[#E8EDE8] rounded ${className}`} />
 );
 
 // 表格骨架行

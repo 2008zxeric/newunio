@@ -22,6 +22,12 @@
   --radius-control: 9px;
   --shadow-card: 0 1px 2px rgba(30,58,50,.05), 0 8px 24px rgba(30,58,50,.06);
   --shadow-dialog: 0 12px 40px rgba(30,58,50,.18);
+  /* 动效 token（轻量动画专项 2026-12-25）：只用 transform/opacity，
+     时长 120–240ms，缓动统一；adminTokens.ts 同源。 */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  --ease-motion: cubic-bezier(.22,.61,.36,1);
 }
 
 @layer base {
@@ -267,3 +273,90 @@ button:disabled{cursor:not-allowed;opacity:.55}
 /* 后台纯图标按钮（关闭/刷新等 p-1~p-2）触摸目标放大：只扩命中区与居中，不改图标大小与配色 */
 .admin-app button:has(> svg:only-child){min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:1023px){.admin-app button:has(> svg:only-child){min-width:44px;min-height:44px}}
+
+/* ═══ 轻量动画专项（2026-12-25，用户：可加动画但不影响速度）═══
+   硬约束：零新依赖；只动 transform/opacity（GPU 合成，不触发 layout）；
+   时长 120–240ms（骨架呼吸除外）；不阻塞首屏、不延迟交互；
+   prefers-reduced-motion 一键全关（见本段末尾，覆盖全站）。 */
+
+/* ── 通用进入动画（补齐此前未定义的 animate-fade-in / animate-slide-up，
+      全站多处已在用这两个类名，此前是空转）── */
+@keyframes unio-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.animate-fade-in { animation: unio-fade-in var(--motion-base) var(--ease-motion) backwards; }
+@keyframes unio-slide-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.animate-slide-up { animation: unio-slide-up var(--motion-slow) var(--ease-motion) backwards; }
+
+/* ── 后台：页面切换淡入上移 4px（AdminLayout main 以 pathname 为 key 重挂触发）── */
+.admin-page-enter { animation: unio-fade-in var(--motion-base) var(--ease-motion) backwards; }
+
+/* ── 后台：卡片 hover 微抬（.motion-card 显式挂载，不做全站通配以免表格/弹窗误抬）── */
+.motion-card { transition: transform var(--motion-base) var(--ease-motion), box-shadow var(--motion-base) ease; }
+@media (hover: hover) and (pointer: fine) {
+  .motion-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-dialog); }
+}
+
+/* ── 按钮按压反馈（全站，桌面+触屏统一；已有 hover:none 的 scale(.98) 保留，
+      这里补 transition 让按压/回弹顺滑。只动 transform，不改布局）── */
+button:not(:disabled), [role="button"] {
+  transition: transform var(--motion-fast) var(--ease-motion),
+    background-color var(--motion-fast) ease, color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease,
+    opacity var(--motion-fast) ease, filter var(--motion-fast) ease;
+}
+button:not(:disabled):active, [role="button"]:active { transform: scale(.98); }
+
+/* ── 后台：侧栏选中指示条滑动展开（常驻渲染，scaleY 0→1；图标微缩放）── */
+.admin-nav-indicator {
+  transform: scaleY(0); opacity: 0; transform-origin: center;
+  transition: transform var(--motion-base) var(--ease-motion), opacity var(--motion-fast) ease;
+}
+.admin-nav-indicator.is-active { transform: scaleY(1); opacity: 1; }
+.admin-nav-link svg { transition: transform var(--motion-base) var(--ease-motion); }
+.admin-nav-link:hover svg, .admin-nav-link.is-active svg { transform: scale(1.08); }
+
+/* ── 后台：列表行 hover（只过渡背景色，避免行位移引起阅读跳动）── */
+.admin-app tbody tr { transition: background-color var(--motion-fast) ease; }
+
+/* ── Toast 滑入（进入靠 keyframe，离开沿用组件内 translate/opacity 过渡）── */
+@keyframes unio-toast-in { from { opacity: 0; transform: translateX(16px) scale(.98); } to { opacity: 1; transform: none; } }
+.toast-enter { animation: unio-toast-in var(--motion-slow) var(--ease-motion) backwards; }
+
+/* ── 确认弹窗：遮罩淡入 + 面板缩放淡入 ── */
+@keyframes unio-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+.dialog-overlay-enter { animation: unio-overlay-in var(--motion-fast) ease backwards; }
+@keyframes unio-dialog-pop { from { opacity: 0; transform: scale(.97) translateY(4px); } to { opacity: 1; transform: none; } }
+.dialog-pop-enter { animation: unio-dialog-pop var(--motion-base) var(--ease-motion) backwards; }
+
+/* ── 骨架屏呼吸（opacity 脉动，替代 animate-pulse 的同类实现并统一节奏）── */
+@keyframes unio-skeleton-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.skeleton-breathe { animation: unio-skeleton-breathe 1.2s ease-in-out infinite; }
+
+/* ── 前台：商品卡图片微缩放（.card-lift 已有卡片抬升+图片滤镜，这里补图片 scale；
+      容器均有 overflow-hidden，不溢出、不改布局）── */
+@media (hover: hover) and (pointer: fine) {
+  .card-lift:hover img { transform: scale(1.04); }
+  .card-lift img { transition: filter .6s ease, transform var(--motion-slow) var(--ease-motion); }
+}
+
+/* ── 前台：加入购物车成功反馈（按钮内图标弹入，一次性）── */
+@keyframes unio-added-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.added-pop { animation: unio-added-pop var(--motion-slow) var(--ease-motion) backwards; }
+
+/* ── 前台：滚动进入淡入（IntersectionObserver 一次性，App.tsx 统一观察 .reveal-once；
+      无 JS 时不隐藏，内容永不丢失；节制挂载，不用于首屏）── */
+html.js-reveal .reveal-once:not(.is-visible) { opacity: 0; transform: translateY(12px); }
+.reveal-once.is-visible { animation: unio-fade-in var(--motion-slow) var(--ease-motion) backwards; }
+
+/* ── reduced-motion：一键全关（本段 + 全站兜底，与上方既有规则叠加生效）── */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in, .animate-slide-up, .admin-page-enter, .toast-enter,
+  .dialog-overlay-enter, .dialog-pop-enter, .skeleton-breathe,
+  .added-pop, .reveal-once.is-visible { animation: none !important; }
+  .motion-card, .admin-nav-indicator, .admin-nav-link svg,
+  button, [role="button"], .card-lift, .card-lift img { transition: none !important; }
+  .motion-card:hover, .card-lift:hover, .card-lift:hover img,
+  button:active, [role="button"]:active { transform: none !important; }
+  .admin-nav-indicator { transform: none; opacity: 0; }
+  .admin-nav-indicator.is-active { opacity: 1; }
+  html.js-reveal .reveal-once:not(.is-visible) { opacity: 1 !important; transform: none !important; }
+}

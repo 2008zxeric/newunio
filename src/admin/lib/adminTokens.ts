@@ -20,4 +20,9 @@ export const adminTokens = {
   grey: '#7a8078',
   radiusCard: 14,
   radiusControl: 9,
+  // 动效 token（与 index.css @theme --motion-*/--ease-motion 同源同值）
+  motionFastMs: 120,
+  motionBaseMs: 180,
+  motionSlowMs: 240,
+  easeMotion: 'cubic-bezier(.22,.61,.36,1)',
 } as const;
