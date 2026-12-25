@@ -132,12 +132,40 @@ export const countryService = {
 // 产品服务
 // ============================================
 
+// 前台公开列（不含成本/供应商/进销存累计等敏感列）。
+// 成本列收口见 supabase/migrations/20261225010000_products_cost_privacy.sql：
+// anon/authenticated 均无敏感列 SELECT 权限，后台经 admin_product_costs RPC 读取。
+export const PUBLIC_PRODUCT_COLUMNS =
+  'id,series_id,country_id,code,name_cn,name_en,element,category,description,benefits,usage,xiaohongshu_url,image_url,gallery_urls,is_active,sort_order,created_at,series_code,group_name,narrative,alice_lab,specification,short_desc,alice_lab_diary,precautions,recommendation,accent_color,status,cover_image,scientific_name,price_5ml,price_10ml,price_15ml,price_30ml,price_50ml,price_60ml,price_100ml,price_250ml,price_500ml,price_1000ml,price_piece,extraction_method,related_countries,min_order_quantity,lab_diary,reference_effects,similar_products,purchase_url,member_discount,seo_title,seo_description,seo_keywords,fragrance_notes,appearance,shelf_life,net_weight,usage_scenarios,video_url,origin,origin_country,similar_ids,display_name,extraction_site,trial_size_ml,trial_price,detail_intro,is_compound,blend_formula,artifact_specs,ingredients,formulation,scent_pyramid';
+
+const COST_COLUMNS = 'id, price, cost_per_liter, trial_cost, supplier_code, supplier_name, purchase_history, total_inbound_ml, total_sales_ml, remaining_ml, total_cost, total_revenue, total_profit, stock_quantity, stock_warning';
+
+type ProductCostRow = Record<string, any> & { id: string };
+
+/** 后台读成本列：优先管理员 RPC（migration 执行后），未执行时回退直查（兼容期）。 */
+async function fetchProductCosts(): Promise<Map<string, ProductCostRow>> {
+  const rpc = await supabase.rpc('admin_product_costs');
+  if (!rpc.error && Array.isArray(rpc.data)) {
+    return new Map((rpc.data as ProductCostRow[]).map((r) => [r.id, r]));
+  }
+  const direct = await supabase.from('products').select(COST_COLUMNS);
+  if (direct.error || !direct.data) return new Map();
+  return new Map((direct.data as unknown as ProductCostRow[]).map((r) => [r.id, r]));
+}
+
+async function mergeProductCosts<T extends { id: string }>(rows: T[]): Promise<T[]> {
+  if (!rows.length) return rows;
+  const costs = await fetchProductCosts();
+  if (!costs.size) return rows;
+  return rows.map((r) => ({ ...r, ...(costs.get(r.id) || {}) }));
+}
+
 export const productService = {
   // 前台用：只返回上架的产品，带关联数据
   getAllActive: async (): Promise<Product[]> => {
     const { data, error } = await supabase
       .from('products')
-      .select('*, series(*)')   // ⚠️ country_id 已废弃，不 join countries
+      .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`)
       .eq('is_active', true)
       .order('sort_order');
     if (error) throw error;
@@ -157,7 +185,7 @@ export const productService = {
 
     const { data, error } = await supabase
       .from('products')
-      .select('*, series(*)')   // ⚠️ country_id 已废弃
+      .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`)
       .eq('is_active', true)
       .eq('series_id', seriesData.id)
       .order('sort_order');
@@ -177,7 +205,7 @@ export const productService = {
 
     const { data, error } = await supabase
       .from('products')
-      .select('*, series(*)')
+      .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`)
       .eq('is_active', true)
       .in('id', countryData.product_ids)
       .order('sort_order');
@@ -189,10 +217,11 @@ export const productService = {
   getAll: async (): Promise<Product[]> => {
     const { data, error } = await supabase
       .from('products')
-      .select('id, code, name_cn, name_en, image_url, is_active, series_id, sort_order, series(code, name_cn), price_10ml, price_30ml, price_50ml, price_100ml, price_piece, price_5ml, price_15ml, category, supplier_code, element, short_desc, created_at, remaining_ml')
+      .select('id, code, name_cn, name_en, image_url, is_active, series_id, sort_order, series(code, name_cn), price_10ml, price_30ml, price_50ml, price_100ml, price_piece, price_5ml, price_15ml, category, element, short_desc, created_at')
       .order('sort_order');
     if (error) throw error;
-    return (data || []).map(row => {
+    const merged = await mergeProductCosts((data || []) as any[]);
+    return merged.map(row => {
       // Supabase 多对一内嵌返回对象（类型推断为数组）：按对象取 code，行为与现行一致
       const series = row.series as unknown as { code?: SeriesCode; name_cn?: string } | undefined;
       return {
@@ -207,25 +236,35 @@ export const productService = {
   getAllFull: async (): Promise<Product[]> => {
     const { data, error } = await supabase
       .from('products')
-      .select('*, series(*)')   // ⚠️ country_id 已废弃，不再 join countries
+      .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`)
       .order('sort_order');
     if (error) throw error;
-    return transformProducts(data || []);
+    return transformProducts(await mergeProductCosts((data || []) as any[]));
   },
 
   getById: async (id: string): Promise<Product | null> => {
     const { data, error } = await supabase
       .from('products')
-      .select('*, series(*)')    // ⚠️ country_id 已废弃
+      .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`)
       .eq('id', id)
       .single();
     if (error) return null;
-    const transformed = transformProducts([data]);
+    const transformed = transformProducts(await mergeProductCosts([data as any]));
     return transformed[0] || null;
   },
 
-  create: (record: Partial<Product>) => create<Product>('products', record),
-  update: (id: string, record: Partial<Product>) => update<Product>('products', id, record),
+  create: async (record: Partial<Product>): Promise<Product> => {
+    const { data, error } = await supabase.from('products').insert(record as any)
+      .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`).single();
+    if (error) throw error;
+    return transformProducts([data as any])[0];
+  },
+  update: async (id: string, record: Partial<Product>): Promise<Product> => {
+    const { data, error } = await supabase.from('products').update(record as any).eq('id', id)
+      .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`).single();
+    if (error) throw error;
+    return transformProducts([data as any])[0];
+  },
   delete: (id: string) => remove('products', id),
 
   // 批量上架/下架：检查 error 并返回实际更新行数（旧版吞错，失败也报成功）
@@ -245,7 +284,7 @@ export const productService = {
     const { data, error } = await supabase
       .from('products')
       .insert(records)
-      .select('*, series(*)');  // ⚠️ country_id 已废弃
+      .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`);
     if (error) throw error;
     return transformProducts(data || []);
   },

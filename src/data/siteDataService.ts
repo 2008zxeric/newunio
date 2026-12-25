@@ -381,7 +381,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
       );
       const query = supabase
         .from('products')
-        .select('*')
+        .select('id,series_id,country_id,code,name_cn,name_en,element,category,description,benefits,usage,xiaohongshu_url,image_url,gallery_urls,is_active,sort_order,created_at,series_code,group_name,narrative,alice_lab,specification,short_desc,alice_lab_diary,precautions,recommendation,accent_color,status,cover_image,scientific_name,price_5ml,price_10ml,price_15ml,price_30ml,price_50ml,price_60ml,price_100ml,price_250ml,price_500ml,price_1000ml,price_piece,extraction_method,related_countries,min_order_quantity,lab_diary,reference_effects,similar_products,purchase_url,member_discount,seo_title,seo_description,seo_keywords,fragrance_notes,appearance,shelf_life,net_weight,usage_scenarios,video_url,origin,origin_country,similar_ids,display_name,extraction_site,trial_size_ml,trial_price,detail_intro,is_compound,blend_formula,artifact_specs,ingredients,formulation,scent_pyramid')
         .eq('is_active', true)
         .order('sort_order', { ascending: true });
       const result = await Promise.race([query, timeout]);
@@ -414,6 +414,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
             p.price_10ml ? `¥${p.price_10ml}/10ml` : null,
             p.price_15ml ? `¥${p.price_15ml}/15ml` : null,
             p.price_30ml ? `¥${p.price_30ml}/30ml` : null,
+            p.price_piece ? `¥${p.price_piece}/套` : null,
             // 通用 p.price 为每升成本，绝不作前台售价（2026-12-19 Eric 批准修复）；
             // 合/生/香 DB 无规格价字段，靠下方回退本地目录规格价展示与售卖。
           ].filter(Boolean) as string[];
@@ -448,15 +449,22 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         gallery_urls: p.gallery_urls || [],
         isActive: p.is_active !== false,
         stock: p.stock || 50,
-        costPrice: p.cost_price || 120,
       }));
 
       // catalogData 中数据库没有的款 → 追加；但数据库里已下架（is_active=false）的款不得回流展示
       const dbCodes = new Set(dbProducts.map((p: any) => p.code));
-      const inactiveRes = await supabase.from('products').select('code').eq('is_active', false);
-      const inactiveCodes = new Set<string>(
-        (((inactiveRes as any).data || []) as any[]).map((r) => r.code).filter(Boolean)
-      );
+      // RLS 收口后 anon 读不到 is_active=false 行，改走只回 code 的 RPC
+      // （migration 20261225010000）；未执行 migration 时回退直查。
+      let inactiveCodes = new Set<string>();
+      const rpcRes = await supabase.rpc('inactive_product_codes');
+      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        inactiveCodes = new Set((rpcRes.data as any[]).map((r) => r.code).filter(Boolean));
+      } else {
+        const inactiveRes = await supabase.from('products').select('code').eq('is_active', false);
+        inactiveCodes = new Set<string>(
+          (((inactiveRes as any).data || []) as any[]).map((r) => r.code).filter(Boolean)
+        );
+      }
       const extra = ALL_PRODUCTS.filter((c) => !dbCodes.has(c.code) && !inactiveCodes.has(c.code));
       const dbCount = dbProducts.length;
       const merged = [
@@ -466,7 +474,6 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
           no: dbCount + idx + 1,
           isActive: true,
           stock: c.stock || 50,
-          costPrice: c.costPrice || 120,
         })),
       ];
       // 关键：数据库 sort_order 大量重复（999×114），强制按合并顺序重排 no，保证 React key 唯一

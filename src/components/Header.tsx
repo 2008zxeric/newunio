@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
   const navItems = [
     { id: 'home', label: '品牌首页', en: 'Home', short: '首页', shortEn: 'Home', icon: Home, badge: '始于2003', badgeEn: 'Since 2003', desc: '世界芳疗 · 东方一息', descEn: 'World aromatherapy, one Oriental breath' },
     { id: 'pavilion', label: '严选好物', en: 'Curated Picks', short: '严选', shortEn: 'Picks', icon: ShoppingBag, badge: '本月主推', badgeEn: 'Monthly Picks', desc: '每月15号更新 · 10款精选', descEn: 'Updated around the 15th · 10 picks' },
-    { id: 'collection', label: '馆藏陈列', en: 'Collection', short: '馆藏', shortEn: 'Shop', icon: Grid, badge: '225款作品', badgeEn: '225 Works', desc: '元/合/生/香 四大系列', descEn: 'Four series: Yuan · He · Sheng · Xiang' },
+    { id: 'collection', label: '馆藏陈列', en: 'Collection', short: '馆藏', shortEn: 'Shop', icon: Grid, badge: '四大系列', badgeEn: 'Four Series', desc: '元/合/生/香 四大系列', descEn: 'Four series: Yuan · He · Sheng · Xiang' },
     { id: 'atlas', label: '寻香地图', en: 'Scent Atlas', short: '地图', shortEn: 'Atlas', icon: Globe, badge: '元境地标', badgeEn: 'Origin Landmarks', desc: '105 处全球产地地标', descEn: '105 places of origin worldwide' },
     { id: 'ai-consult', label: '一人一方', en: 'AI Consult', short: '问诊', shortEn: 'AI', icon: Bot, badge: '智能调配', badgeEn: 'Smart Blending', desc: '临床案例量身高定', descEn: 'Personalized from clinical cases' },
     { id: 'story', label: '品牌故事', en: 'Our Story', short: '故事', shortEn: 'Story', icon: BookOpen, badge: `${CHINESE_YEAR_JOURNEY}历程`, badgeEn: `${YEARS_OF_JOURNEY} Years`, desc: 'Alice 创始人手记', descEn: 'Notes from founder Alice' },
