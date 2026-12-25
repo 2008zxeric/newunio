@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { motion, AnimatePresence } from 'motion/react';
 import { Package, Truck, CheckCircle2, XCircle, ClipboardList, Search, Download, BellRing } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useSearchParams } from 'react-router-dom';
 import { Order, OrderStatus } from '../types';
 import { applyStockDecrement } from '../data/stockConfig';
 
@@ -43,7 +44,15 @@ export function OrderManagement() {
     const ids = new Set(dbOrders.map((o) => o.id));
     return [...dbOrders, ...localOrders.filter((o) => !ids.has(o.id))];
   }, [dbOrders, localOrders]);
-  const [filter, setFilter] = useState<'all' | OrderStatus>('all');
+  const [searchParams] = useSearchParams();
+  const statusParam = searchParams.get('status') as OrderStatus | null;
+  const [filter, setFilter] = useState<'all' | OrderStatus>(
+    statusParam && statusParam in STATUS_META ? statusParam : 'all'
+  );
+  // 看板待办带 ?status= 跳转时同步筛选
+  useEffect(() => {
+    if (statusParam && statusParam in STATUS_META) setFilter(statusParam);
+  }, [statusParam]);
   const [search, setSearch] = useState('');
   const [trackingInput, setTrackingInput] = useState<Record<string, string>>({});
   const [expandedId, setExpandedId] = useState<string | null>(null);

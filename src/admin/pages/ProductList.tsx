@@ -19,6 +19,9 @@ import { useAdminPreview } from '../AdminPreviewContext';
 import ProfitReportView from '../components/ProfitReportView';
 import ImageUploadField from '../components/ImageUploadField';
 import { Perm } from '../components/PermissionGuard';
+import { adminTokens } from '../lib/adminTokens';
+import { productIssues, needsAttention, PRICE_FIELDS, PRICE_FIELD_LABELS, type PriceField } from '../lib/productAttention';
+import { Copy } from 'lucide-react';
 import { PRODUCT_EN_FULL } from '../../data/productEnFull';
 
 // ============================================
@@ -266,6 +269,31 @@ export default function AdminProducts() {
   const [showDetailId, setShowDetailId] = useState<string | null>(null);
   const [showBatchImport, setShowBatchImport] = useState(false);
 
+  // ---- P0 第二批：多选 / 待关注 / 批量操作 / 导入预览 / 撤销 ----
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [attentionOnly, setAttentionOnly] = useState(searchParams.get('attention') === '1');
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [undoBanner, setUndoBanner] = useState<{ text: string; undo: () => Promise<void> } | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [priceModalOpen, setPriceModalOpen] = useState(false);
+  const [priceMode, setPriceMode] = useState<'percent' | 'fixed'>('percent');
+  const [priceValue, setPriceValue] = useState('');
+  const [priceField, setPriceField] = useState<'all' | PriceField>('all');
+  const [priceExcluded, setPriceExcluded] = useState<Set<string>>(new Set());
+  const [importRows, setImportRows] = useState<{ record: Partial<Product>; errors: string[]; label: string }[] | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+
+  const showUndo = (text: string, undo: () => Promise<void>) => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setUndoBanner({ text, undo });
+    undoTimer.current = setTimeout(() => setUndoBanner(null), 10000);
+  };
+  const toggleSelect = (id: string) => setSelectedIds(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+
   // 导出 CSV（当前筛选结果）
   const exportCsv = () => {
     const rows = products;
@@ -289,6 +317,14 @@ export default function AdminProducts() {
   // 浮动快捷按钮状态
   const [floatingSearchOpen, setFloatingSearchOpen] = useState(false);
   const [floatingMenuOpen, setFloatingMenuOpen] = useState(false);
+
+  // 从看板待办带 ?attention=1 跳转：只看待关注商品并展开全部系列
+  useEffect(() => {
+    if (searchParams.get('attention') === '1') {
+      setAttentionOnly(true);
+      setExpandedSeries(new Set(['yuan', 'he', 'sheng', 'jing']));
+    }
+  }, [searchParams]);
 
   // 从 Dashboard 带 ?import=true 跳转时自动展开批量导入
   useEffect(() => {
@@ -348,8 +384,12 @@ export default function AdminProducts() {
     const matchSeries = !filterSeriesCode || p.series?.code === filterSeriesCode || p.series_code === filterSeriesCode;
     const matchStatus = filterStatus === 'all' || (filterStatus === 'active' ? p.is_active : !p.is_active);
     const matchCategory = !filterCategory || p.category === filterCategory;
-    return matchSearch && matchSeries && matchStatus && matchCategory;
-  }), [products, searchQuery, filterSeriesCode, filterStatus, filterCategory]);
+    const matchAttention = !attentionOnly || needsAttention(p);
+    return matchSearch && matchSeries && matchStatus && matchCategory && matchAttention;
+  }), [products, searchQuery, filterSeriesCode, filterStatus, filterCategory, attentionOnly]);
+
+  const attentionCount = useMemo(() => products.filter(needsAttention).length, [products]);
+  const selectedProducts = useMemo(() => products.filter(p => selectedIds.has(p.id)), [products, selectedIds]);
 
   // 从 countries.product_ids 反查：每个产品被哪些国家绑定（只读展示用）
   const productBoundCountries = useMemo(() => {
@@ -658,6 +698,194 @@ export default function AdminProducts() {
     } catch (err: any) { error('操作失败：' + err.message); }
   };
 
+  // ---- 批量上下架（二次确认 + 审计 + 10 秒撤销）----
+  const handleBulkStatus = async (isActive: boolean) => {
+    const targets = selectedProducts.filter(p => p.is_active !== isActive);
+    if (targets.length === 0) { warning(`已选商品均已${isActive ? '上架' : '下架'}，无需操作`); return; }
+    if (!confirm(`将${isActive ? '上架' : '下架'} ${targets.length} 款商品${isActive ? '' : '，前台立即不可见'}。确认？`)) return;
+    const ids = targets.map(p => p.id);
+    try {
+      setBatchBusy(true);
+      const updated = await productService.bulkUpdateStatus(ids, isActive);
+      if (user) await writeAuditLog(user.id, isActive ? 'bulk_activate' : 'bulk_deactivate', 'product', null, {
+        ids, codes: targets.map(p => p.code), count: updated,
+        from: isActive ? '下架' : '上架', to: isActive ? '上架' : '下架',
+      });
+      success(`已${isActive ? '上架' : '下架'} ${updated} 款${updated < ids.length ? `（${ids.length - updated} 款未更新，请核对）` : ''}`);
+      showUndo(`已${isActive ? '上架' : '下架'} ${updated} 款商品`, async () => {
+        await productService.bulkUpdateStatus(ids, !isActive);
+        if (user) await writeAuditLog(user.id, isActive ? 'bulk_deactivate' : 'bulk_activate', 'product', null, { ids, undo: true });
+        await loadData();
+      });
+      setSelectedIds(new Set());
+      await loadData();
+    } catch (err: any) { error('批量操作失败：' + (err.message || '未知错误')); }
+    finally { setBatchBusy(false); }
+  };
+
+  // ---- 批量改价预览与执行 ----
+  const pricePreview = useMemo(() => {
+    const v = parseFloat(priceValue);
+    if (!priceModalOpen || Number.isNaN(v)) return [] as { product: Product; field: PriceField; oldPrice: number; newPrice: number; key: string }[];
+    const fields = priceField === 'all' ? PRICE_FIELDS : [priceField];
+    const rows: { product: Product; field: PriceField; oldPrice: number; newPrice: number; key: string }[] = [];
+    for (const product of selectedProducts) {
+      for (const field of fields) {
+        const oldPrice = Number(product[field]) || 0;
+        if (oldPrice <= 0) continue;
+        const raw = priceMode === 'percent' ? oldPrice * (1 + v / 100) : oldPrice + v;
+        rows.push({ product, field, oldPrice, newPrice: Math.round(raw * 100) / 100, key: `${product.id}:${field}` });
+      }
+    }
+    return rows;
+  }, [priceModalOpen, priceValue, priceMode, priceField, selectedProducts]);
+
+  const handleBulkPrice = async () => {
+    const rows = pricePreview.filter(r => r.newPrice > 0 && !priceExcluded.has(r.key));
+    if (rows.length === 0) { warning('没有可执行的改价行（新价须大于 0）'); return; }
+    if (!confirm(`将修改 ${rows.length} 个规格价格。确认？`)) return;
+    const byProduct = new Map<string, { product: Product; patch: Partial<Product>; olds: Partial<Product> }>();
+    for (const r of rows) {
+      const cur = byProduct.get(r.product.id) || { product: r.product, patch: {}, olds: {} };
+      (cur.patch as any)[r.field] = r.newPrice;
+      (cur.olds as any)[r.field] = r.oldPrice;
+      byProduct.set(r.product.id, cur);
+    }
+    let ok = 0; const failed: string[] = [];
+    try {
+      setBatchBusy(true);
+      for (const { product, patch } of byProduct.values()) {
+        try { await productService.update(product.id, patch); ok++; }
+        catch { failed.push(product.code || product.name_cn); }
+      }
+      if (user) await writeAuditLog(user.id, 'bulk_price', 'product', null, {
+        mode: priceMode, value: parseFloat(priceValue), field: priceField,
+        items: rows.map(r => ({ code: r.product.code, field: r.field, from: r.oldPrice, to: r.newPrice })),
+        failed,
+      });
+      success(`改价完成：成功 ${ok} 款${failed.length ? `，失败 ${failed.length} 款（${failed.join('、')}）` : ''}`);
+      const snapshot = [...byProduct.values()];
+      showUndo(`已修改 ${ok} 款商品价格`, async () => {
+        for (const { product, olds } of snapshot) await productService.update(product.id, olds);
+        if (user) await writeAuditLog(user.id, 'bulk_price', 'product', null, { undo: true, count: snapshot.length });
+        await loadData();
+      });
+      setPriceModalOpen(false); setPriceValue(''); setPriceExcluded(new Set());
+      setSelectedIds(new Set());
+      await loadData();
+    } finally { setBatchBusy(false); }
+  };
+
+  // ---- 商品克隆（草稿、库存不复制）----
+  const handleClone = async (product: Product) => {
+    if (!confirm(`克隆「${product.name_cn}」为草稿副本？库存/进销存累计不复制，调整后需手动上架。`)) return;
+    try {
+      setBatchBusy(true);
+      const existing = new Set(products.map(p => p.code).filter(Boolean));
+      let newCode = product.code ? `${product.code}-COPY` : '';
+      if (newCode) { let i = 2; while (existing.has(newCode)) newCode = `${product.code}-COPY${i++}`; }
+      const { id: _id, created_at: _ca, series: _s, country: _c, countries: _cs, similar_products: _sp, series_code: _sc, ...rest } = product as any;
+      const created = await productService.create({
+        ...rest,
+        code: newCode || null,
+        name_cn: `${product.name_cn}（副本）`,
+        display_name: product.display_name ? `${product.display_name}（副本）` : null,
+        is_active: false,
+        total_inbound_ml: 0, total_sales_ml: 0, remaining_ml: 0,
+        total_cost: 0, total_revenue: 0, total_profit: 0,
+        similar_ids: [],
+      });
+      if (user) await writeAuditLog(user.id, 'clone_product', 'product', created.id, {
+        from_code: product.code, to_code: newCode || null, product_name: product.name_cn,
+      });
+      success('已克隆为草稿，调整后手动上架');
+      await loadData();
+      startEdit({ ...product, ...created, series: product.series, series_code: product.series_code } as Product);
+    } catch (err: any) { error('克隆失败：' + (err.message || '未知错误')); }
+    finally { setBatchBusy(false); }
+  };
+
+  // ---- CSV 导入（解析 + 预览纠错，默认草稿）----
+  const parseCsv = (text: string): string[][] => {
+    const rows: string[][] = []; let row: string[] = []; let cell = ''; let inQuotes = false;
+    const src = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (inQuotes) {
+        if (ch === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else inQuotes = false; }
+        else cell += ch;
+      } else if (ch === '"') inQuotes = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && src[i + 1] === '\n') i++;
+        row.push(cell); cell = '';
+        if (row.some(c => c.trim() !== '')) rows.push(row);
+        row = [];
+      } else cell += ch;
+    }
+    row.push(cell);
+    if (row.some(c => c.trim() !== '')) rows.push(row);
+    return rows;
+  };
+
+  const handleImportFile = async (file: File) => {
+    if (!/\.csv$/i.test(file.name)) { warning('本批只支持 CSV 导入（JSON 后续批次）'); return; }
+    const rows = parseCsv(await file.text());
+    if (rows.length < 2) { warning('CSV 无数据行'); return; }
+    const headerMap: Record<string, string> = {
+      '编码': 'code', code: 'code', '中文名': 'name_cn', name_cn: 'name_cn',
+      '英文名': 'name_en', name_en: 'name_en', '科学名': 'scientific_name', scientific_name: 'scientific_name',
+      '产地': 'origin', origin: 'origin', '规格': 'specification', specification: 'specification',
+      '图片': 'image_url', image_url: 'image_url', category: 'category', '分组': 'category',
+      price_5ml: 'price_5ml', price_10ml: 'price_10ml', price_15ml: 'price_15ml',
+      price_30ml: 'price_30ml', price_50ml: 'price_50ml', price_100ml: 'price_100ml', price_piece: 'price_piece',
+      '价格': 'price_10ml',
+    };
+    const headers = rows[0].map(h => headerMap[h.trim()] || '');
+    const existingCodes = new Set(products.map(p => p.code).filter(Boolean));
+    const seen = new Set<string>();
+    const parsed = rows.slice(1).map((cols, idx) => {
+      const record: Record<string, any> = { is_active: false };
+      const errors: string[] = [];
+      headers.forEach((field, i) => {
+        if (!field) return;
+        const val = (cols[i] || '').trim();
+        if (!val) return;
+        if (field.startsWith('price_')) {
+          const num = Number(val.replace(/[¥$\s]/g, ''));
+          if (Number.isNaN(num) || num < 0) errors.push(`${field} 非有效价格`);
+          else record[field] = num;
+        } else record[field] = val;
+      });
+      if (!record.name_cn) errors.push('缺中文名');
+      if (record.code) {
+        if (existingCodes.has(record.code)) errors.push(`编码 ${record.code} 已存在`);
+        if (seen.has(record.code)) errors.push(`编码 ${record.code} 文件内重复`);
+        seen.add(record.code);
+      }
+      return { record: record as Partial<Product>, errors, label: record.name_cn || `第 ${idx + 2} 行` };
+    });
+    setImportRows(parsed);
+  };
+
+  const handleImportConfirm = async () => {
+    if (!importRows) return;
+    const valid = importRows.filter(r => r.errors.length === 0);
+    if (valid.length === 0) { warning('没有可导入的行'); return; }
+    try {
+      setImportBusy(true);
+      const created = await productService.bulkCreate(valid.map(r => r.record));
+      if (user) await writeAuditLog(user.id, 'bulk_import', 'product', null, {
+        count: created.length, skipped: importRows.length - valid.length,
+        codes: created.map(p => p.code),
+      });
+      success(`导入完成：新增 ${created.length} 款（草稿），跳过 ${importRows.length - valid.length} 行`);
+      setImportRows(null); setShowBatchImport(false);
+      await loadData();
+    } catch (err: any) { error('导入失败：' + (err.message || '未知错误')); }
+    finally { setImportBusy(false); }
+  };
+
   // ================================================================
   // 渲染：表单视图（新建/编辑）
   // ================================================================
@@ -735,18 +963,48 @@ export default function AdminProducts() {
             <div className="w-16 h-16 mx-auto rounded-2xl bg-[#F2F7F3] flex items-center justify-center">
               <Upload size={28} className="text-[#8AA08A]" /></div>
             <div><h3 className="text-[#1A2E1A] font-medium">批量导入产品</h3>
-              <p className="text-sm text-[#7A967A] mt-1">支持 CSV / JSON 格式</p></div>
+              <p className="text-sm text-[#7A967A] mt-1">支持 CSV（表头：编码/中文名/英文名/price_5ml…price_100ml）；导入默认为草稿，确认无误后手动上架</p></div>
             <div className="flex items-center justify-center gap-3 flex-wrap">
               <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#E8F3EC] hover:bg-[#D4EDDA] text-[#4A7C59] rounded-xl cursor-pointer text-sm font-medium">
                 <Upload size={15} /> 选择文件导入
-                <input type="file" accept=".csv,.json" className="hidden" onChange={e => e.target.files?.[0] && alert(`导入功能开发中...已选: ${e.target.files[0].name}`)} />
+                <input type="file" accept=".csv" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleImportFile(f); e.target.value = ''; }} />
               </label>
               <button onClick={exportCsv}
                 className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1C2E20] hover:bg-[#2C3E28] text-[#E8DAC8] rounded-xl text-sm font-medium">
                 <FileSpreadsheet size={15} /> 导出 CSV（{products.length} 条）
               </button>
             </div>
+            {importRows && (
+              <div className="text-left mt-4 bg-white rounded-xl border border-[#E0ECE0] p-4">
+                <p className="text-sm font-medium text-[#1A2E1A]">导入预览：共 {importRows.length} 行，可导入 {importRows.filter(r => r.errors.length === 0).length} 行，错误 {importRows.filter(r => r.errors.length > 0).length} 行（错误行跳过）</p>
+                <div className="max-h-56 overflow-y-auto mt-2 divide-y divide-[#F0F4F0]">
+                  {importRows.map((r, i) => (
+                    <div key={i} className="py-1.5 text-xs flex items-center gap-2">
+                      <span className={r.errors.length ? 'text-red-500' : 'text-emerald-600'}>{r.errors.length ? '✗' : '✓'}</span>
+                      <span className="font-medium text-[#1A2E1A]">{r.label}</span>
+                      {r.record.code && <code className="bg-[#F2F7F3] px-1 rounded">{r.record.code}</code>}
+                      {r.errors.length > 0 && <span className="text-red-500">{r.errors.join('；')}</span>}
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2 mt-3">
+                  <button disabled={importBusy} onClick={handleImportConfirm} className="px-4 py-2 rounded-xl text-white text-sm font-medium disabled:opacity-50" style={{ backgroundColor: adminTokens.ink }}>
+                    {importBusy ? '导入中…' : `确认导入 ${importRows.filter(r => r.errors.length === 0).length} 款（草稿）`}
+                  </button>
+                  <button onClick={() => setImportRows(null)} className="px-4 py-2 rounded-xl bg-[#F2F7F3] text-sm text-[#5C725C]">取消</button>
+                </div>
+              </div>
+            )}
           </div>
+        </div>
+      )}
+
+      {/* 撤销横幅（批量操作后 10 秒内可撤销） */}
+      {undoBanner && (
+        <div className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm" style={{ backgroundColor: adminTokens.cream, border: `1px solid ${adminTokens.border}`, color: adminTokens.text }}>
+          <span className="flex-1">{undoBanner.text}，可在审计日志追溯。</span>
+          <button className="font-semibold" style={{ color: adminTokens.amber }} onClick={async () => { const u = undoBanner.undo; setUndoBanner(null); try { await u(); success('已撤销'); } catch (e: any) { error('撤销失败：' + (e.message || '未知错误')); } }}>撤销</button>
+          <button onClick={() => setUndoBanner(null)} className="text-[#9AAA9A]"><X size={14} /></button>
         </div>
       )}
 
@@ -788,9 +1046,23 @@ export default function AdminProducts() {
 
         <div className="flex items-center gap-3 flex-wrap">
           <span className="text-xs text-[#8AA08A]">找到 <strong className="text-[#3D5C3D]">{stats.filtered}</strong> / {stats.total} 款产品</span>
-          {(searchQuery || filterSeriesCode || filterCategory || filterStatus !== 'all') && (
-            <button onClick={() => { setSearchQuery(''); setFilterSeriesCode(''); setFilterCategory(''); setFilterStatus('all'); }}
+          {(searchQuery || filterSeriesCode || filterCategory || filterStatus !== 'all' || attentionOnly) && (
+            <button onClick={() => { setSearchQuery(''); setFilterSeriesCode(''); setFilterCategory(''); setFilterStatus('all'); setAttentionOnly(false); }}
               className="text-xs text-[#4A7C59]/80 hover:text-[#4A7C59] flex items-center gap-1"><X size={12} /> 清除筛选</button>
+          )}
+          <button onClick={() => { setAttentionOnly(!attentionOnly); if (!attentionOnly) setExpandedSeries(new Set(['yuan', 'he', 'sheng', 'jing'])); }}
+            className="text-xs px-2.5 py-1 rounded-lg font-medium border transition-all"
+            style={attentionOnly
+              ? { backgroundColor: adminTokens.amber, color: '#fff', borderColor: adminTokens.amber }
+              : { backgroundColor: adminTokens.cream, color: adminTokens.warning, borderColor: adminTokens.border }}>
+            ⚠ 待关注 ({attentionCount})
+          </button>
+          <button onClick={() => setSelectedIds(new Set(filtered.map(p => p.id)))}
+            className="text-xs px-2.5 py-1 rounded-lg bg-[#F2F7F3] text-[#5C725C] border border-transparent hover:border-[#D5E2D5]">
+            全选当前筛选结果 ({filtered.length})
+          </button>
+          {selectedIds.size > 0 && (
+            <button onClick={() => setSelectedIds(new Set())} className="text-xs text-[#9AAA9A] hover:text-[#5C725C]">清空选择 ({selectedIds.size})</button>
           )}
           <div className="flex items-center gap-1.5 ml-auto">
             {['yuan','he','sheng','jing'].map(sc => {
@@ -877,6 +1149,9 @@ export default function AdminProducts() {
                               onToggleDetail={() => setShowDetailId(showDetailId === product.id ? null : product.id)}
                               canToggle={canToggle}
                               canEdit={canEdit}
+                              selected={selectedIds.has(product.id)}
+                              onToggleSelect={() => toggleSelect(product.id)}
+                              onClone={() => handleClone(product)}
                             />
                           ))}
                         </div>
@@ -889,6 +1164,9 @@ export default function AdminProducts() {
                                 className="bg-white rounded-xl border border-[#E0ECE0] overflow-hidden active:scale-[0.98] transition-transform"
                               >
                                 <div className="flex items-center gap-3 p-3" onClick={() => startEdit(product)}>
+                                  <input type="checkbox" checked={selectedIds.has(product.id)}
+                                    onClick={e => e.stopPropagation()} onChange={() => toggleSelect(product.id)}
+                                    className="w-4 h-4 flex-shrink-0 accent-[#1e3a32]" aria-label={`选择 ${product.name_cn}`} />
                                   {/* 缩略图 */}
                                   <div className="w-14 h-14 rounded-lg overflow-hidden bg-[#F2F7F3] flex-shrink-0">
                                     {product.image_url ? (
@@ -915,6 +1193,9 @@ export default function AdminProducts() {
                                       <span className="text-[#4A7C59] font-medium">
                                         {product.price_10ml ? `¥${product.price_10ml}/10ml` : product.price_30ml ? `¥${product.price_30ml}/30ml` : ''}
                                       </span>
+                                      {productIssues(product).map(issue => (
+                                        <span key={issue} className="text-[9px] px-1 py-0.5 rounded" style={{ backgroundColor: adminTokens.cream, color: adminTokens.warning, border: `1px solid ${adminTokens.border}` }}>{issue}</span>
+                                      ))}
                                     </div>
                                   </div>
                                   {/* 操作 */}
@@ -927,6 +1208,12 @@ export default function AdminProducts() {
                                       className="p-1.5 hover:bg-[#EEF4EF] rounded-lg transition-colors">
                                       <Edit2 size={13} className="text-[#5C725C]" />
                                     </button>
+                                    {canEdit && (
+                                      <button onClick={(e) => { e.stopPropagation(); handleClone(product); }} title="克隆为草稿"
+                                        className="p-1.5 hover:bg-[#EEF4EF] rounded-lg transition-colors">
+                                        <Copy size={13} className="text-[#5C725C]" />
+                                      </button>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -940,6 +1227,71 @@ export default function AdminProducts() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* ====== 浮动批量操作条 ====== */}
+      {selectedIds.size > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 px-4 py-3 rounded-2xl shadow-2xl text-white text-sm flex-wrap justify-center max-w-[94vw]"
+          style={{ backgroundColor: adminTokens.ink }}>
+          <span className="font-semibold">已选 {selectedIds.size} 项</span>
+          {canToggle && <button disabled={batchBusy} onClick={() => handleBulkStatus(true)} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-50">批量上架</button>}
+          {canToggle && <button disabled={batchBusy} onClick={() => handleBulkStatus(false)} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-50">批量下架</button>}
+          {canEdit && <button disabled={batchBusy} onClick={() => setPriceModalOpen(true)} className="px-3 py-1.5 rounded-lg font-medium disabled:opacity-50" style={{ backgroundColor: adminTokens.amber }}>批量改价</button>}
+          <button onClick={() => setSelectedIds(new Set())} className="px-2 py-1.5 text-white/70 hover:text-white">取消选择</button>
+        </div>
+      )}
+
+      {/* ====== 批量改价弹窗 ====== */}
+      {priceModalOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={() => setPriceModalOpen(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-[95vw] max-w-lg max-h-[88vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#E0ECE0]">
+              <h3 className="font-bold text-[#1A2E1A]">批量改价（已选 {selectedIds.size} 款）</h3>
+              <button onClick={() => setPriceModalOpen(false)} className="p-1.5 text-[#9AAA9A] hover:text-[#5C725C] rounded-lg"><X size={18} /></button>
+            </div>
+            <div className="p-5 space-y-3 overflow-y-auto">
+              <div className="flex gap-2 flex-wrap">
+                <select value={priceMode} onChange={e => setPriceMode(e.target.value as any)} className="px-3 py-2 border border-[#D5E2D5] rounded-xl text-sm">
+                  <option value="percent">百分比 ±%</option>
+                  <option value="fixed">固定额 ±¥</option>
+                </select>
+                <input type="number" step="0.01" value={priceValue} onChange={e => setPriceValue(e.target.value)}
+                  placeholder={priceMode === 'percent' ? '如 5 或 -10' : '如 10 或 -20'}
+                  className="px-3 py-2 border border-[#D5E2D5] rounded-xl text-sm w-32" />
+                <select value={priceField} onChange={e => setPriceField(e.target.value as any)} className="px-3 py-2 border border-[#D5E2D5] rounded-xl text-sm">
+                  <option value="all">全部规格</option>
+                  {PRICE_FIELDS.map(f => <option key={f} value={f}>{PRICE_FIELD_LABELS[f]}</option>)}
+                </select>
+              </div>
+              {priceValue !== '' && (
+                <div className="border border-[#E0ECE0] rounded-xl divide-y divide-[#F0F4F0] max-h-64 overflow-y-auto">
+                  {pricePreview.length === 0 && <p className="p-3 text-xs text-[#9AAA9A]">已选商品在该规格下无价格</p>}
+                  {pricePreview.map(r => {
+                    const invalid = r.newPrice <= 0;
+                    const excluded = invalid || priceExcluded.has(r.key);
+                    return (
+                      <label key={r.key} className={`flex items-center gap-2 px-3 py-2 text-xs cursor-pointer ${invalid ? 'bg-red-50' : ''}`}>
+                        <input type="checkbox" disabled={invalid} checked={!excluded}
+                          onChange={() => setPriceExcluded(prev => { const n = new Set(prev); if (n.has(r.key)) n.delete(r.key); else n.add(r.key); return n; })}
+                          className="accent-[#1e3a32]" />
+                        <span className="flex-1 truncate">{r.product.name_cn} · {PRICE_FIELD_LABELS[r.field]}</span>
+                        <span className="font-mono">¥{r.oldPrice} → <span className={invalid ? 'text-red-500 font-bold' : 'font-bold'}>¥{r.newPrice}</span></span>
+                        {invalid && <span className="text-red-500">新价≤0 已排除</span>}
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="flex gap-2">
+                <button disabled={batchBusy || priceValue === ''} onClick={handleBulkPrice}
+                  className="px-4 py-2.5 rounded-xl text-white text-sm font-medium disabled:opacity-50" style={{ backgroundColor: adminTokens.ink }}>
+                  {batchBusy ? '执行中…' : `确认改价 ${pricePreview.filter(r => r.newPrice > 0 && !priceExcluded.has(r.key)).length} 行`}
+                </button>
+                <button onClick={() => setPriceModalOpen(false)} className="px-4 py-2.5 rounded-xl bg-[#F2F7F3] text-sm text-[#5C725C]">取消</button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1030,7 +1382,7 @@ export default function AdminProducts() {
 // 产品卡片组件（列表行）
 // ============================================
 
-function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggleActive, showDetail, onToggleDetail, canToggle, canEdit }: {
+function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggleActive, showDetail, onToggleDetail, canToggle, canEdit, selected, onToggleSelect, onClone }: {
   product: Product;
   productBoundCountries: Record<string, string[]>;
   onEdit: () => void;
@@ -1040,6 +1392,9 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
   onToggleDetail: () => void;
   canToggle: boolean;
   canEdit: boolean;
+  selected: boolean;
+  onToggleSelect: () => void;
+  onClone: () => void;
 }) {
   // 检查是否是香系列
   const isJing = product.category === 'aesthetic' || product.category === 'meditation';
@@ -1048,6 +1403,8 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
   return (
     <div className={`group rounded-xl bg-white border transition-all duration-200 ${showDetail ? 'border-[#C8DDD0]' : 'border-[#E0ECE0] hover:border-[#D5E2D5]'}`}>
       <div className="flex items-center gap-4 px-4 py-3 cursor-pointer" onClick={onEdit}>
+        <input type="checkbox" checked={selected} onClick={e => e.stopPropagation()} onChange={onToggleSelect}
+          className="w-4 h-4 flex-shrink-0 accent-[#1e3a32]" aria-label={`选择 ${product.name_cn}`} />
         {/* 缩略图 */}
         <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#F2F7F3] flex-shrink-0">
           {product.image_url ? (
@@ -1111,6 +1468,9 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
                 )}
               </>
             )}
+            {productIssues(product).map(issue => (
+              <span key={issue} className="text-[9px] px-1.5 py-0.5 rounded" style={{ backgroundColor: adminTokens.cream, color: adminTokens.warning, border: `1px solid ${adminTokens.border}` }}>{issue}</span>
+            ))}
             {/* 利润 */}
             {product.total_profit !== undefined && Number(product.total_profit) > 0 && (
               <span className="text-emerald-400/60 flex items-center gap-0.5"><TrendingUp size={9} /> 利润 ¥{product.total_profit}</span>
@@ -1130,6 +1490,12 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
             <button onClick={(e) => { e.stopPropagation(); onEdit(); }} title="编辑"
               className="p-1.5 hover:bg-[#EEF4EF] rounded-lg transition-colors">
               <Edit2 size={14} className="text-[#5C725C]" />
+            </button>
+          )}
+          {canEdit && (
+            <button onClick={(e) => { e.stopPropagation(); onClone(); }} title="克隆为草稿"
+              className="p-1.5 hover:bg-[#EEF4EF] rounded-lg transition-colors">
+              <Copy size={14} className="text-[#5C725C]" />
             </button>
           )}
           <button onClick={(e) => { e.stopPropagation(); onToggleDetail(); }}
