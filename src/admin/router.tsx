@@ -10,6 +10,7 @@ import { AuthProvider } from '../lib/auth';
 import { PermissionGuard } from './components/PermissionGuard';
 import { AdminPreviewProvider } from './AdminPreviewContext';
 import { ToastProvider } from './components/Toast';
+import { ConfirmProvider } from './components/ConfirmDialog';
 import { PageSkeleton } from './components/Skeleton';
 
 // ===== 懒加载所有后台页面 — 大幅减少初始 bundle 大小 =====
@@ -56,7 +57,9 @@ export default function AdminRouter() {
             <AdminGuard>
               <AdminPreviewProvider>
                 <ToastProvider>
-                  <AdminLayout />
+                  <ConfirmProvider>
+                    <AdminLayout />
+                  </ConfirmProvider>
                 </ToastProvider>
               </AdminPreviewProvider>
             </AdminGuard>

@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+/* ═══ 后台设计 token（UX-1 收口，2026-12-25）═══
+   深墨绿 + 琥珀金 + 暖米白，与 src/admin/lib/adminTokens.ts 同源同值，
+   改色两处一起改。禁止新代码再写裸 hex / Tailwind 彩色系（状态色只用 ok/info/warn/bad/grey）。 */
+@theme {
+  --color-ink: #1e3a32;        /* 深墨绿：侧栏、主按钮、选中态 */
+  --color-ink-soft: #2c4a3e;   /* hover、次级深色面 */
+  --color-gold: #c08a3e;       /* 琥珀金：关键数字、指示条、品牌点缀 */
+  --color-gold-soft: #d2c4ad;  /* 香槟金：深底描边/浅底 */
+  --color-cream: #faf7f2;      /* 暖米白：页面底 */
+  --color-paper: #fffdf8;      /* 卡片 */
+  --color-line: #e7e0d4;       /* 暖灰边框 */
+  --color-inktext: #1f2320;    /* 主文字 */
+  --color-muted: #6b756e;      /* 次文字 */
+  --color-ok: #2e7d4f;
+  --color-info: #2f6fb2;
+  --color-warn: #b06f12;
+  --color-bad: #c0392b;
+  --color-grey: #7a8078;
+  --radius-card: 14px;
+  --radius-control: 9px;
+  --shadow-card: 0 1px 2px rgba(30,58,50,.05), 0 8px 24px rgba(30,58,50,.06);
+  --shadow-dialog: 0 12px 40px rgba(30,58,50,.18);
+}
+
 @layer base {
   body {
     background-color: #F9F7F2;
@@ -27,6 +51,9 @@
   @media (max-width: 767px) {
     body::after { display: none; }
   }
+  /* 后台关噪点（UX-1）：高密度表格上纸纹显脏；前台保留品牌质感。
+     AdminLayout 挂载时给 body 加 .admin-route。 */
+  body.admin-route::after { display: none; }
 }
 
 /* Custom subtle scrollbar styling for Clean Minimalism theme */

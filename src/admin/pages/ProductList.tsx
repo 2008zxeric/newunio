@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import {
   Plus, Search, Edit2, Trash2,
   Upload, ChevronDown, ChevronUp, ChevronRight,
@@ -243,6 +244,7 @@ export default function AdminProducts() {
   const [searchParams] = useSearchParams();
   const { user, hasPermission } = useAuth();
   const { success, error, warning, info } = useToast();
+  const confirmDialog = useConfirm();
   const { setPreviewUrl } = useAdminPreview();
   const [products, setProducts] = useState<Product[]>([]);
   const [series, setSeries] = useState<Series[]>([]);
@@ -674,7 +676,7 @@ export default function AdminProducts() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('确认删除此产品？此操作不可恢复！')) return;
+    if (!(await confirmDialog({ title: '删除此产品？', description: '此操作不可恢复，产品数据将永久删除。', confirmLabel: '删除', tone: 'danger' }))) return;
     try {
       await productService.delete(id);
       await loadData();
@@ -702,7 +704,7 @@ export default function AdminProducts() {
   const handleBulkStatus = async (isActive: boolean) => {
     const targets = selectedProducts.filter(p => p.is_active !== isActive);
     if (targets.length === 0) { warning(`已选商品均已${isActive ? '上架' : '下架'}，无需操作`); return; }
-    if (!confirm(`将${isActive ? '上架' : '下架'} ${targets.length} 款商品${isActive ? '' : '，前台立即不可见'}。确认？`)) return;
+    if (!(await confirmDialog({ title: `${isActive ? '上架' : '下架'} ${targets.length} 款商品？`, description: isActive ? '上架后前台立即可见。' : '下架后前台立即不可见，执行后 10 秒内可撤销。', confirmLabel: isActive ? '上架' : '下架' }))) return;
     const ids = targets.map(p => p.id);
     try {
       setBatchBusy(true);
@@ -743,7 +745,7 @@ export default function AdminProducts() {
   const handleBulkPrice = async () => {
     const rows = pricePreview.filter(r => r.newPrice > 0 && !priceExcluded.has(r.key));
     if (rows.length === 0) { warning('没有可执行的改价行（新价须大于 0）'); return; }
-    if (!confirm(`将修改 ${rows.length} 个规格价格。确认？`)) return;
+    if (!(await confirmDialog({ title: `修改 ${rows.length} 个规格价格？`, description: '新价立即对前台生效，执行后可撤销回写旧价。', confirmLabel: '确认改价' }))) return;
     const byProduct = new Map<string, { product: Product; patch: Partial<Product>; olds: Partial<Product> }>();
     for (const r of rows) {
       const cur = byProduct.get(r.product.id) || { product: r.product, patch: {}, olds: {} };
@@ -778,7 +780,7 @@ export default function AdminProducts() {
 
   // ---- 商品克隆（草稿、库存不复制）----
   const handleClone = async (product: Product) => {
-    if (!confirm(`克隆「${product.name_cn}」为草稿副本？库存/进销存累计不复制，调整后需手动上架。`)) return;
+    if (!(await confirmDialog({ title: `克隆「${product.name_cn}」？`, description: '生成草稿副本，库存/进销存累计不复制，调整后需手动上架。', confirmLabel: '克隆' }))) return;
     try {
       setBatchBusy(true);
       const existing = new Set(products.map(p => p.code).filter(Boolean));
@@ -1013,7 +1015,7 @@ export default function AdminProducts() {
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9AAA9A]" />
-            <input type="text" placeholder="🔍 搜索名称、代码、国家..."
+            <input type="text" placeholder="搜索名称、代码、国家..."
               value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 bg-[#F8FAF8] border border-[#D5E2D5] rounded-xl text-sm text-[#1A2E1A] placeholder:text-[#9AAA9A] focus:border-[#4A7C59]/50 focus:outline-none transition-colors" />
           </div>
@@ -1025,22 +1027,22 @@ export default function AdminProducts() {
             }
           }}
             className="px-3 py-2.5 bg-[#F8FAF8] border border-[#D5E2D5] rounded-xl text-sm text-[#1A2E1A] focus:outline-none min-w-[130px]">
-            <option value="">📂 全部系列</option>
+            <option value="">全部系列</option>
             {series.map(s => (<option key={s.code} value={s.code}>{s.name_cn}</option>))}
           </select>
           <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}
             className="px-3 py-2.5 bg-[#F8FAF8] border border-[#D5E2D5] rounded-xl text-sm text-[#1A2E1A] focus:outline-none min-w-[150px]">
-            <option value="">🏷️ 全部子分类</option>
-            <optgroup label="🔥 元·单方"><option value="fire">Fire · 火（花）</option><option value="metal">Metal · 金（果实/种子）</option><option value="wood">Wood · 木（木质/树皮）</option><option value="water">Water · 水（叶/草）</option><option value="earth">Earth · 土（根/树脂）</option><option value="base">Base · 基础油</option></optgroup>
-            <optgroup label="⚗️ 合·复方"><option value="body">身体</option><option value="mind">心智</option><option value="soul">灵魂</option></optgroup>
-            <optgroup label="💧 生·纯露"><option value="clear">清净</option><option value="nourish">润养</option><option value="soothe">舒缓</option></optgroup>
-            <optgroup label="✨ 香·空间"><option value="aesthetic">芳香美学</option><option value="meditation">凝思之物</option></optgroup>
+            <option value="">全部子分类</option>
+            <optgroup label="元·单方"><option value="fire">Fire · 火（花）</option><option value="metal">Metal · 金（果实/种子）</option><option value="wood">Wood · 木（木质/树皮）</option><option value="water">Water · 水（叶/草）</option><option value="earth">Earth · 土（根/树脂）</option><option value="base">Base · 基础油</option></optgroup>
+            <optgroup label="合·复方"><option value="body">身体</option><option value="mind">心智</option><option value="soul">灵魂</option></optgroup>
+            <optgroup label="生·纯露"><option value="clear">清净</option><option value="nourish">润养</option><option value="soothe">舒缓</option></optgroup>
+            <optgroup label="香·空间"><option value="aesthetic">芳香美学</option><option value="meditation">凝思之物</option></optgroup>
           </select>
           <select value={filterStatus} onChange={e => setFilterStatus(e.target.value as any)}
             className="px-3 py-2.5 bg-[#F8FAF8] border border-[#D5E2D5] rounded-xl text-sm text-[#1A2E1A] focus:outline-none min-w-[120px]">
-            <option value="all">📋 全部状态</option>
-            <option value="active">✅ 已上架 ({stats.active})</option>
-            <option value="inactive">⭕ 已下架 ({stats.inactive})</option>
+            <option value="all">全部状态</option>
+            <option value="active">已上架 ({stats.active})</option>
+            <option value="inactive">已下架 ({stats.inactive})</option>
           </select>
         </div>
 
