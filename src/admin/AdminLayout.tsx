@@ -2,15 +2,19 @@ import React, { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, ROLE_LABELS, type PermissionAction } from '../lib/auth';
 import { useAdminPreview } from './AdminPreviewContext';
+import { useConfirm } from './components/ConfirmDialog';
 import {
   LayoutDashboard,
   ClipboardList, Crown,
   Package,
   Globe,
   Image,
+  Images,
   Type,
   Star,
-  Warehouse,
+  Bookmark,
+  TrendingUp,
+  ToggleLeft,
   BookText,
   Users,
   Settings,
@@ -26,41 +30,37 @@ import {
   Shield,
   MessageSquare,
   Layers,
-  Search,
-  Plus,
-  Home,
-  Zap,
   ArrowUp,
   Play,
   MoreHorizontal,
   Mail,
+  ListTodo,
+  SlidersHorizontal,
 } from 'lucide-react';
 
-// 菜单项定义 — 每项绑定权限
+// 菜单项定义 — 按工作流重排（UX-1）：工作台 / 经营 / 客户 / 内容 / 系统，每项绑定权限
 const MENU_ITEMS = [
-  { path: '/admin', icon: LayoutDashboard, label: '仪表盘', end: true, perm: 'view_dashboard' as PermissionAction },
-  { type: 'divider', label: '内容管理' },
-  { path: '/admin/products', icon: Package, label: '产品管理', perm: 'view_products' as PermissionAction },
+  { path: '/admin', icon: LayoutDashboard, label: '工作台', end: true, perm: 'view_dashboard' as PermissionAction },
+  { type: 'divider', label: '经营' },
   { path: '/admin/orders', icon: ClipboardList, label: '订单管理', perm: 'view_products' as PermissionAction },
-  { path: '/admin/picks', icon: Star, label: '本月严选', perm: 'view_products' as PermissionAction },
+  { path: '/admin/products', icon: Package, label: '产品管理', perm: 'view_products' as PermissionAction },
+  { path: '/admin/stock', icon: ToggleLeft, label: '库存开关', perm: 'view_products' as PermissionAction },
+  { path: '/admin/inventory', icon: TrendingUp, label: '库存利润', perm: 'view_inventory' as PermissionAction },
+  { type: 'divider', label: '客户' },
   { path: '/admin/members', icon: Crown, label: '会员管理', perm: 'view_products' as PermissionAction },
-  { path: '/admin/stock', icon: Package, label: '库存开关', perm: 'view_products' as PermissionAction },
   { path: '/admin/subscribers', icon: Mail, label: '订阅者', perm: 'view_products' as PermissionAction },
-  { path: '/admin/countries', icon: Globe, label: '国家管理', perm: 'view_countries' as PermissionAction },
+  { path: '/admin/reviews', icon: MessageSquare, label: '评价审核', perm: 'view_dashboard' as PermissionAction },
+  { type: 'divider', label: '内容' },
+  { path: '/admin/picks', icon: Star, label: '本月严选', perm: 'view_products' as PermissionAction },
   { path: '/admin/banners', icon: Image, label: '海报管理', perm: 'view_banners' as PermissionAction },
   { path: '/admin/texts', icon: Type, label: '文字管理', perm: 'view_texts' as PermissionAction },
-  { path: '/admin/recommends', icon: Star, label: '首页推荐', perm: 'view_recommends' as PermissionAction },
-  { path: '/admin/images', icon: Image, label: '图片库', perm: 'view_images' as PermissionAction },
+  { path: '/admin/recommends', icon: Bookmark, label: '首页推荐', perm: 'view_recommends' as PermissionAction },
+  { path: '/admin/images', icon: Images, label: '图片库', perm: 'view_images' as PermissionAction },
   { path: '/admin/series', icon: Layers, label: '系列管理', perm: 'view_series' as PermissionAction },
-  { type: 'divider', label: '首页视频' },
   { path: '/admin/welcome-video', icon: Play, label: '欢迎视频', perm: 'view_banners' as PermissionAction },
-  { type: 'divider', label: '运营数据' },
-  { path: '/admin/inventory', icon: Warehouse, label: '库存利润', perm: 'view_inventory' as PermissionAction },
-  { type: 'divider', label: '互动管理' },
-  { path: '/admin/reviews', icon: MessageSquare, label: '评价审核', perm: 'view_dashboard' as PermissionAction },
-  { type: 'divider', label: '专业配置' },
-  { path: '/admin/console', icon: Zap, label: '高级配置台', perm: 'view_products' as PermissionAction },
+  { path: '/admin/countries', icon: Globe, label: '国家管理', perm: 'view_countries' as PermissionAction },
   { type: 'divider', label: '系统' },
+  { path: '/admin/console', icon: SlidersHorizontal, label: '高级配置台', perm: 'view_products' as PermissionAction },
   { path: '/admin/dicts', icon: BookText, label: '字典管理', perm: 'view_dicts' as PermissionAction },
   { path: '/admin/audit-logs', icon: ScrollText, label: '操作日志', perm: 'view_dashboard' as PermissionAction, adminOnly: true },
   { path: '/admin/users', icon: Users, label: '权限管理', perm: 'view_users' as PermissionAction },
@@ -92,47 +92,6 @@ const PAGE_TITLES: Record<string, string> = {
   '/admin/audit-logs': '操作日志',
 };
 
-// 浮动按钮配置（每个页面可配不同的快捷操作）
-const FLOATING_BUTTONS: Record<string, { icon: React.ElementType; label: string; color: string; action: 'search' | 'add' | 'home' | 'scrollTop'; href?: string }[]> = {
-  '/admin': [
-    { icon: RefreshCw, label: '刷新', color: '#10b981', action: 'scrollTop' },
-  ],
-  '/admin/products': [
-    { icon: Search, label: '搜索', color: '#6366f1', action: 'search' },
-    { icon: Plus, label: '添加', color: '#10b981', action: 'add' },
-  ],
-  '/admin/countries': [
-    { icon: Search, label: '搜索', color: '#6366f1', action: 'search' },
-    { icon: Plus, label: '添加', color: '#1C39BB', action: 'add' },
-  ],
-  '/admin/banners': [
-    { icon: Plus, label: '新增', color: '#10b981', action: 'add' },
-  ],
-  '/admin/inventory': [
-    { icon: RefreshCw, label: '刷新', color: '#10b981', action: 'scrollTop' },
-  ],
-  '/admin/images': [
-    { icon: RefreshCw, label: '刷新', color: '#10b981', action: 'scrollTop' },
-  ],
-  '/admin/series': [
-    { icon: Plus, label: '新增', color: '#10b981', action: 'add' },
-  ],
-  '/admin/reviews': [
-    { icon: RefreshCw, label: '刷新', color: '#10b981', action: 'scrollTop' },
-  ],
-};
-
-// 获取当前路径的匹配键
-function getRouteKey(pathname: string): string {
-  // 精确匹配优先
-  if (PAGE_TITLES[pathname]) return pathname;
-  // 前缀匹配（如 /admin/products/xxx → /admin/products）
-  for (const key of Object.keys(PAGE_TITLES)) {
-    if (pathname.startsWith(key + '/') || pathname.startsWith(key + '?')) return key;
-  }
-  return '/admin';
-}
-
 export default function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -140,10 +99,15 @@ export default function AdminLayout() {
   const { previewUrl } = useAdminPreview();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [logoutConfirm, setLogoutConfirm] = useState(false);
-  const [showFloatMenu, setShowFloatMenu] = useState(false);
+  const confirmDialog = useConfirm();
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [showMoreDrawer, setShowMoreDrawer] = useState(false);
+
+  // 后台关全站噪点层（UX-1，CSS 见 index.css body.admin-route::after）
+  React.useEffect(() => {
+    document.body.classList.add('admin-route');
+    return () => document.body.classList.remove('admin-route');
+  }, []);
 
   // 监听滚动显示回到顶部按钮
   React.useEffect(() => {
@@ -158,43 +122,21 @@ export default function AdminLayout() {
     end ? location.pathname === path : location.pathname.startsWith(path);
 
   const currentTitle = PAGE_TITLES[location.pathname] || '后台管理';
-  const routeKey = getRouteKey(location.pathname);
-  const floatBtns = FLOATING_BUTTONS[routeKey] || [];
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const ok = await confirmDialog({
+      title: '确认退出登录？',
+      description: '退出后需重新输入密码才能进入后台。',
+      confirmLabel: '退出',
+      tone: 'danger',
+    });
+    if (!ok) return;
     logout();
     navigate('/admin/login', { replace: true });
   };
 
   const handleRefresh = () => {
     window.location.reload();
-  };
-
-  const handleFloatAction = (btn: typeof floatBtns[0]) => {
-    setShowFloatMenu(false);
-    if (btn.action === 'scrollTop') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (btn.action === 'search') {
-      // 聚焦到页面的搜索框
-      const input = document.querySelector<HTMLInputElement>('input[placeholder*="搜索"], input[type="search"]');
-      if (input) {
-        input.focus();
-        input.select();
-      }
-    } else if (btn.action === 'add') {
-      // 点击页面中的"添加/新增"类按钮
-      const addBtn = document.querySelector<HTMLButtonElement>('button:has(svg.lucide-plus), button:has([class*="添加"]), a[href*="new"]');
-      if (addBtn) {
-        addBtn.click();
-      } else {
-        // 尝试找任何带 Plus 图标的按钮
-        document.querySelectorAll('button').forEach(b => {
-          if (b.innerHTML.includes('Plus') || b.textContent?.includes('添加') || b.textContent?.includes('新增')) {
-            b.click();
-          }
-        });
-      }
-    }
   };
 
   // 按权限过滤菜单
@@ -207,7 +149,7 @@ export default function AdminLayout() {
   const roleInfo = user ? ROLE_LABELS[user.role] : null;
 
   return (
-    <div className="admin-app min-h-screen bg-[#F6F5F1] flex">
+    <div className="admin-app min-h-screen bg-cream flex">
       {/* 移动端遮罩 */}
       {mobileOpen && (
         <div
@@ -216,53 +158,24 @@ export default function AdminLayout() {
         />
       )}
 
-      {/* 退出确认弹窗 */}
-      {logoutConfirm && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/20 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 w-80 space-y-5 border border-slate-100">
-            <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center mx-auto">
-                <LogOut size={22} className="text-red-500" />
-              </div>
-              <h3 className="font-bold text-slate-800">确认退出登录？</h3>
-              <p className="text-xs text-slate-400">退出后需重新输入密码才能进入后台</p>
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setLogoutConfirm(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-500 hover:bg-slate-50 transition-colors"
-              >
-                取消
-              </button>
-              <button
-                onClick={handleLogout}
-                className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition-colors"
-              >
-                退出
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* 侧边栏 */}
       <aside className={`
         fixed lg:sticky top-0 left-0 z-50 h-screen
-        bg-gradient-to-b from-[#2c2a26] to-[#16211b] border-r border-[#d2c4ad]/15
+        bg-ink border-r border-gold-soft/15
         flex flex-col transition-all duration-300 ease-in-out shadow-xl shadow-black/20
         ${collapsed ? 'w-[72px]' : 'w-[260px]'}
         ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
         {/* Logo 区域 */}
-        <div className="h-16 flex items-center gap-3 px-4 border-b border-[#d2c4ad]/10">
+        <div className="h-16 flex items-center gap-3 px-4 border-b border-gold-soft/10">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#d2c4ad]/25 to-[#d2c4ad]/10 flex items-center justify-center flex-shrink-0 overflow-hidden ring-1 ring-[#d2c4ad]/25">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-soft/25 to-gold-soft/10 flex items-center justify-center flex-shrink-0 overflow-hidden ring-1 ring-gold-soft/25">
               <img src="/logo.svg" alt="UNIO" className="w-full h-full object-contain" />
             </div>
             {!collapsed && (
               <div className="min-w-0">
                 <h1 className="text-sm font-bold text-white truncate">UNIO AROMA</h1>
-                <p className="text-[11px] text-slate-400 font-medium tracking-wider uppercase">CMS 管理系统</p>
+                <p className="text-[11px] text-gold-soft/60 font-medium tracking-wider uppercase">CMS 管理系统</p>
               </div>
             )}
           </div>
@@ -270,7 +183,7 @@ export default function AdminLayout() {
           {/* 移动端关闭按钮 */}
           <button
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1.5 text-slate-400 hover:text-white transition-colors"
+            className="lg:hidden p-1.5 text-gold-soft/70 hover:text-white transition-colors" aria-label="关闭菜单"
           >
             <X size={18} />
           </button>
@@ -280,10 +193,10 @@ export default function AdminLayout() {
         <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-1 scrollbar-thin">
           {filteredMenuItems.map((item, idx) => {
             if ('type' in item && item.type === 'divider') {
-              if (collapsed) return <div key={idx} className="my-2 border-t border-[#d2c4ad]/10" />;
+              if (collapsed) return <div key={idx} className="my-2 border-t border-gold-soft/10" />;
               return (
                 <div key={idx} className="px-3 pt-4 pb-1">
-                  <span className="text-[11px] font-bold text-[#d2c4ad]/60 tracking-widest uppercase">
+                  <span className="text-[11px] font-bold text-gold-soft/60 tracking-widest uppercase">
                     {item.label}
                   </span>
                 </div>
@@ -301,21 +214,21 @@ export default function AdminLayout() {
                 to={path || ''}
                 onClick={() => setMobileOpen(false)}
                 className={`
-                  flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 ease-out group relative
+                  flex items-center gap-3 px-3 py-2.5 rounded-control transition-colors duration-200 group relative
                   ${active
-                    ? 'bg-gradient-to-r from-emerald-500 to-emerald-400 text-white font-semibold shadow-lg shadow-emerald-500/30 ring-1 ring-emerald-300/50'
-                    : 'text-[#b4aca2] hover:text-[#f6f2eb] hover:bg-[#d2c4ad]/10'
+                    ? 'bg-ink-soft text-cream font-semibold'
+                    : 'text-cream/65 hover:text-cream hover:bg-gold-soft/10'
                   }
                 `}
               >
                 {Icon && (
-                  <Icon size={20} className={`flex-shrink-0 transition-colors duration-300 ${active ? 'text-white' : 'text-[#8C7E6A] group-hover:text-[#d2c4ad]'}`} />
+                  <Icon size={20} className={`flex-shrink-0 transition-colors duration-300 ${active ? 'text-gold' : 'text-gold-soft/60 group-hover:text-gold-soft'}`} />
                 )}
                 {!collapsed && 'label' in item && (
                   <span className="text-[15px] truncate">{item.label}</span>
                 )}
                 {active && !collapsed && (
-                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 bg-white rounded-r-full shadow-[0_0_8px_rgba(255,255,255,0.5)]" />
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 bg-gold rounded-r-full" />
                 )}
               </Link>
             );
@@ -323,14 +236,14 @@ export default function AdminLayout() {
         </nav>
 
         {/* 底部操作区 */}
-        <div className="p-3 border-t border-[#d2c4ad]/10 space-y-1">
+        <div className="p-3 border-t border-gold-soft/10 space-y-1">
           {/* 预览 */}
           <a
             href={previewUrl || 'https://unioaroma.com/'}
             target="_blank"
             rel="noopener noreferrer"
             title={previewUrl ? '当前编辑项前台页' : '前台首页'}
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[#8C7E6A] hover:text-[#d2c4ad] hover:bg-[#d2c4ad]/10 transition-colors duration-300 ${collapsed ? 'justify-center' : ''}`}
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-gold-soft/70 hover:text-gold-soft hover:bg-gold-soft/10 transition-colors duration-300 ${collapsed ? 'justify-center' : ''}`}
           >
             <ExternalLink size={15} className="flex-shrink-0" />
             {!collapsed && <span>{previewUrl ? '前台页' : '前台首页'}</span>}
@@ -338,9 +251,9 @@ export default function AdminLayout() {
 
           {/* 退出登录 */}
           <button
-            onClick={() => setLogoutConfirm(true)}
+            onClick={handleLogout}
             title="退出登录"
-            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors duration-300 w-full ${collapsed ? 'justify-center' : ''}`}
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-cream/60 hover:text-cream hover:bg-bad/20 transition-colors duration-300 w-full ${collapsed ? 'justify-center' : ''}`}
           >
             <LogOut size={15} className="flex-shrink-0" />
             {!collapsed && <span>退出登录</span>}
@@ -349,7 +262,7 @@ export default function AdminLayout() {
           {/* 折叠按钮 */}
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="hidden lg:flex items-center justify-center w-full p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors duration-300"
+            className="hidden lg:flex items-center justify-center w-full p-2 rounded-control text-cream/60 hover:text-white hover:bg-white/10 transition-colors" aria-label={collapsed ? '展开侧栏' : '折叠侧栏'}
           >
             {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
@@ -359,12 +272,12 @@ export default function AdminLayout() {
       {/* 主内容区 */}
       <div className={`flex-1 min-h-screen flex flex-col transition-all duration-300 ease-in-out`}>
         {/* 顶部栏 */}
-        <header className="sticky top-0 z-30 h-16 bg-gradient-to-r from-[#2c2a26]/95 via-[#123126]/92 to-[#2c2a26]/95 backdrop-blur-2xl border-b border-emerald-500/25 shadow-[0_4px_20px_rgba(0,0,0,0.15)] flex items-center justify-between px-4 lg:px-6">
+        <header className="sticky top-0 z-30 h-16 bg-cream/95 backdrop-blur border-b border-line flex items-center justify-between px-4 lg:px-6">
           <div className="flex items-center gap-3">
             {/* 移动端菜单按钮 */}
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 text-[#9CA3AF] hover:text-white rounded-lg hover:bg-slate-100 transition-colors"
+              className="lg:hidden p-2 text-muted hover:text-ink rounded-control hover:bg-ink/5 transition-colors" aria-label="打开菜单"
             >
               <Menu size={20} />
             </button>
@@ -373,12 +286,12 @@ export default function AdminLayout() {
             <div className="flex items-center gap-2 text-lg">
               <Link
                 to="/admin"
-                className="text-[#b4aca2] hover:text-[#d2c4ad] transition-colors hidden sm:inline"
+                className="text-muted hover:text-gold transition-colors hidden sm:inline"
               >
                 管理系统
               </Link>
-              <ChevronRight size={14} className="text-[#b4aca2]/50 hidden sm:inline" />
-              <span className="font-semibold text-[#f6f2eb]">{currentTitle}</span>
+              <ChevronRight size={14} className="text-muted/50 hidden sm:inline" />
+              <span className="font-semibold text-ink">{currentTitle}</span>
             </div>
           </div>
 
@@ -388,7 +301,7 @@ export default function AdminLayout() {
             <button
               onClick={handleRefresh}
               title="刷新页面"
-              className="p-2 rounded-lg text-[#b4aca2] hover:text-white hover:bg-white/10 transition-colors"
+              className="p-2 rounded-control text-muted hover:text-ink hover:bg-ink/5 transition-colors" aria-label="刷新页面"
             >
               <RefreshCw size={16} />
             </button>
@@ -399,7 +312,7 @@ export default function AdminLayout() {
               target="_blank"
               rel="noopener noreferrer"
               title={previewUrl ? '当前编辑项前台页' : '前台首页'}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-[#8C7E6A] border border-[#d2c4ad]/30 hover:border-[#d2c4ad] hover:text-[#2D2D2A] hover:bg-white/10 transition-colors"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-control text-sm text-muted border border-line hover:border-gold hover:text-ink hover:bg-paper transition-colors"
             >
               <Eye size={13} />
               <span>{previewUrl ? '前台页' : '前台首页'}</span>
@@ -407,134 +320,66 @@ export default function AdminLayout() {
 
             {/* 管理员信息 */}
             <button
-              onClick={() => setLogoutConfirm(true)}
+              onClick={handleLogout}
               title="退出登录"
-              className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full border border-[#d2c4ad]/30 hover:border-[#d2c4ad] hover:bg-white/10 transition-colors group"
+              className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full border border-line hover:border-gold hover:bg-paper transition-colors group"
             >
               {roleInfo && (
                 <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ backgroundColor: roleInfo.color + '20' }}>
                   <Shield size={12} style={{ color: roleInfo.color }} />
                 </div>
               )}
-              <span className="text-sm font-medium text-[#2D2D2A] hidden sm:inline max-w-[100px] truncate">
+              <span className="text-sm font-medium text-inktext hidden sm:inline max-w-[100px] truncate">
                 {user?.display_name || user?.username || '?'}
               </span>
               <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full hidden sm:inline" style={{ color: roleInfo?.color, backgroundColor: roleInfo?.color + '15' }}>
                 {roleInfo?.label}
               </span>
-              <span className="text-[11px] text-[#8C7E6A] group-hover:text-red-400 transition-colors hidden md:inline">退出</span>
+              <span className="text-[11px] text-muted group-hover:text-bad transition-colors hidden md:inline">退出</span>
             </button>
           </div>
         </header>
 
-        {/* 内容区域 — 增加底部 padding 为浮动按钮留空间 + 淡入动画 */}
-        <main className="flex-1 p-3.5 sm:p-5 lg:p-10 overflow-y-auto pb-20 lg:pb-10 animate-fade-in bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.05),transparent_55%),radial-gradient(#d2c4ad_0.5px,transparent_0.5px)] bg-[size:auto,24px_24px]">
+        {/* 内容区域 — 桌面页边距 24px；移动端底部留白避开底栏 */}
+        <main className="flex-1 p-3.5 sm:p-5 lg:p-6 overflow-y-auto pb-20 lg:pb-6 animate-fade-in">
           <Outlet />
         </main>
       </div>
 
-      {/* ====== 全局浮动工具栏（右下角）— 仅首页，产品页/国家页有自己的浮动按钮 ====== */}
-      {floatBtns.length > 0 && !['/admin/products', '/admin/countries'].includes(routeKey) && (
-        <div className="fixed right-3 bottom-20 lg:right-4 lg:bottom-4 z-40 flex flex-col items-end gap-2">
-          {/* 浮动菜单展开项 */}
-          {showFloatMenu && (
-            <div className="flex flex-col items-end gap-1.5 mb-0.5">
-              {floatBtns.map((btn, i) => {
-                const Icon = btn.icon;
-                return (
-                  <button
-                    key={i}
-                    onClick={() => handleFloatAction(btn)}
-                    className="group relative flex items-center gap-2"
-                  >
-                    {/* 标签 */}
-                    <span className="mr-1 px-2 py-0.5 rounded-md bg-white/90 backdrop-blur border border-slate-200 shadow text-[10px] font-medium text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                      {btn.label}
-                    </span>
-                    {/* 圆形按钮 */}
-                    <span
-                      className="w-8 h-8 rounded-full shadow flex items-center justify-center text-white/90 transition-all hover:scale-105 active:scale-95"
-                      style={{ backgroundColor: btn.color + 'cc' }}
-                    >
-                      <Icon size={14} />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* 主开关按钮 */}
-          <button
-            onClick={() => setShowFloatMenu(!showFloatMenu)}
-            className={`w-9 h-9 rounded-full shadow-lg flex items-center justify-center text-white/90 transition-all duration-300 hover:scale-105 active:scale-95 ${
-              showFloatMenu
-                ? 'bg-rose-500/90 rotate-45'
-                : 'bg-emerald-500/80'
-            }`}
-            title="快捷操作"
-          >
-            {showFloatMenu ? <X size={16} /> : <Zap size={16} />}
-          </button>
-        </div>
-      )}
-
-      {/* ====== 移动端底部固定导航条（增强版） ====== */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-[#F9F7F2]/95 backdrop-blur-2xl border-t border-[#d2c4ad]/20 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      {/* ====== 移动端底部导航（UX-1：工作台/订单/商品/待办/更多） ====== */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-cream/95 backdrop-blur border-t border-line shadow-card" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         <div className="flex items-center justify-around h-14 px-1">
-          {/* 首页 */}
-          <Link
-            to="/admin"
-            onClick={() => setShowMoreDrawer(false)}
-            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0 ${
-              location.pathname === '/admin' ? 'text-[#d2c4ad]' : 'text-[#8C7E6A]'
-            }`}
-          >
-            <LayoutDashboard size={20} />
-            <span className="text-[9px] font-medium">首页</span>
-          </Link>
-          {/* 订单（日常最高频） */}
-          <Link
-            to="/admin/orders"
-            onClick={() => setShowMoreDrawer(false)}
-            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0 ${
-              location.pathname.startsWith('/admin/orders') ? 'text-emerald-600' : 'text-slate-400'
-            }`}
-          >
-            <ClipboardList size={20} />
-            <span className="text-[9px] font-medium">订单</span>
-          </Link>
-          {/* 库存开关（售罄/补货） */}
-          <Link
-            to="/admin/stock"
-            onClick={() => setShowMoreDrawer(false)}
-            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0 ${
-              location.pathname.startsWith('/admin/stock') ? 'text-emerald-600' : 'text-slate-400'
-            }`}
-          >
-            <Package size={20} />
-            <span className="text-[9px] font-medium">库存开关</span>
-          </Link>
-          {/* 产品 */}
-          <Link
-            to="/admin/products"
-            onClick={() => setShowMoreDrawer(false)}
-            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0 ${
-              location.pathname.startsWith('/admin/products') ? 'text-emerald-600' : 'text-slate-400'
-            }`}
-          >
-            <Warehouse size={20} />
-            <span className="text-[9px] font-medium">产品</span>
-          </Link>
-          {/* 更多 */}
+          {[
+            { to: '/admin', icon: LayoutDashboard, label: '工作台', active: location.pathname === '/admin' && !location.search.includes('focus=todo') },
+            { to: '/admin/orders', icon: ClipboardList, label: '订单', active: location.pathname.startsWith('/admin/orders') },
+            { to: '/admin/products', icon: Package, label: '商品', active: location.pathname.startsWith('/admin/products') },
+            { to: '/admin?focus=todo', icon: ListTodo, label: '待办', active: location.pathname === '/admin' && location.search.includes('focus=todo') },
+          ].map(item => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.label}
+                to={item.to}
+                onClick={() => setShowMoreDrawer(false)}
+                aria-label={item.label}
+                className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-control transition-colors min-w-0 ${
+                  item.active ? 'text-gold' : 'text-muted'
+                }`}
+              >
+                <Icon size={20} />
+                <span className="text-[10px] font-medium">{item.label}</span>
+              </Link>
+            );
+          })}
           <button
             onClick={() => setShowMoreDrawer(!showMoreDrawer)}
-            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0 ${
-              showMoreDrawer ? 'text-emerald-600' : 'text-slate-400'
+            aria-label="更多功能"
+            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-control transition-colors min-w-0 ${
+              showMoreDrawer ? 'text-gold' : 'text-muted'
             }`}
           >
             <MoreHorizontal size={20} />
-            <span className="text-[9px] font-medium">更多</span>
+            <span className="text-[10px] font-medium">更多</span>
           </button>
         </div>
       </div>
@@ -549,15 +394,15 @@ export default function AdminLayout() {
           />
           {/* 抽屉内容 */}
           <div
-            className="fixed bottom-0 left-0 right-0 z-35 lg:hidden bg-white rounded-t-2xl shadow-2xl max-h-[60vh] overflow-y-auto animate-slide-up border-t border-slate-100"
+            className="fixed bottom-0 left-0 right-0 z-35 lg:hidden bg-paper rounded-t-card shadow-dialog max-h-[60vh] overflow-y-auto animate-slide-up border-t border-line"
             style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 56px)' }}
           >
             {/* 拖拽指示条 */}
             <div className="flex justify-center pt-2 pb-1">
-              <div className="w-10 h-1 rounded-full bg-slate-200" />
+              <div className="w-10 h-1 rounded-full bg-line" />
             </div>
             <div className="px-4 pt-2 pb-4">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 px-1">全部功能</h3>
+              <h3 className="text-xs font-bold text-muted uppercase tracking-widest mb-3 px-1">全部功能</h3>
               <div className="grid grid-cols-3 gap-2">
                 {filteredMenuItems.map((item, idx) => {
                   if ('type' in item && item.type === 'divider') return null;
@@ -573,10 +418,10 @@ export default function AdminLayout() {
                       key={idx}
                       to={path}
                       onClick={() => setShowMoreDrawer(false)}
-                      className={`flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors ${
+                      className={`flex flex-col items-center gap-1.5 p-3 rounded-card transition-colors ${
                         active
-                          ? 'bg-emerald-50 text-emerald-600'
-                          : 'text-slate-500 hover:bg-slate-50'
+                          ? 'bg-ink/5 text-gold'
+                          : 'text-muted hover:bg-cream'
                       }`}
                     >
                       {Icon && <Icon size={22} />}
@@ -594,7 +439,7 @@ export default function AdminLayout() {
       {showScrollTop && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="hidden lg:flex fixed right-4 bottom-20 z-40 w-10 h-10 rounded-full bg-white/90 backdrop-blur-md border border-slate-200 shadow-lg items-center justify-center text-slate-500 hover:text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50 transition-all hover:scale-110 active:scale-95"
+          className="hidden lg:flex fixed right-4 bottom-6 z-40 w-10 h-10 rounded-full bg-paper border border-line shadow-card items-center justify-center text-muted hover:text-gold hover:border-gold transition-colors" aria-label="回到顶部"
           title="回到顶部"
         >
           <ArrowUp size={18} />

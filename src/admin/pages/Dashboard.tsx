@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/Toast';
 import {
   Package, Globe, Image as ImageIcon, Eye,
@@ -37,6 +37,13 @@ interface StatCard {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // 移动端底栏「待办」直达队列（UX-1）
+  useEffect(() => {
+    if (searchParams.get('focus') === 'todo') {
+      document.getElementById('admin-todo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [searchParams]);
   const { success, error, warning } = useToast();
   const [stats, setStats] = useState<StatCard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -527,7 +534,7 @@ export default function AdminDashboard() {
           { label: '待报销', count: financeSummary.pendingReimburse, unit: '条', to: '/admin/inventory?tab=reimburse', hint: '待审批' },
         ].filter(i => i.count > 0);
         return (
-          <div className="rounded-3xl p-5 lg:p-6" style={{ backgroundColor: adminTokens.cream, border: `1px solid ${adminTokens.border}` }}>
+          <div id="admin-todo" className="rounded-card p-5 lg:p-6 scroll-mt-20" style={{ backgroundColor: adminTokens.paper, border: `1px solid ${adminTokens.border}` }}>
             <h3 className="font-bold text-base mb-3" style={{ color: adminTokens.ink }}>待我处理</h3>
             {items.length === 0 ? (
               <p className="text-sm" style={{ color: adminTokens.muted }}>今日无待办 ✓</p>

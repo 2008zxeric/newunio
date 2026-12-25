@@ -1,22 +1,34 @@
-// Toast 通知系统 — 替代 alert()
+// Toast 通知系统 — 替代 alert()（UX-1：扩展撤销 action + token 收口）
+// 设计 token 与 index.css @theme / adminTokens.ts 同源（深墨绿+琥珀金+暖米白）。
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { CheckCircle, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
+
+export interface ToastOptions {
+  duration?: number;
+  /** 撤销/后续动作按钮，如「撤销」「查看前台」 */
+  actionLabel?: string;
+  onAction?: () => void;
+}
 
 interface Toast {
   id: number;
   type: ToastType;
   message: string;
   leaving: boolean;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 interface ToastContextType {
-  toast: (type: ToastType, message: string, duration?: number) => void;
-  success: (message: string) => void;
+  toast: (type: ToastType, message: string, durationOrOptions?: number | ToastOptions) => void;
+  success: (message: string, options?: ToastOptions) => void;
   error: (message: string) => void;
   warning: (message: string) => void;
   info: (message: string) => void;
+  /** 执行后 10 秒可撤销（上下架/改价/库存调整统一走这里） */
+  undoable: (message: string, onUndo: () => void) => void;
 }
 
 const ToastContext = createContext<ToastContextType | null>(null);
@@ -31,58 +43,77 @@ let nextId = 0;
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const timersRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
+  const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
   const remove = useCallback((id: number) => {
     setToasts(prev => prev.map(t => t.id === id ? { ...t, leaving: true } : t));
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 300);
   }, []);
 
-  const add = useCallback((type: ToastType, message: string, duration = 3500) => {
+  const add = useCallback((type: ToastType, message: string, durationOrOptions?: number | ToastOptions) => {
+    const options: ToastOptions = typeof durationOrOptions === 'number'
+      ? { duration: durationOrOptions }
+      : (durationOrOptions ?? {});
+    const duration = options.duration ?? 3500;
     const id = ++nextId;
-    setToasts(prev => [...prev.slice(-4), { id, type, message, leaving: false }]);
+    setToasts(prev => [...prev.slice(-4), {
+      id, type, message, leaving: false,
+      actionLabel: options.actionLabel, onAction: options.onAction,
+    }]);
     const timer = setTimeout(() => remove(id), duration);
     timersRef.current.set(id, timer);
   }, [remove]);
 
   const toast = add;
-  const success = useCallback((msg: string) => add('success', msg), [add]);
+  const success = useCallback((msg: string, options?: ToastOptions) => add('success', msg, options), [add]);
   const error = useCallback((msg: string) => add('error', msg, 5000), [add]);
   const warn = useCallback((msg: string) => add('warning', msg), [add]);
   const info = useCallback((msg: string) => add('info', msg), [add]);
+  const undoable = useCallback((msg: string, onUndo: () => void) => {
+    add('success', msg, { duration: 10000, actionLabel: '撤销', onAction: onUndo });
+  }, [add]);
 
   useEffect(() => {
     return () => { timersRef.current.forEach(t => clearTimeout(t)); };
   }, []);
 
   const icons: Record<ToastType, React.ReactNode> = {
-    success: <CheckCircle size={18} className="text-green-500 shrink-0" />,
-    error: <XCircle size={18} className="text-red-500 shrink-0" />,
-    warning: <AlertTriangle size={18} className="text-amber-500 shrink-0" />,
-    info: <Info size={18} className="text-blue-500 shrink-0" />,
+    success: <CheckCircle size={18} className="text-ok shrink-0" />,
+    error: <XCircle size={18} className="text-bad shrink-0" />,
+    warning: <AlertTriangle size={18} className="text-warn shrink-0" />,
+    info: <Info size={18} className="text-info shrink-0" />,
   };
 
   const bgColors: Record<ToastType, string> = {
-    success: 'border-green-200 bg-green-50',
-    error: 'border-red-200 bg-red-50',
-    warning: 'border-amber-200 bg-amber-50',
-    info: 'border-blue-200 bg-blue-50',
+    success: 'border-ok/25 bg-ok/5',
+    error: 'border-bad/25 bg-bad/5',
+    warning: 'border-warn/25 bg-warn/5',
+    info: 'border-info/25 bg-info/5',
   };
 
   return (
-    <ToastContext.Provider value={{ toast, success, error, warning: warn, info }}>
+    <ToastContext.Provider value={{ toast, success, error, warning: warn, info, undoable }}>
       {children}
-      {/* Toast 容器 — 固定在右下角 */}
-      <div className="fixed bottom-6 right-6 z-[100] flex flex-col-reverse gap-2 pointer-events-none">
+      {/* Toast 容器 — 右下角；移动端抬高避开底部导航（含安全区） */}
+      <div className="fixed right-4 lg:right-6 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 z-[100] flex flex-col-reverse gap-2 pointer-events-none">
         {toasts.map(t => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg backdrop-blur-sm transition-all duration-300 max-w-sm ${bgColors[t.type]} ${t.leaving ? 'opacity-0 translate-x-4 scale-95' : 'opacity-100 translate-x-0 scale-100'}`}
+            role="status"
+            className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-card border shadow-card bg-paper transition-all duration-300 max-w-sm ${bgColors[t.type]} ${t.leaving ? 'opacity-0 translate-x-4 scale-95' : 'opacity-100 translate-x-0 scale-100'}`}
           >
             {icons[t.type]}
-            <span className="text-sm text-[#2D442D] flex-1 leading-snug">{t.message}</span>
-            <button onClick={() => remove(t.id)} className="shrink-0 p-1 hover:bg-black/5 rounded-lg transition-colors">
-              <X size={14} className="text-[#8AA08A]" />
+            <span className="text-sm text-inktext flex-1 leading-snug">{t.message}</span>
+            {t.actionLabel && t.onAction && (
+              <button
+                onClick={() => { t.onAction?.(); remove(t.id); }}
+                className="shrink-0 px-2.5 py-1 rounded-control text-sm font-medium text-gold hover:bg-gold/10 transition-colors"
+              >
+                {t.actionLabel}
+              </button>
+            )}
+            <button onClick={() => remove(t.id)} aria-label="关闭通知" className="shrink-0 p-1 hover:bg-ink/5 rounded-control transition-colors">
+              <X size={14} className="text-muted" />
             </button>
           </div>
         ))}

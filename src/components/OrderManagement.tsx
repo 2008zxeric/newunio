@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext';
 import { useSearchParams } from 'react-router-dom';
 import { Order, OrderStatus } from '../types';
 import { applyStockDecrement } from '../data/stockConfig';
+import { useConfirm } from '../admin/components/ConfirmDialog';
 
 const STATUS_META: Record<OrderStatus, { label: string; color: string; dot: string }> = {
   pending: { label: '待处理', color: 'bg-amber-100 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
@@ -23,6 +24,7 @@ const FLOW: OrderStatus[] = ['pending', 'paid', 'prepared', 'shipped', 'delivere
  * 数据源：CartContext.orders（localStorage）
  */
 export function OrderManagement() {
+  const confirmDialog = useConfirm();
   const { orders: localOrders, updateOrderStatus } = useCart();
   // 后台直读 Supabase orders（管理员 RLS）：不再只看本机 localStorage，跨设备订单全量可见
   const [dbOrders, setDbOrders] = useState<Order[] | null>(null);
@@ -114,7 +116,7 @@ export function OrderManagement() {
       setStockMsg(`订单 ${orderId} 不能从「${STATUS_META[order.status]?.label}」直接变为「${STATUS_META[status]?.label}」，请按顺序流转`);
       return;
     }
-    if (status === 'cancelled' && !window.confirm(`确认取消订单 ${orderId}？取消后不可恢复。`)) return;
+    if (status === 'cancelled' && !(await confirmDialog({ title: `取消订单 ${orderId}？`, description: '取消后不可恢复，订单将终止履约。', confirmLabel: '取消订单', tone: 'danger' }))) return;
     const prevDb = dbOrders;
     setDbOrders((prev) => prev?.map((o) => (o.id === orderId ? { ...o, status, trackingNumber: trackingNumber ?? o.trackingNumber } : o)) ?? prev);
     updateOrderStatus(orderId, status, trackingNumber); // 本机订单同步
