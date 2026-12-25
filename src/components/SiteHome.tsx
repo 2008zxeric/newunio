@@ -53,6 +53,9 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
   const picksConfig = usePicks();
   const [catalogPool, setCatalogPool] = useState<ProductItem[]>([]);
   const featuredPicks = resolvePicks(picksConfig.codes, catalogPool).slice(0, 5);
+  // 在售计数与商店页同源（合并后目录），下架/上架自动跟随，不再写死 225
+  const totalWorks = catalogPool.length;
+  const seriesCount = (key: string) => catalogPool.filter((p) => p.series === key).length;
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
   const [showMore, setShowMore] = useState(false);
@@ -166,7 +169,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               onClick={() => onNavigateTab('collection')}
               className="btn-sweep w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#1C2E20]/90 backdrop-blur-md text-[#E8DAC8] font-sans text-xs tracking-widest font-semibold hover:bg-[#1C2E20] transition-all flex items-center justify-center gap-2 shadow-xl hover:shadow-2xl hover:scale-105 group border border-[#C5B49A]/40"
             >
-              <span>{t(lang, '探索 225 款全系作品', 'Explore all 225 works')}</span>
+              <span>{totalWorks > 0 ? t(lang, `探索 ${totalWorks} 款全系作品`, `Explore all ${totalWorks} works`) : t(lang, '探索全系作品', 'Explore all works')}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform text-[#C5B49A]" />
             </button>
 
@@ -183,7 +186,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               className="btn-sweep w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#D75437] text-white font-sans text-xs tracking-widest font-semibold hover:bg-[#c4452a] transition-all flex items-center justify-center gap-2 shadow-xl hover:scale-105"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>{t(lang, '严选好物 · 首发登记', 'Curated Picks · Waitlist First')}</span>
+              <span>{t(lang, '严选好物', 'Curated Picks')}</span>
             </button>
           </motion.div>
 
@@ -289,7 +292,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
             </div>
             <div className="pt-2 sm:pt-4 mt-2 border-t border-[#D4AF37]/30 flex items-center justify-between">
               <span className="font-bold text-[#D4AF37]">$29.99</span>
-              <span className="text-[11px] text-[#E8E2D5]">{t(lang, '登记到货提醒', 'Join Waitlist')} →</span>
+              <span className="text-[11px] text-[#E8E2D5]">{t(lang, '现货可购', 'In stock')} →</span>
             </div>
           </div>
           )}
@@ -335,7 +338,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 元
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, '124 款作品', '124 Works')}
+                {t(lang, `${seriesCount('yuan')} 款作品`, `${seriesCount('yuan')} Works`)}
               </span>
             </div>
 
@@ -368,7 +371,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 合
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, '50 款作品', '50 Works')}
+                {t(lang, `${seriesCount('he')} 款作品`, `${seriesCount('he')} Works`)}
               </span>
             </div>
 
@@ -401,7 +404,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 生
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, '41 款作品', '41 Works')}
+                {t(lang, `${seriesCount('sheng')} 款作品`, `${seriesCount('sheng')} Works`)}
               </span>
             </div>
 
@@ -434,7 +437,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 香
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, '10 款作品', '10 Works')}
+                {t(lang, `${seriesCount('jing')} 款作品`, `${seriesCount('jing')} Works`)}
               </span>
             </div>
 
@@ -607,7 +610,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
 
             <div className="flex flex-wrap gap-3 sm:gap-4 text-xs font-mono text-[#8C7E6A] pt-1">
               <span>{t(lang, '✓ 高清精装品牌画册', '✓ High-resolution brand book')}</span>
-              <span>{t(lang, '✓ 225 款作品完整价格表', '✓ Full price list, 225 works')}</span>
+              <span>{totalWorks > 0 ? t(lang, `✓ ${totalWorks} 款作品完整价格表`, `✓ Full price list, ${totalWorks} works`) : t(lang, '✓ 完整价格表', '✓ Full price list')}</span>
               <span>{t(lang, '✓ 创始人纪念特辑', '✓ Founder memorial edition')}</span>
               <span>{t(lang, '✓ 商业空间定制规范', '✓ Commercial scenting guide')}</span>
             </div>
@@ -654,7 +657,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
               {t(lang, '“岁岁闻香，岁岁念你”', '“Year after year, the scent — year after year, remembering you.”')}
             </h2>
             <p className="text-xs sm:text-sm text-[#D5CBB9] leading-relaxed font-light">
-              {lang === 'en' ? `UNIO was founded by Alice Liu in ${FOUNDING_YEAR}. From her earliest single-oil notes to today’s 225 works spanning 105 places of origin — pine and green, clear bottles holding the years. To scent is to remember.` : `UNIO 元香由创始人 Alice 刘元红女士创立于 ${FOUNDING_YEAR} 年。从最早的单方精油手记，到今天跨越 105 处产地地标的 225 款芳疗档案。松针与绿意蔓延，清冽瓶身盛载岁月沉淀。闻香见人，念念不忘。`}
+              {lang === 'en' ? `UNIO was founded by Alice Liu in ${FOUNDING_YEAR}. From her earliest single-oil notes to today’s ${totalWorks || ''} works spanning 105 places of origin — pine and green, clear bottles holding the years. To scent is to remember.` : `UNIO 元香由创始人 Alice 刘元红女士创立于 ${FOUNDING_YEAR} 年。从最早的单方精油手记，到今天跨越 105 处产地地标的 ${totalWorks || ''} 款芳疗档案。松针与绿意蔓延，清冽瓶身盛载岁月沉淀。闻香见人，念念不忘。`}
             </p>
 
             <div className="grid grid-cols-3 gap-4 pt-2 font-mono text-center text-xs border-t border-[#C5B49A]/20">
