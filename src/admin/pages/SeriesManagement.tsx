@@ -2,6 +2,7 @@
 // 📦 系列管理 — 系列CRUD + 排序 + 上下架
 // ============================================
 import React, { useEffect, useState, useCallback } from 'react';
+import { SkTable } from '../components/Skeleton';
 import {
   Layers, Plus, Save, X, Edit3, Trash2,
   ArrowUp, ArrowDown, ToggleLeft, ToggleRight,
@@ -320,12 +321,7 @@ export default function SeriesManagement() {
 
       {/* 加载状态 */}
       {loading && (
-        <div className="flex items-center justify-center py-20">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 size={32} className="animate-spin text-[#4A7C59]" />
-            <span className="text-sm text-[#9AAA9A]">加载系列数据...</span>
-          </div>
-        </div>
+        <div className="bg-white rounded-2xl border border-[#E0ECE0]"><SkTable cols={6} rows={5} /></div>
       )}
 
       {/* 系列列表 */}
