@@ -129,6 +129,7 @@ export interface Product {
   specification?: string;       // 规格（如"10ml"、"250ml"、"50ml Set"等）
   stock_quantity?: number;      // 当前库存(ml)
   similar_ids?: string[];       // 相似推荐绑定产品ID
+  admin_note?: string | null;   // 后台内部备注（仅管理员可见，前台永不展示；列权限收口）
   is_active: boolean;           // 上架状态（true=上架, false=下架）
   sort_order: number;
   series_code?: SeriesCode;     // 冗余系列代码

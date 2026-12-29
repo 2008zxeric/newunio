@@ -128,6 +128,7 @@ export interface ProductForm {
   similar_ids: string;
   gallery_urls: string;
   sort_order: string;
+  admin_note: string;             // 后台内部备注（仅管理员可见）
   is_active: boolean;
 }
 
@@ -148,7 +149,7 @@ export const emptyForm = (): ProductForm => ({
   total_cost: '0', total_revenue: '0', total_profit: '0',
   benefits: '', usage: '', narrative: '', alice_lab: '',
   specification: '', xiaohongshu_url: '', similar_ids: '', gallery_urls: '',
-  sort_order: '0', is_active: true,
+  sort_order: '0', admin_note: '', is_active: true,
 });
 
 // 生成临时ID
@@ -547,6 +548,7 @@ export function ProductEditFormV4({
                   <Field label="提炼方式" value={form.extraction_method} onChange={v => updateField('extraction_method', v)} placeholder="蒸馏/脂吸/压榨" />
                 </div>
                 <Field label="短描述" value={form.short_desc} onChange={v => updateField('short_desc', v)} placeholder="一句话特点..." />
+                <TextArea label="内部备注（仅后台可见，前台不展示）" value={form.admin_note} onChange={v => updateField('admin_note', v)} rows={2} placeholder="如：供应商交期、批次注意事项、待跟进事项…" />
                 <TextArea label="详细描述" value={form.description} onChange={v => updateField('description', v)} rows={2} placeholder="产品的完整故事..." />
               </div>
             </CollapsibleSection>

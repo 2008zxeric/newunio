@@ -9,7 +9,7 @@ import {
 import { productService, inventoryService, purchaseService, salesService, dictService, financeRecordService, userService } from '../../lib/dataService';
 import { supabase } from '../../lib/supabase';
 
-import { auditLogService, useAuth } from '../../lib/auth';
+import { auditLogService, useAuth, writeAuditLog } from '../../lib/auth';
 import type { Product, PurchaseRecord, SalesRecord, ProductInventory, DictItem, FinanceRecord, AuditLog, AdminUser } from '../../lib/database.types';
 import { SERIES_INFO, SUB_CATEGORY_LABELS } from '../../lib/database.types';
 import type { SeriesCode } from '../../lib/database.types';
@@ -19,10 +19,11 @@ import { matchProduct } from '../../lib/searchUtils';
 
 import { useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/Toast';
+import { InlineText } from '../components/InlineEdit';
 
 export default function AdminInventory() {
   const { user } = useAuth();
-  const { success, error, warning, info } = useToast();
+  const { success, error, warning, info, undoable } = useToast();
   const [searchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as 'overview' | 'purchases' | 'sales' | 'finance' | 'reimburse' | 'logs') || 'overview';
   const initialFinType = (searchParams.get('type') as 'income' | 'expense') || 'expense';
@@ -212,6 +213,68 @@ export default function AdminInventory() {
     }
   };
 
+
+  // ---- 备注行内编辑（商品/进货/销售/收支/报销统一模式）----
+  // 乐观更新 → service 保存 → 审计 → 撤销 toast；失败回滚并抛错保留输入
+  const noteHumanError = (err: any): string => {
+    const msg = String(err?.message || '');
+    if (/admin_note/i.test(msg)) return '备注保存失败：备注列尚未开通，需先执行备注 migration 后再试';
+    if (/permission|row-level security|rls|not authorized|jwt/i.test(msg)) return '备注保存失败：当前账号没有写权限，请确认以管理员 Auth 登录后重试';
+    if (/fetch|network|timeout/i.test(msg)) return '备注保存失败：网络不通，改动未保存';
+    return '备注保存失败：改动未保存，请重试';
+  };
+
+  const patchProductNote = async (product: Product, next: string) => {
+    const before = product.admin_note ?? null;
+    const value = next || null;
+    setProducts(prev => prev.map(p => p.id === product.id ? { ...p, admin_note: value } : p));
+    try {
+      await productService.update(product.id, { admin_note: value });
+    } catch (err: any) {
+      setProducts(prev => prev.map(p => p.id === product.id ? { ...p, admin_note: before } : p));
+      error(noteHumanError(err)); throw err;
+    }
+    if (user) await writeAuditLog(user.id, 'inline_update', 'product', product.id, { label: '改备注', from: before, to: value });
+    undoable(`已改备注「${product.name_cn}」`, async () => {
+      setProducts(prev => prev.map(p => p.id === product.id ? { ...p, admin_note: before } : p));
+      try { await productService.update(product.id, { admin_note: before }); }
+      catch (err: any) {
+        setProducts(prev => prev.map(p => p.id === product.id ? { ...p, admin_note: value } : p));
+        error(noteHumanError(err));
+      }
+    });
+  };
+
+  const patchRecordNote = async (
+    kind: 'purchase' | 'sale' | 'finance',
+    id: string,
+    field: 'notes' | 'reimburse_notes',
+    before: string | null | undefined,
+    next: string,
+    label: string,
+  ) => {
+    const value = next || null;
+    const apply = (v: string | null) => {
+      if (kind === 'purchase') setPurchases(prev => prev.map(r => r.id === id ? { ...r, [field]: v } : r));
+      else if (kind === 'sale') setSales(prev => prev.map(r => r.id === id ? { ...r, [field]: v } : r));
+      else setFinanceRecords(prev => prev.map(r => r.id === id ? { ...r, [field]: v } : r));
+    };
+    const save = (v: string | null) => kind === 'purchase'
+      ? purchaseService.update(id, { [field]: v } as any)
+      : kind === 'sale'
+        ? salesService.update(id, { [field]: v } as any)
+        : financeRecordService.update(id, { [field]: v } as any);
+    apply(value);
+    try { await save(value); }
+    catch (err: any) { apply(before ?? null); error(noteHumanError(err)); throw err; }
+    if (user) await writeAuditLog(user.id, 'inline_update', kind, id, { label, field, from: before ?? null, to: value });
+    undoable(`已${label}`, async () => {
+      apply(before ?? null);
+      try { await save(before ?? null); }
+      catch (err: any) { apply(value); error(noteHumanError(err)); }
+    });
+  };
+
   // 新增记录表单状态
   const [showPurchaseForm, setShowPurchaseForm] = useState(false);
   const [showSaleForm, setShowSaleForm] = useState(false);
@@ -317,6 +380,7 @@ export default function AdminInventory() {
     attachment_url?: string;
     reimburse_code?: string;
     reimburse_notes?: string;
+    notes?: string; // 来源记录备注（进货/收支 notes），报销列表一并显示
   };
   const allReimburseItems = useMemo<ReimburseItem[]>(() => {
     const items: ReimburseItem[] = [];
@@ -332,6 +396,7 @@ export default function AdminInventory() {
           attachment_url: p.attachment_url,
           reimburse_code: p.reimburse_code,
           reimburse_notes: p.reimburse_notes,
+          notes: p.notes,
         });
       }
     }
@@ -347,6 +412,7 @@ export default function AdminInventory() {
           attachment_url: f.attachment_url,
           reimburse_code: f.reimburse_code,
           reimburse_notes: f.reimburse_notes,
+          notes: f.notes,
         });
       }
     }
@@ -396,13 +462,13 @@ export default function AdminInventory() {
   // 进货表单
   const [purchaseForm, setPurchaseForm] = useState({
     product_id: '', purchase_date: new Date().toISOString().split('T')[0],
-    volume_ml: '', unit_cost: '', total_cost: '', supplier_code: '', handler: '', warehouse: '',
+    volume_ml: '', unit_cost: '', total_cost: '', supplier_code: '', handler: '', warehouse: '', notes: '', reimburse_notes: '',
   });
 
   // 销售表单
   const [saleForm, setSaleForm] = useState({
     product_id: '', sale_date: new Date().toISOString().split('T')[0],
-    volume_ml: '', total_amount: '', handler: '', warehouse: '',
+    volume_ml: '', total_amount: '', handler: '', warehouse: '', notes: '',
   });
 
   // 按 Tab 懒加载数据（带内存缓存，Tab切换时不重复请求）
@@ -730,6 +796,8 @@ export default function AdminInventory() {
           supplier_code: purchaseForm.supplier_code,
           warehouse: purchaseForm.warehouse || null,
           handler: purchaseForm.handler || null,
+          notes: purchaseForm.notes.trim() || null,
+          reimburse_notes: purchaseForm.reimburse_notes.trim() || null,
         });
         setEditingPurchase(null);
       } else {
@@ -745,9 +813,11 @@ export default function AdminInventory() {
           supplier_code: purchaseForm.supplier_code,
           warehouse: purchaseForm.warehouse || null,
           handler: purchaseForm.handler || null,
+          notes: purchaseForm.notes.trim() || null,
+          reimburse_notes: purchaseForm.reimburse_notes.trim() || null,
         });
       }
-      setPurchaseForm({ product_id: '', purchase_date: new Date().toISOString().split('T')[0], volume_ml: '', unit_cost: '', total_cost: '', supplier_code: '', handler: defaultHandler, warehouse: '' });
+      setPurchaseForm({ product_id: '', purchase_date: new Date().toISOString().split('T')[0], volume_ml: '', unit_cost: '', total_cost: '', supplier_code: '', handler: defaultHandler, warehouse: '', notes: '', reimburse_notes: '' });
       setShowPurchaseForm(false);
       await loadTabData(tab, true);
     } catch (err: any) { error(editingPurchase ? '修改失败：' + err.message : '添加失败：' + err.message); }
@@ -767,6 +837,8 @@ export default function AdminInventory() {
       supplier_code: p.supplier_code || '',
       handler: p.handler || '',
       warehouse: p.warehouse || '',
+      notes: p.notes || '',
+      reimburse_notes: p.reimburse_notes || '',
     });
     setShowPurchaseForm(true);
   };
@@ -794,7 +866,7 @@ export default function AdminInventory() {
   const cancelPurchaseForm = () => {
     setShowPurchaseForm(false);
     setEditingPurchase(null);
-    setPurchaseForm({ product_id: '', purchase_date: new Date().toISOString().split('T')[0], volume_ml: '', unit_cost: '', total_cost: '', supplier_code: '', handler: defaultHandler, warehouse: '' });
+    setPurchaseForm({ product_id: '', purchase_date: new Date().toISOString().split('T')[0], volume_ml: '', unit_cost: '', total_cost: '', supplier_code: '', handler: defaultHandler, warehouse: '', notes: '', reimburse_notes: '' });
   };
 
   // ---- 销售操作 ----
@@ -827,6 +899,7 @@ export default function AdminInventory() {
           sale_price: parseFloat(saleForm.total_amount) / parseFloat(saleForm.volume_ml),
           warehouse: saleForm.warehouse || null,
           handler: saleForm.handler || null,
+          notes: saleForm.notes.trim() || null,
         });
         setEditingSale(null);
       } else {
@@ -838,9 +911,10 @@ export default function AdminInventory() {
           sale_price: parseFloat(saleForm.total_amount) / parseFloat(saleForm.volume_ml),
           warehouse: saleForm.warehouse || null,
           handler: saleForm.handler || null,
+          notes: saleForm.notes.trim() || null,
         });
       }
-      setSaleForm({ product_id: '', sale_date: new Date().toISOString().split('T')[0], volume_ml: '', total_amount: '', handler: defaultHandler, warehouse: '' });
+      setSaleForm({ product_id: '', sale_date: new Date().toISOString().split('T')[0], volume_ml: '', total_amount: '', handler: defaultHandler, warehouse: '', notes: '' });
       setShowSaleForm(false);
       await loadTabData(tab, true);
     } catch (err: any) { error(editingSale ? '修改失败：' + err.message : '添加失败：' + err.message); }
@@ -858,6 +932,7 @@ export default function AdminInventory() {
       total_amount: String(s.total_amount),
       handler: s.handler || '',
       warehouse: s.warehouse || '',
+      notes: s.notes || '',
     });
     setShowSaleForm(true);
   };
@@ -882,7 +957,7 @@ export default function AdminInventory() {
   const cancelSaleForm = () => {
     setShowSaleForm(false);
     setEditingSale(null);
-    setSaleForm({ product_id: '', sale_date: new Date().toISOString().split('T')[0], volume_ml: '', total_amount: '', handler: defaultHandler, warehouse: '' });
+    setSaleForm({ product_id: '', sale_date: new Date().toISOString().split('T')[0], volume_ml: '', total_amount: '', handler: defaultHandler, warehouse: '', notes: '' });
   };
 
   // ---- 批量入库 ----
@@ -1434,6 +1509,13 @@ export default function AdminInventory() {
                         >归零</button></Perm>
                       )}
                     </div>
+                    {(() => { const prod = products.find(p => p.id === s.product_id); return prod ? (
+                      <div className="text-xs pt-1 border-t border-[#E0ECE0]/50">
+                        <span className="text-[#9AAA9A]">备注 </span>
+                        <InlineText value={prod.admin_note} mutedEmpty maxLength={500} ariaLabel={`${s.product_name} 内部备注`}
+                          emptyLabel="+备注" placeholder="内部备注（仅后台可见）"
+                          onSave={next => patchProductNote(prod, next)} />
+                      </div>) : null; })()}
                     <div className="grid grid-cols-3 gap-2 pt-1 border-t border-[#E0ECE0]/50">
                       <div className="text-center">
                         <p className="text-[9px] text-[#9AAA9A]">进货</p>
@@ -1469,6 +1551,7 @@ export default function AdminInventory() {
                   <SortableTh field="cost" currentField={overviewSort.field} currentDir={overviewSort.dir} onSort={(f: string) => setOverviewSort({ field: f, dir: overviewSort.field === f && overviewSort.dir === 'asc' ? 'desc' : 'asc' })}>成本(¥)</SortableTh>
                   <SortableTh field="revenue" currentField={overviewSort.field} currentDir={overviewSort.dir} onSort={(f: string) => setOverviewSort({ field: f, dir: overviewSort.field === f && overviewSort.dir === 'asc' ? 'desc' : 'asc' })}>收入(¥)</SortableTh>
                   <SortableTh field="profit" currentField={overviewSort.field} currentDir={overviewSort.dir} onSort={(f: string) => setOverviewSort({ field: f, dir: overviewSort.field === f && overviewSort.dir === 'asc' ? 'desc' : 'asc' })}>利润(¥)</SortableTh>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-[#8AA08A]">备注</th>
                   <th className="text-center px-2 py-3 text-xs font-medium text-[#8AA08A] w-12">操作</th>
                 </tr></thead>
                 <tbody>
@@ -1491,6 +1574,12 @@ export default function AdminInventory() {
                         <td className="px-4 py-2.5 text-right text-[#8AA08A]">¥{s.total_cost.toFixed(2)}</td>
                         <td className="px-4 py-2.5 text-right text-[#3D5C3D]">¥{s.total_revenue.toFixed(2)}</td>
                         <td className={`px-4 py-2.5 text-right font-semibold ${s.total_profit >= 0 ? 'text-green-500' : 'text-red-400'}`}>¥{s.total_profit.toFixed(2)}</td>
+                        <td className="px-4 py-2.5 text-xs max-w-[200px]">
+                          {(() => { const prod = products.find(p => p.id === s.product_id); return prod ? (
+                            <InlineText value={prod.admin_note} mutedEmpty maxLength={500} ariaLabel={`${s.product_name} 内部备注`}
+                              emptyLabel="+备注" placeholder="内部备注（仅后台可见）"
+                              onSave={next => patchProductNote(prod, next)} />) : '-'; })()}
+                        </td>
                         <td className="px-2 py-2.5 text-center">
                           <div className="flex items-center gap-1 justify-center">
                             <button
@@ -1511,7 +1600,7 @@ export default function AdminInventory() {
                     );
                   })}
                   {sortedSummaries.length === 0 && (
-                    <tr><td colSpan={10} className="px-4 py-12 text-center text-[#9AAA9A]">
+                    <tr><td colSpan={11} className="px-4 py-12 text-center text-[#9AAA9A]">
                       {summaries.length === 0 ? '暂无库存数据，请先录入进货记录' : '没有符合筛选条件的产品'}
                     </td></tr>
                   )}
@@ -1661,6 +1750,8 @@ export default function AdminInventory() {
                     {warehouseOptions.map(w => <option key={w.id} value={w.value}>{w.label}</option>)}
                   </select>
                 </div>
+                <div><label className="block text-xs text-[#6B856B] mb-1.5">备注</label><input type="text" value={purchaseForm.notes} onChange={e => setPurchaseForm(f => ({ ...f, notes: e.target.value }))} className={inputCls} placeholder="备注说明（可选）" /></div>
+                <div><label className="block text-xs text-[#6B856B] mb-1.5">报销备注</label><input type="text" value={purchaseForm.reimburse_notes} onChange={e => setPurchaseForm(f => ({ ...f, reimburse_notes: e.target.value }))} className={inputCls} placeholder="报销相关备注（可选）" /></div>
               </div>
               <div className="flex justify-end gap-3">
                 <button onClick={cancelPurchaseForm} className="px-5 py-2 text-sm text-[#5C725C] hover:text-[#1A2E1A] rounded-xl hover:bg-[#EEF4EF]">取消</button>
@@ -1758,6 +1849,7 @@ export default function AdminInventory() {
                 <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">供货商</th>
                 <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">仓库</th>
                 <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">经手人</th>
+                <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">备注</th>
                 <th className="text-center px-4 py-2.5 text-xs text-[#8AA08A] w-24">操作</th>
               </tr></thead>
               <tbody>
@@ -1775,6 +1867,10 @@ export default function AdminInventory() {
                       <td className="px-4 py-2 text-[#6B856B]">{p.supplier_code || '-'}</td>
                       <td className="px-4 py-2 text-[#6B856B]">{warehouseOptions.find(w => w.value === p.warehouse)?.label || p.warehouse || '-'}</td>
                       <td className="px-4 py-2 text-[#6B856B]">{(() => { const h = handlerOptions.find(ho => ho.value === p.handler); return h ? h.label : p.handler || '-'; })()}</td>
+                      <td className="px-4 py-2 text-xs max-w-[200px]">
+                        <InlineText value={p.notes} mutedEmpty maxLength={500} ariaLabel="进货备注" emptyLabel="+备注"
+                          placeholder="备注" onSave={next => patchRecordNote('purchase', p.id, 'notes', p.notes, next, '改备注')} />
+                      </td>
                       <td className="px-4 py-2">
                         <div className="flex items-center justify-center gap-1">
                           <Perm action="edit_inventory"><button onClick={() => startEditPurchase(p)} className="p-1.5 hover:bg-[#EEF4EF] rounded-lg text-[#5C725C]" title="编辑"><Edit2 size={13} /></button></Perm>
@@ -1784,7 +1880,7 @@ export default function AdminInventory() {
                     </tr>
                   );
                 })}
-                {filteredPurchases.length === 0 && <tr><td colSpan={9} className="px-4 py-12 text-center text-[#9AAA9A]">暂无进货记录</td></tr>}
+                {filteredPurchases.length === 0 && <tr><td colSpan={10} className="px-4 py-12 text-center text-[#9AAA9A]">暂无进货记录</td></tr>}
               </tbody>
             </table>
           </div>
@@ -1936,6 +2032,7 @@ export default function AdminInventory() {
                     {warehouseOptions.map(w => <option key={w.id} value={w.value}>{w.label}</option>)}
                   </select>
                 </div>
+                <div><label className="block text-xs text-[#6B856B] mb-1.5">备注</label><input type="text" value={saleForm.notes} onChange={e => setSaleForm(f => ({ ...f, notes: e.target.value }))} className={inputCls} placeholder="备注说明（可选）" /></div>
               </div>
               <div className="flex justify-end gap-3">
                 <button onClick={cancelSaleForm} className="px-5 py-2 text-sm text-[#5C725C] hover:text-[#1A2E1A] rounded-xl hover:bg-[#EEF4EF]">取消</button>
@@ -1955,6 +2052,7 @@ export default function AdminInventory() {
                 <SortableTh field="amount" currentField={salSortField} currentDir={salSortDir} onSort={f => { setSalSortField(f); }}>金额(¥)</SortableTh>
                 <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">仓库</th>
                 <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">经手人</th>
+                <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">备注</th>
                 <th className="text-center px-4 py-2.5 text-xs text-[#8AA08A] w-24">操作</th>
               </tr></thead>
               <tbody>
@@ -1971,6 +2069,10 @@ export default function AdminInventory() {
                       <td className="px-4 py-2 text-right text-blue-500/70 font-medium">¥{s.total_amount?.toFixed(2)}</td>
                       <td className="px-4 py-2 text-[#6B856B]">{warehouseOptions.find(w => w.value === s.warehouse)?.label || s.warehouse || '-'}</td>
                       <td className="px-4 py-2 text-[#6B856B]">{(() => { const h = handlerOptions.find(ho => ho.value === s.handler); return h ? h.label : s.handler || '-'; })()}</td>
+                      <td className="px-4 py-2 text-xs max-w-[200px]">
+                        <InlineText value={s.notes} mutedEmpty maxLength={500} ariaLabel="销售备注" emptyLabel="+备注"
+                          placeholder="备注" onSave={next => patchRecordNote('sale', s.id, 'notes', s.notes, next, '改备注')} />
+                      </td>
                       <td className="px-4 py-2">
                         <div className="flex items-center justify-center gap-1">
                           <Perm action="edit_inventory"><button onClick={() => startEditSale(s)} className="p-1.5 hover:bg-[#EEF4EF] rounded-lg text-[#5C725C]" title="编辑"><Edit2 size={13} /></button></Perm>
@@ -1980,7 +2082,7 @@ export default function AdminInventory() {
                     </tr>
                   );
                 })}
-                {filteredSales.length === 0 && <tr><td colSpan={8} className="px-4 py-12 text-center text-[#9AAA9A]">暂无销售记录</td></tr>}
+                {filteredSales.length === 0 && <tr><td colSpan={9} className="px-4 py-12 text-center text-[#9AAA9A]">暂无销售记录</td></tr>}
               </tbody>
             </table>
           </div>
@@ -2266,6 +2368,7 @@ export default function AdminInventory() {
                     />
                   </div>
                   <div><label className="block text-xs text-[#6B856B] mb-1.5">备注</label><input type="text" value={financeForm.notes} onChange={e => setFinanceForm(f => ({ ...f, notes: e.target.value }))} className={inputCls} placeholder="备注说明" /></div>
+                  <div><label className="block text-xs text-[#6B856B] mb-1.5">报销备注</label><input type="text" value={financeForm.reimburse_notes} onChange={e => setFinanceForm(f => ({ ...f, reimburse_notes: e.target.value }))} className={inputCls} placeholder="报销相关备注（可选）" /></div>
                 </div>
                 {/* 报销信息 */}
                 <div className="grid grid-cols-2 gap-3">
@@ -2298,6 +2401,7 @@ export default function AdminInventory() {
                 <th className="text-right px-4 py-2.5 text-xs text-[#8AA08A]">金额(¥)</th>
                 <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">经手人</th>
                 <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">备注</th>
+                <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">报销备注</th>
                 <th className="text-center px-4 py-2.5 text-xs text-[#8AA08A]">报销</th>
                 <th className="text-center px-4 py-2.5 text-xs text-[#8AA08A] w-24">操作</th>
               </tr></thead>
@@ -2312,7 +2416,14 @@ export default function AdminInventory() {
                       <td className="px-4 py-2 text-[#2D442D] font-medium">{catLabel}</td>
                       <td className={`px-4 py-2 text-right font-semibold ${(fr.record_type === 'income' || fr.record_type === 'other_income') ? 'text-green-500' : 'text-red-400'}`}>{(fr.record_type === 'income' || fr.record_type === 'other_income') ? '+' : '-'}¥{Number(fr.amount).toFixed(2)}</td>
                       <td className="px-4 py-2 text-[#6B856B]">{hLabel}</td>
-                      <td className="px-4 py-2 text-xs text-[#8AA08A] max-w-[200px] truncate">{fr.notes || '-'}</td>
+                      <td className="px-4 py-2 text-xs max-w-[200px]">
+                        <InlineText value={fr.notes} mutedEmpty maxLength={500} ariaLabel="收支备注" emptyLabel="+备注"
+                          placeholder="备注" onSave={next => patchRecordNote('finance', fr.id, 'notes', fr.notes, next, '改备注')} />
+                      </td>
+                      <td className="px-4 py-2 text-xs max-w-[200px]">
+                        <InlineText value={fr.reimburse_notes} mutedEmpty maxLength={500} ariaLabel="报销备注" emptyLabel="+报销备注"
+                          placeholder="报销备注" onSave={next => patchRecordNote('finance', fr.id, 'reimburse_notes', fr.reimburse_notes, next, '改报销备注')} />
+                      </td>
                       <td className="px-4 py-2 text-center">{fr.reimbursed ? <span className="text-xs text-green-600">✓ {fr.reimbursed_date || ''}</span> : <span className="text-xs text-[#C0CCC0]">—</span>}</td>
                       <td className="px-4 py-2">
                         <div className="flex items-center justify-center gap-1">
@@ -2323,7 +2434,7 @@ export default function AdminInventory() {
                     </tr>
                   );
                 })}
-                {filteredFinanceRecords.length === 0 && <tr><td colSpan={8} className="px-4 py-12 text-center text-[#9AAA9A]">暂无其他收支记录</td></tr>}
+                {filteredFinanceRecords.length === 0 && <tr><td colSpan={9} className="px-4 py-12 text-center text-[#9AAA9A]">暂无其他收支记录</td></tr>}
               </tbody>
             </table>
           </div>
@@ -2395,6 +2506,8 @@ export default function AdminInventory() {
                 <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">内容</th>
                 <th className="text-right px-4 py-2.5 text-xs text-[#8AA08A]">金额(¥)</th>
                 <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">经手人</th>
+                <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">备注</th>
+                <th className="text-left px-4 py-2.5 text-xs text-[#8AA08A]">报销备注</th>
                 <th className="text-center px-4 py-2.5 text-xs text-[#8AA08A]">报销</th>
                 <th className="text-center px-2 py-2.5 text-xs text-[#8AA08A]">附件</th>
               </tr></thead>
@@ -2415,12 +2528,18 @@ export default function AdminInventory() {
                       <td className="px-4 py-2 text-[#5C725C] text-xs">{item.date}</td>
                       <td className="px-4 py-2">
                         <div className="text-[#2D442D] font-medium text-xs max-w-[180px] truncate" title={item.description}>{item.description}</div>
-                        {item.reimburse_notes && (
-                          <div className="text-[#9AAA9A] text-[10px] mt-0.5 max-w-[180px] truncate" title={item.reimburse_notes}>📝 {item.reimburse_notes}</div>
-                        )}
+
                       </td>
                       <td className="px-4 py-2 text-right font-semibold text-[#E85D3B]">¥{item.amount.toFixed(2)}</td>
                       <td className="px-4 py-2 text-[#6B856B] text-xs">{hLabel}</td>
+                      <td className="px-4 py-2 text-xs max-w-[180px]">
+                        <InlineText value={item.notes} mutedEmpty maxLength={500} ariaLabel="来源备注" emptyLabel="+备注"
+                          placeholder="备注" onSave={next => patchRecordNote(item.sourceTable === 'purchase_records' ? 'purchase' : 'finance', item.id, 'notes', item.notes, next, '改备注')} />
+                      </td>
+                      <td className="px-4 py-2 text-xs max-w-[180px]">
+                        <InlineText value={item.reimburse_notes} mutedEmpty maxLength={500} ariaLabel="报销备注" emptyLabel="+报销备注"
+                          placeholder="报销备注" onSave={next => patchRecordNote(item.sourceTable === 'purchase_records' ? 'purchase' : 'finance', item.id, 'reimburse_notes', item.reimburse_notes, next, '改报销备注')} />
+                      </td>
                       <td className="px-4 py-2 text-center">
                         <Perm action="edit_inventory"><button onClick={() => toggleReimburse(item)}
                           className={`px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors ${
@@ -2455,7 +2574,7 @@ export default function AdminInventory() {
                     </tr>
                   );
                 })}
-                {filteredReimburseItems.length === 0 && <tr><td colSpan={9} className="px-4 py-12 text-center text-[#9AAA9A]">
+                {filteredReimburseItems.length === 0 && <tr><td colSpan={11} className="px-4 py-12 text-center text-[#9AAA9A]">
                   {reimbFilterStatus === 'pending' ? '🎉 所有记录已报销完毕' : '暂无报销记录'}
                 </td></tr>}
               </tbody>

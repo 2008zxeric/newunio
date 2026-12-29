@@ -139,6 +139,8 @@ export const PUBLIC_PRODUCT_COLUMNS =
   'id,series_id,country_id,code,name_cn,name_en,element,category,description,benefits,usage,xiaohongshu_url,image_url,gallery_urls,is_active,sort_order,created_at,series_code,group_name,narrative,alice_lab,specification,short_desc,alice_lab_diary,precautions,recommendation,accent_color,status,cover_image,scientific_name,price_5ml,price_10ml,price_15ml,price_30ml,price_50ml,price_60ml,price_100ml,price_250ml,price_500ml,price_1000ml,price_piece,extraction_method,related_countries,min_order_quantity,lab_diary,reference_effects,similar_products,purchase_url,member_discount,seo_title,seo_description,seo_keywords,fragrance_notes,appearance,shelf_life,net_weight,usage_scenarios,video_url,origin,origin_country,similar_ids,display_name,extraction_site,trial_size_ml,trial_price,detail_intro,is_compound,blend_formula,artifact_specs,ingredients,formulation,scent_pyramid';
 
 const COST_COLUMNS = 'id, price, cost_per_liter, trial_cost, supplier_code, supplier_name, purchase_history, total_inbound_ml, total_sales_ml, remaining_ml, total_cost, total_revenue, total_profit, stock_quantity, stock_warning';
+// 后台内部备注与成本列同属敏感列：经 admin_product_costs RPC 读取（migration 20261229000000），
+// 不进 PUBLIC_PRODUCT_COLUMNS，前台永不可见。
 
 type ProductCostRow = Record<string, any> & { id: string };
 
@@ -148,8 +150,13 @@ async function fetchProductCosts(): Promise<Map<string, ProductCostRow>> {
   if (!rpc.error && Array.isArray(rpc.data)) {
     return new Map((rpc.data as ProductCostRow[]).map((r) => [r.id, r]));
   }
-  const direct = await supabase.from('products').select(COST_COLUMNS);
-  if (direct.error || !direct.data) return new Map();
+  // RPC 未含 admin_note（备注 migration 未执行）时回退直查；列不存在则再退回不含备注的直查，优雅降级
+  const direct = await supabase.from('products').select(`${COST_COLUMNS}, admin_note`);
+  if (direct.error || !direct.data) {
+    const legacy = await supabase.from('products').select(COST_COLUMNS);
+    if (legacy.error || !legacy.data) return new Map();
+    return new Map((legacy.data as unknown as ProductCostRow[]).map((r) => [r.id, r]));
+  }
   return new Map((direct.data as unknown as ProductCostRow[]).map((r) => [r.id, r]));
 }
 

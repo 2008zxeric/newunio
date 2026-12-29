@@ -21,7 +21,7 @@ import ProfitReportView from '../components/ProfitReportView';
 import { Perm } from '../components/PermissionGuard';
 import { adminTokens } from '../lib/adminTokens';
 import { productIssues, needsAttention, needsStockNotice, blockingIssues, primaryPriceField, PRICE_FIELDS, PRICE_FIELD_LABELS, type PriceField } from '../lib/productAttention';
-import { InlineNumber } from '../components/InlineEdit';
+import { InlineNumber, InlineText } from '../components/InlineEdit';
 import AttentionQueue from '../components/AttentionQueue';
 import { Copy } from 'lucide-react';
 import { PRODUCT_EN_FULL } from '../../data/productEnFull';
@@ -348,6 +348,7 @@ export default function AdminProducts() {
       similar_ids: Array.isArray(product.similar_ids) ? product.similar_ids.join(', ') : (product.similar_ids || ''),
       gallery_urls: Array.isArray(product.gallery_urls) ? product.gallery_urls.join('\n') : (product.gallery_urls || ''),
       sort_order: String(product.sort_order ?? 0),
+      admin_note: product.admin_note || '',
       is_active: product.is_active ?? true,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -463,10 +464,22 @@ export default function AdminProducts() {
         sort_order: parseInt(form.sort_order) || 0,
       };
 
+      let savedId = editingId;
       if (editingId) {
         await productService.update(editingId, record);
       } else {
-        await productService.create(record);
+        const created = await productService.create(record);
+        savedId = created.id;
+      }
+      // 内部备注单独保存：备注 migration 未执行时不拖垮主保存，明确提示
+      if (savedId && form.admin_note.trim()) {
+        try {
+          await productService.update(savedId, { admin_note: form.admin_note.trim() });
+        } catch (noteErr: any) {
+          warning(/admin_note/i.test(String(noteErr?.message || ''))
+            ? '商品已保存，但备注列尚未开通（需执行备注 migration），备注未保存'
+            : '商品已保存，但备注保存失败，请在列表行内重试');
+        }
       }
 
         await loadData();
@@ -489,6 +502,7 @@ export default function AdminProducts() {
     console.error(action + '失败:', err);
     const msg = String(err?.message || '');
     if (/permission|row-level security|rls|not authorized|jwt/i.test(msg)) return `${action}失败：当前账号没有写权限，请确认以管理员 Auth 登录后重试`;
+    if (/admin_note/i.test(msg)) return `${action}失败：备注列尚未开通，需先执行备注 migration 后再试`;
     if (/duplicate|unique/i.test(msg)) return `${action}失败：编码与已有商品重复，换一个编码再试`;
     if (/fetch|network|timeout/i.test(msg)) return `${action}失败：网络不通，改动未保存，请检查网络后重试`;
     return `${action}失败：改动未保存，请重试；仍失败请把商品编码发给技术排查`;
@@ -1111,6 +1125,12 @@ export default function AdminProducts() {
                                       ))}
                                       {productIssues(product).length > 2 && <span className="text-[11px]">+{productIssues(product).length - 2}</span>}
                                     </div>
+                                    <div className="mt-0.5 text-xs max-w-full" onClick={e => e.stopPropagation()}>
+                                      <span style={{ color: adminTokens.muted }}>备注 </span>
+                                      <InlineText value={product.admin_note} disabled={!canEdit} mutedEmpty maxLength={500}
+                                        ariaLabel={`${product.name_cn} 内部备注`} emptyLabel="+备注" placeholder="内部备注（仅后台可见）"
+                                        onSave={next => patchProduct(product, { admin_note: next || null }, '改备注')} />
+                                    </div>
                                   </div>
                                   {/* 操作 */}
                                   <div className="flex flex-col gap-1 flex-shrink-0" onClick={e => e.stopPropagation()}>
@@ -1394,6 +1414,12 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
             {productIssues(product).length > 2 && (
               <span className="text-[11px]" title={productIssues(product).join('、')}>+{productIssues(product).length - 2}</span>
             )}
+          </div>
+          <div className="mt-0.5 text-xs max-w-full" onClick={e => e.stopPropagation()}>
+            <span style={{ color: adminTokens.muted }}>备注 </span>
+            <InlineText value={product.admin_note} disabled={!canEdit} mutedEmpty maxLength={500}
+              ariaLabel={`${product.name_cn} 内部备注`} emptyLabel="+备注" placeholder="内部备注（仅后台可见）"
+              onSave={next => onPatch(product, { admin_note: next || null }, '改备注')} />
           </div>
         </div>
 
