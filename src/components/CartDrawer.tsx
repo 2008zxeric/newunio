@@ -12,6 +12,7 @@ import { useCurrency, formatPrice, formatAmount, usdInt, parseCnyPrice } from '.
 import { useLang, t } from '../lib/useLang';
 import { track } from '../lib/track';
 import { MARKETS, marketOfCurrency } from '../lib/market';
+import { validatePromoCode, storedRefCode, PromoResult } from '../lib/distribution';
 
 // 线下店地址英文显示（默认三店；后台改过的地址原样显示，不臆造翻译）
 const OFFLINE_EN: Record<string, { city: string; address: string }> = {
@@ -65,6 +66,27 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
   const [removeFromWishlist, setRemoveFromWishlist] = useState(true);
   const [copiedCity, setCopiedCity] = useState<string | null>(null);
+  // 分销双轨：结账填码优先于推广链接归因；一单只走一轨
+  const [promoInput, setPromoInput] = useState('');
+  const [promo, setPromo] = useState<PromoResult | null>(null);
+  const [promoMsg, setPromoMsg] = useState('');
+  const [promoChecking, setPromoChecking] = useState(false);
+  React.useEffect(() => {
+    const ref = storedRefCode();
+    if (ref && !promo) validatePromoCode(ref).then((r) => { if (r && r.kind === 'affiliate') setPromo(r); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const applyPromo = async () => {
+    if (!promoInput.trim() || promoChecking) return;
+    setPromoChecking(true);
+    const r = await validatePromoCode(promoInput);
+    setPromoChecking(false);
+    if (!r) { setPromo(null); setPromoMsg(t(lang, '码无效或已停用', 'Code invalid or inactive')); return; }
+    setPromo(r);
+    setPromoMsg(r.kind === 'wholesale'
+      ? t(lang, `批发码已生效：批发价 ${Math.round((r.discountRate || 1) * 100)} 折，起订 ${r.moqQty || 0} 件`, `Wholesale code applied`)
+      : t(lang, '推广码已生效，感谢支持推广者', 'Promo code applied'));
+  };
 
   const copyLocation = (city: string, address: string) => {
     try {
@@ -102,6 +124,18 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
     return sum + unit * i.qty;
   }, 0);
   const inquiryTotal = sumOf(inquiryItems);
+  const directQty = directItems.reduce((a, i) => a + i.qty, 0);
+  const wholesaleOk = promo?.kind === 'wholesale'
+    && directQty >= (promo.moqQty || 0)
+    && (promo.moqAmount ? directTotal >= promo.moqAmount : true);
+  const wholesaleDiscount = wholesaleOk ? (promo?.discountRate || 1) : 1;
+  const payTotalCny = directTotal * wholesaleDiscount;
+  const payTotalUsd = Math.round(directUsd * wholesaleDiscount * 100) / 100;
+  const promoMeta = promo
+    ? promo.kind === 'wholesale'
+      ? (wholesaleOk ? { channel: 'wholesale' as const, wholesaleCode: promo.code } : { channel: 'retail' as const })
+      : { channel: 'affiliate' as const, affiliateCode: promo.code }
+    : { channel: 'retail' as const };
   // 漏斗埋点：进入结算步骤记 checkout_start（金额为现货部分美元额，无 PII）
   React.useEffect(() => {
     // 仅现货可付款时记 checkout_start：空车/纯到货提醒进结算不算结账流失（2026-12-22 实测 qty=0/$0 一条）
@@ -186,7 +220,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
       directItems,
       `PayPal 已付款 $${details.amountUsd.toFixed(2)} USD · PayPal 订单号 ${details.orderId}${details.shippingAddress ? ' · 收货：' + details.shippingAddress : ''}${note.trim() ? ' · ' + note.trim() : ''}`,
       undefined,
-      { currency: 'USD', market: 'US', paymentMethod: 'paypal' }
+      { currency: 'USD', market: 'US', paymentMethod: 'paypal', ...promoMeta }
     );
     if (order) {
       removeLines(directItems);
@@ -217,9 +251,9 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
       const order = submitOrder(
         `${contactChannel}: ${wechatId.trim()}`,
         directItems,
-        `线下支付待核销 · 中国市场 CNY ¥${directTotal.toFixed(2)}${directTotal >= mkt.freeShipThreshold ? ' · 满¥299包邮（暂定）' : ' · 未满¥299，运费客服确认'}${note.trim() ? ' · ' + note.trim() : ''}`,
-        undefined,
-        { currency: 'CNY', market: 'CN', paymentMethod: 'offline' }
+        `线下支付待核销 · 中国市场 CNY ¥${payTotalCny.toFixed(2)}${wholesaleOk ? ` · 批发价${Math.round(wholesaleDiscount*100)}折（码 ${promo?.code}）` : ''}${directTotal >= mkt.freeShipThreshold ? ' · 满¥299包邮（暂定）' : ' · 未满¥299，运费客服确认'}${note.trim() ? ' · ' + note.trim() : ''}`,
+        wholesaleDiscount,
+        { currency: 'CNY', market: 'CN', paymentMethod: 'offline', ...promoMeta }
       );
       if (order) {
         removeLines(directItems);
@@ -397,6 +431,23 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   </div>
                   )}
                   <div>
+                    <label className="text-xs font-medium text-slate-500 block mb-1.5">{t(lang, '推广码 / 批发码（可选）', 'Promo / wholesale code (optional)')}</label>
+                    <div className="flex gap-2">
+                      <input value={promoInput} onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                        placeholder={promo ? promo.code : t(lang, '输入码后点应用', 'Enter code')}
+                        className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#d2c4ad]/40 bg-white text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#d2c4ad]/50" />
+                      <button onClick={applyPromo} disabled={!promoInput.trim() || promoChecking}
+                        className="px-4 min-h-[44px] rounded-xl bg-[#2c2a26] text-[#d2c4ad] text-sm font-semibold disabled:opacity-40">
+                        {promoChecking ? '…' : t(lang, '应用', 'Apply')}
+                      </button>
+                    </div>
+                    {promoMsg && <p className="text-[11px] mt-1.5 text-slate-500">{promoMsg}</p>}
+                    {promo?.kind === 'wholesale' && !wholesaleOk && (
+                      <p className="text-[11px] mt-1 text-amber-700">{t(lang, `批发需满 ${promo.moqQty || 0} 件${promo.moqAmount ? ` 且满 ¥${promo.moqAmount}` : ''}，当前 ${directQty} 件，未达起订按零售价结算`, 'Wholesale MOQ not met; retail price applies')}</p>
+                    )}
+                    {wholesaleOk && <p className="text-[11px] mt-1 text-emerald-700">{t(lang, `批发价已应用：${Math.round(wholesaleDiscount * 100)} 折`, 'Wholesale price applied')}</p>}
+                  </div>
+                  <div>
                     <label className="text-xs font-medium text-slate-500 block mb-1.5">{t(lang, '备注（可选）', 'Note (optional)')}</label>
                     <input
                       value={note}
@@ -484,7 +535,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <p className="text-[11px] text-slate-500 leading-relaxed">微信/支付宝支付即将开通，暂时请线下支付：提交订单后客服联系您确认付款方式与收货地址，到账核销后发货。满 ¥299 包邮（暂定），未满运费由客服确认。</p>
                   <button onClick={handleOfflineSubmit} disabled={!wechatId.trim() || isSubmitting}
                     className="w-full min-h-[48px] py-2.5 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-semibold disabled:opacity-40 hover:shadow-lg transition-all">
-                    {isSubmitting ? '正在提交...' : `提交线下支付订单 · ¥${directTotal.toFixed(2).replace(/\.00$/, '')}`}
+                    {isSubmitting ? '正在提交...' : `提交线下支付订单 · ¥${payTotalCny.toFixed(2).replace(/\.00$/, '')}`}
                   </button>
                   {!wechatId.trim() && <p className="text-center text-[11px] text-slate-400">请先在上方留下联系方式</p>}
                   </>
@@ -504,8 +555,8 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     <p className="mt-1 text-sky-700">{t(lang, '付款后 2–3 个工作日发出，美国约 7–12 个工作日送达，单号可在「我的订单」跟踪。', 'Ships in 2–3 business days; US delivery in about 7–12 business days. Track anytime under My Orders.')}</p>
                   </div>
                   <PayPalCheckoutButton
-                    totalCny={directTotal}
-                    totalUsd={directUsd}
+                    totalCny={payTotalCny}
+                    totalUsd={payTotalUsd}
                     description={`UNIO AROMA - ${directItems.map((i) => i.en || i.cn).join(', ')}`.slice(0, 120)}
                     onSuccess={handlePayPalSuccess}
                     onError={(msg) => { setPaypalError(msg); track('paypal_error', { qty: directItems.reduce((a, i) => a + i.qty, 0), valueUsd: directUsd }); }}

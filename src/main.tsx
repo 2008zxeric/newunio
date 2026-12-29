@@ -5,6 +5,9 @@ import './index.css';
 import App from './App';
 import { CartProvider } from './context/CartContext';
 import { SettingsProvider } from './context/SettingsContext';
+import { captureRefFromUrl } from './lib/distribution';
+
+captureRefFromUrl(); // 分销推广链接归因（?ref=CODE，30 天窗口）
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {

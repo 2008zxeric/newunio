@@ -3,6 +3,7 @@ import { CartItem, Order, OrderStatus } from '../types';
 import { supabase } from '../lib/supabase';
 import { track } from '../lib/track';
 import { parseCnyPrice } from '../lib/useCurrency';
+import { recordCommission } from '../lib/distribution';
 
 /**
  * 购物车与订单管理（CartContext）
@@ -20,7 +21,7 @@ interface CartContextValue {
   clearCart: () => void;
   cartTotal: number;
   orders: Order[];
-  submitOrder: (wechatId: string, items?: CartItem[], note?: string, discount?: number, meta?: { currency?: 'USD' | 'CNY'; market?: 'US' | 'CN'; paymentMethod?: 'paypal' | 'offline' | 'waitlist' }) => Order | null;
+  submitOrder: (wechatId: string, items?: CartItem[], note?: string, discount?: number, meta?: { currency?: 'USD' | 'CNY'; market?: 'US' | 'CN'; paymentMethod?: 'paypal' | 'offline' | 'waitlist'; channel?: 'retail' | 'affiliate' | 'wholesale'; affiliateCode?: string; wholesaleCode?: string }) => Order | null;
   updateOrderStatus: (orderId: string, status: OrderStatus, trackingNumber?: string) => void;
 }
 
@@ -119,7 +120,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return sum + price * i.qty;
   }, 0);
 
-  const submitOrder = (wechatId: string, items?: CartItem[], note?: string, discount?: number, meta?: { currency?: 'USD' | 'CNY'; market?: 'US' | 'CN'; paymentMethod?: 'paypal' | 'offline' | 'waitlist' }): Order | null => {
+  const submitOrder = (wechatId: string, items?: CartItem[], note?: string, discount?: number, meta?: { currency?: 'USD' | 'CNY'; market?: 'US' | 'CN'; paymentMethod?: 'paypal' | 'offline' | 'waitlist'; channel?: 'retail' | 'affiliate' | 'wholesale'; affiliateCode?: string; wholesaleCode?: string }): Order | null => {
     // 支持直接传入 items 提交（心愿单直提模式，不经购物车）；缺省用购物车
     const submitItems = items ?? cart;
     if (submitItems.length === 0) return null;
@@ -140,6 +141,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       currency: meta?.currency,
       market: meta?.market,
       paymentMethod: meta?.paymentMethod,
+      channel: meta?.channel || 'retail',
+      affiliateCode: meta?.channel === 'affiliate' ? meta?.affiliateCode : undefined,
+      wholesaleCode: meta?.channel === 'wholesale' ? meta?.wholesaleCode : undefined,
       createdAt: new Date().toISOString(),
     };
     setOrders((prev) => [order, ...prev]);
@@ -150,7 +154,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       try {
         const { data: sess } = await supabase.auth.getSession();
         const uid = sess?.session?.user?.id || null;
-        const { error } = await supabase.from('orders').insert({
+        const baseRow = {
           id: order.id,
           items: order.items,
           total_price: order.totalPrice,
@@ -158,11 +162,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           status: order.status,
           tracking_number: order.trackingNumber || null,
           note: order.note || null,
-          // currency 列已由订单字段 migration 落库；市场/支付方式记在 note 前缀快照
           currency: order.currency || null,
           user_id: uid,
+        };
+        // 分销归因列（migration 20261229020000）；未执行时降级重试不带新列
+        let { error } = await supabase.from('orders').insert({
+          ...baseRow,
+          channel: order.channel || 'retail',
+          affiliate_code: order.affiliateCode || null,
+          wholesale_code: order.wholesaleCode || null,
         });
+        if (error) {
+          const retry = await supabase.from('orders').insert(baseRow);
+          error = retry.error;
+        }
         if (error) console.warn('orders insert skipped:', error.message);
+        // 联盟单佣金落账（一单一条；批发单不计佣，服务端再校验）
+        if (!error && order.channel === 'affiliate' && order.affiliateCode
+            && order.paymentMethod !== 'waitlist') {
+          await recordCommission(order.id, order.affiliateCode, order.wechatId);
+        }
       } catch (e) {
         console.warn('orders insert skipped:', (e as any)?.message || e);
       }
