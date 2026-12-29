@@ -4,6 +4,7 @@ import { useAuth, ROLE_LABELS, type PermissionAction } from '../lib/auth';
 import { useAdminPreview } from './AdminPreviewContext';
 import { useConfirm } from './components/ConfirmDialog';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
+import { useAdminTheme, THEME_LABEL } from './lib/adminTheme';
 // ⌘K 面板懒加载，不进后台首屏；顶栏按钮用事件唤起
 const CommandPalette = lazyWithRetry(() => import('./components/CommandPalette'));
 const openCommandPalette = () => window.dispatchEvent(new Event('unio:open-command-palette'));
@@ -41,6 +42,9 @@ import {
   ListTodo,
   SlidersHorizontal,
   Search,
+  Sun,
+  Moon,
+  Monitor,
 } from 'lucide-react';
 
 // 菜单项定义 — 按工作流重排（UX-1）：工作台 / 经营 / 客户 / 内容 / 系统，每项绑定权限
@@ -107,6 +111,7 @@ export default function AdminLayout() {
   const confirmDialog = useConfirm();
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [showMoreDrawer, setShowMoreDrawer] = useState(false);
+  const { mode: themeMode, dark: themeDark, cycle: cycleTheme } = useAdminTheme();
 
   // 后台关全站噪点层（UX-1，CSS 见 index.css body.admin-route::after）
   React.useEffect(() => {
@@ -154,7 +159,7 @@ export default function AdminLayout() {
   const roleInfo = user ? ROLE_LABELS[user.role] : null;
 
   return (
-    <div className="admin-app min-h-screen bg-cream flex">
+    <div className={`admin-app min-h-screen bg-cream flex ${themeDark ? 'admin-dark' : ''}`} data-admin-theme={themeMode}>
       {/* 移动端遮罩 */}
       {mobileOpen && (
         <div
@@ -310,6 +315,15 @@ export default function AdminLayout() {
               <Search size={14} />
               <span className="hidden md:inline">搜索商品/订单</span>
               <kbd className="hidden md:inline text-[10px] px-1 py-0.5 rounded border border-line">⌘K</kbd>
+            </button>
+            {/* 暗色模式：跟随系统→浅色→深色循环（UX-6，持久化） */}
+            <button
+              onClick={cycleTheme}
+              title={`外观：${THEME_LABEL[themeMode]}（点击切换）`}
+              aria-label={`外观：${THEME_LABEL[themeMode]}，点击切换`}
+              className="p-2 rounded-control text-muted hover:text-ink hover:bg-ink/5 transition-colors"
+            >
+              {themeMode === 'system' ? <Monitor size={16} /> : themeMode === 'light' ? <Sun size={16} /> : <Moon size={16} />}
             </button>
             {/* 刷新 */}
             <button
