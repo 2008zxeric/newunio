@@ -1,7 +1,11 @@
 import type { Product } from '../../lib/database.types';
 
 // 待关注商品判定（看板待办与商品列表共用同一口径）
-// 现有字段可判断的问题；COA/MSDS/批次效期无字段支撑，后续批次加字段后在此扩展。
+// 分级（2026-12-25 UX-2）：
+// - 阻断级：已下架待处理 / 缺价 / 缺图 / 缺英文名 / 缺编码 —— 进待办计数与红点。
+// - 提示级：上架无库存 —— 库存口径未定（stock_quantity 与 remaining_ml 双轨、
+//   大量存量未录入），只单独计数提示，不进待办，避免 235 款全员待关注淹没真问题。
+// COA/MSDS/批次效期无字段支撑，后续批次加字段后在此扩展。
 export const PRICE_FIELDS = [
   'price_5ml', 'price_10ml', 'price_15ml', 'price_30ml',
   'price_50ml', 'price_100ml', 'price_piece',
@@ -19,7 +23,16 @@ export const PRICE_FIELD_LABELS: Record<PriceField, string> = {
   price_piece: '单件',
 };
 
-export function productIssues(p: Product): string[] {
+/**
+ * 真实可售口径：件数库存与 ml 库存任一有货即可售。
+ * 礼盒/广藿香等 stock_quantity=1、remaining_ml=0 的商品前台 In stock，
+ * 后台不得再标「上架无库存」。
+ */
+export function hasSellableStock(p: Product): boolean {
+  return Number(p.stock_quantity ?? 0) > 0 || Number(p.remaining_ml ?? 0) > 0;
+}
+
+export function blockingIssues(p: Product): string[] {
   const issues: string[] = [];
   if (!p.is_active) issues.push('已下架');
   const hasPrice = PRICE_FIELDS.some((f) => Number(p[f]) > 0);
@@ -27,10 +40,25 @@ export function productIssues(p: Product): string[] {
   if (!p.image_url) issues.push('缺图');
   if (!p.name_en) issues.push('缺英文名');
   if (!p.code) issues.push('缺编码');
-  if (p.is_active && Number(p.remaining_ml ?? 0) <= 0) issues.push('上架无库存');
   return issues;
 }
 
+export function noticeIssues(p: Product): string[] {
+  const issues: string[] = [];
+  if (p.is_active && !hasSellableStock(p)) issues.push('上架无库存');
+  return issues;
+}
+
+export function productIssues(p: Product): string[] {
+  return [...blockingIssues(p), ...noticeIssues(p)];
+}
+
+/** 待办口径：只有阻断级问题算待关注。 */
 export function needsAttention(p: Product): boolean {
-  return productIssues(p).length > 0;
+  return blockingIssues(p).length > 0;
+}
+
+/** 提示口径：库存未录/为 0，口径确认前不进待办红点。 */
+export function needsStockNotice(p: Product): boolean {
+  return noticeIssues(p).length > 0;
 }
