@@ -262,16 +262,16 @@ export function OrderManagement() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span>{dbOrders ? `已同步数据库订单 ${dbOrders.length} 单（最近 500 单）` : dbError || '正在同步数据库订单…'}</span>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button onClick={() => { setQueueMode(true); setQueueIdx(0); }} disabled={!shipQueue.length}
-            className="px-3 py-1.5 rounded-control bg-ink text-paper font-semibold disabled:opacity-40 inline-flex items-center gap-1.5">
+            className="flex-1 sm:flex-none justify-center whitespace-nowrap px-3 py-2 sm:py-1.5 rounded-control bg-ink text-paper font-semibold disabled:opacity-40 inline-flex items-center gap-1.5">
             <ListChecks size={14} /> 待发货队列（{shipQueue.length}）
           </button>
           <button onClick={() => setBatchOpen(true)}
-            className="px-3 py-1.5 rounded-control border border-line bg-paper font-semibold inline-flex items-center gap-1.5">
+            className="flex-1 sm:flex-none justify-center whitespace-nowrap px-3 py-2 sm:py-1.5 rounded-control border border-line bg-paper font-semibold inline-flex items-center gap-1.5">
             <ClipboardPaste size={14} /> 批量粘贴运单号
           </button>
-          <button onClick={loadDb} className="px-3 py-1.5 rounded-control border border-line bg-paper font-semibold">刷新</button>
+          <button onClick={loadDb} className="shrink-0 whitespace-nowrap px-3 py-2 sm:py-1.5 rounded-control border border-line bg-paper font-semibold">刷新</button>
         </div>
       </div>
 
@@ -296,8 +296,8 @@ export function OrderManagement() {
 
       {queueMode && (
         <div className="rounded-card border border-gold/40 bg-paper p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="font-bold text-sm">待发货队列 {shipQueue.length ? `${Math.min(queueIdx + 1, shipQueue.length)} / ${shipQueue.length}` : '0 / 0'}（按等待时长排序）</p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-bold text-sm min-w-0">待发货队列 {shipQueue.length ? `${Math.min(queueIdx + 1, shipQueue.length)} / ${shipQueue.length}` : '0 / 0'}（按等待时长排序）</p>
             <button onClick={() => setQueueMode(false)} aria-label="退出队列" className="p-1.5 rounded-control hover:bg-ink/5"><X size={16} /></button>
           </div>
           <div className="h-1.5 rounded-full bg-line overflow-hidden">
@@ -334,14 +334,14 @@ export function OrderManagement() {
       </div>
 
       <div className="flex gap-2">
-        <div className="relative flex-1">
+        <div className="relative flex-1 min-w-0">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="搜索订单号 / 邮箱 / 收货人 / 地址 / 微信 ID / 产品 / 运单号…"
             className="w-full pl-9 pr-3 py-2.5 rounded-card border border-line bg-paper text-sm focus:outline-none focus:ring-2 focus:ring-gold/50" />
         </div>
         <button onClick={exportCSV} disabled={!filtered.length}
-          className="shrink-0 px-3 py-2.5 rounded-card bg-ink text-gold-soft text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
+          className="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-2.5 rounded-card bg-ink text-gold-soft text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
           <Download className="w-3.5 h-3.5" /> 导出 CSV
         </button>
       </div>
@@ -556,8 +556,8 @@ const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, 
   return (
     <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
       className={`bg-paper rounded-card border shadow-card overflow-hidden ${stuck ? 'border-bad/50' : 'border-line'}`}>
-      <div className="flex items-center gap-2 px-4 py-3">
-        <button onClick={onToggle} aria-expanded={expanded} className="flex items-center gap-3 min-w-0 flex-1 text-left">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 px-3.5 sm:px-4 py-3">
+        <button onClick={onToggle} aria-expanded={expanded} className="flex items-center gap-2.5 sm:gap-3 min-w-[150px] flex-1 text-left">
           <span className={`w-2 h-2 rounded-full ${STATUS_META[o.status].dot} shrink-0`} />
           <span className="min-w-0">
             <span className="block font-mono text-xs truncate">{o.id}
@@ -574,7 +574,7 @@ const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, 
         <span className="font-bold text-sm tabular-nums shrink-0">
           {p.amountUsd != null ? `$${p.amountUsd.toFixed(2)}` : `¥${o.totalPrice.toFixed(2)}`}
         </span>
-        {nextBtn}
+        <span className="ml-auto sm:ml-0 inline-flex">{nextBtn}</span>
         <button onClick={onToggle} aria-label={expanded ? '收起订单详情' : '展开订单详情'}
           className="p-1.5 rounded-control hover:bg-ink/5 shrink-0">
           <ChevronRight size={16} className={`transition-transform ${expanded ? 'rotate-90' : ''}`} />
