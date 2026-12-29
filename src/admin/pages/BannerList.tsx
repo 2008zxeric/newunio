@@ -127,13 +127,13 @@ export default function AdminBanners() {
       </div>
 
       {/* 分组标签 */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
         {GROUPS.map(g => {
           const Icon = g.icon;
           const count = IMAGE_SLOTS.filter(s => s.group === g.value).length;
           return (
             <button key={g.value} onClick={() => setActiveGroup(g.value)}
-              className={`touch-btn flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              className={`touch-btn shrink-0 whitespace-nowrap flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 activeGroup === g.value
                   ? 'bg-[#4A7C59] text-white shadow-sm'
                   : 'bg-white border border-[#E0ECE0] text-[#5C725C] hover:bg-[#EEF4EF]'

@@ -268,7 +268,7 @@ export default function AdminLayout() {
       </aside>
 
       {/* 主内容区 */}
-      <div className={`flex-1 min-h-screen flex flex-col transition-all duration-300 ease-in-out`}>
+      <div className="flex-1 min-w-0 min-h-screen flex flex-col transition-all duration-300 ease-in-out">
         {/* 顶部栏 */}
         <header className="sticky top-0 z-30 h-16 bg-cream/95 backdrop-blur border-b border-line flex items-center justify-between px-4 lg:px-6">
           <div className="flex items-center gap-3">
@@ -339,7 +339,7 @@ export default function AdminLayout() {
         </header>
 
         {/* 内容区域 — 桌面页边距 24px；移动端底部留白避开底栏 */}
-        <main key={location.pathname} className="flex-1 p-3.5 sm:p-5 lg:p-6 overflow-y-auto pb-20 lg:pb-6 admin-page-enter">
+        <main key={location.pathname} className="flex-1 min-w-0 p-3.5 sm:p-5 lg:p-6 overflow-y-auto overflow-x-clip pb-20 lg:pb-6 admin-page-enter">
           <Outlet />
         </main>
       </div>
