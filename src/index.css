@@ -365,10 +365,19 @@ html.js-reveal .reveal-once:not(.is-visible) { opacity: 0; transform: translateY
    令牌驱动：底 #121a17 / 卡 #1a2621 / 金保留 / 状态降饱和（13 号方案 UX-6 定值）。
    AdminLayout 按 跟随系统/浅/深 给壳层加 .admin-dark；前台不强制。
    存量页大量裸 hex 与 Tailwind 浅色类，用作用域覆盖收口，不逐页改色值。 */
+/* adminTokens.ts 变量源：浅色默认，暗色在 .admin-dark 翻转（inline style 自动跟随） */
+.admin-app {
+  --at-ink-text:#1e3a32; --at-amber:#c08a3e; --at-cream:#faf7f2; --at-paper:#fffdf8;
+  --at-border:#e7e0d4; --at-text:#1f2320; --at-muted:#6b756e; --at-success:#2e7d4f;
+  --at-warning:#b06f12; --at-danger:#c0392b; --at-info:#2f6fb2; --at-grey:#7a8078;
+}
 .admin-app.admin-dark {
   --admin-bg: #121a17; --admin-card: #1a2621; --admin-card-2: #213029;
   --admin-line: #2e4038; --admin-text: #e9f0ea; --admin-muted: #a7b8ac;
   --admin-gold: #d9b36c;
+  --at-ink-text:#d7e6da; --at-amber:#d9b36c; --at-cream:#26362e; --at-paper:#1a2621;
+  --at-border:#2e4038; --at-text:#e9f0ea; --at-muted:#a7b8ac; --at-success:#7fc79a;
+  --at-warning:#e0a458; --at-danger:#f0937f; --at-info:#8fb8dd; --at-grey:#93a698;
   background: var(--admin-bg); color: var(--admin-text); color-scheme: dark;
 }
 .admin-dark header, .admin-dark .bg-cream, .admin-dark .bg-cream\/95 { background-color: rgba(18,26,23,.96) !important; }
@@ -444,3 +453,16 @@ html.js-reveal .reveal-once:not(.is-visible) { opacity: 0; transform: translateY
 /* 无障碍：暗色焦点环加亮双环，正文对比度见报告抽查 */
 .admin-dark :focus-visible { outline: 2px solid var(--admin-gold); outline-offset: 2px; }
 .admin-app :focus-visible { outline: 2px solid #c08a3e; outline-offset: 2px; }
+
+/* 暗色补漏（2026-12-29 实测穿帮）：透明度变体/hover 浅底/slate-700/骨架 */
+.admin-dark [class*="bg-slate-50/"], .admin-dark [class*="bg-gray-50/"],
+.admin-dark [class*="bg-white/"], .admin-dark [class*="bg-[#F"][class*="/"],
+.admin-dark [class*="bg-[#E"][class*="/"] { background-color: var(--admin-card-2) !important; }
+.admin-dark [class*="hover:bg-[#F"]:hover, .admin-dark [class*="hover:bg-[#E"]:hover,
+.admin-dark .hover\:bg-slate-50:hover, .admin-dark .hover\:bg-gray-50:hover,
+.admin-dark .hover\:bg-white:hover { background-color: var(--admin-card-2) !important; }
+.admin-dark .text-slate-700, .admin-dark .text-gray-700, .admin-dark .text-stone-700,
+.admin-dark .text-stone-800, .admin-dark .text-stone-900 { color: var(--admin-text) !important; }
+.admin-dark .text-slate-300, .admin-dark .text-gray-300 { color: var(--admin-muted) !important; }
+.admin-dark div.animate-pulse { background-color: #26362e; }
+.admin-dark details > summary { color: var(--admin-text); }
