@@ -26,6 +26,8 @@ interface PayPalCheckoutButtonProps {
   totalUsd?: number;
   /** 商品描述（英文，显示在 PayPal 结账页） */
   description?: string;
+  /** 免邮优惠券生效时强制免邮（门槛按优惠后商品额判定，券可覆盖） */
+  forceFreeShipping?: boolean;
   onSuccess: (details: { orderId: string; payerEmail: string; amountUsd: number; shippingAddress?: string }) => void;
   onError?: (message: string) => void;
 }
@@ -55,12 +57,12 @@ function loadPayPalSdk(clientId: string): Promise<any> {
   return sdkPromise;
 }
 
-export function PayPalCheckoutButton({ totalCny, totalUsd, description, onSuccess, onError }: PayPalCheckoutButtonProps) {
+export function PayPalCheckoutButton({ totalCny, totalUsd, description, forceFreeShipping, onSuccess, onError }: PayPalCheckoutButtonProps) {
   const lang = useLang();
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const goodsUsd = totalUsd != null ? Math.round(totalUsd*100)/100 : cnyToUsd(totalCny);
-  const shippingUsd = goodsUsd >= FREE_SHIPPING_THRESHOLD_USD ? 0 : SHIPPING_FEE_USD;
+  const shippingUsd = forceFreeShipping || goodsUsd >= FREE_SHIPPING_THRESHOLD_USD ? 0 : SHIPPING_FEE_USD;
   const amountUsd = Math.round((goodsUsd + shippingUsd) * 100) / 100;
   // 用 ref 保存最新金额与回调，避免按钮反复重渲染
   const amountRef = useRef(amountUsd);

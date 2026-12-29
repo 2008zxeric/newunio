@@ -33,6 +33,7 @@ const StockPage = lazyWithRetry(() => import('./pages/StockPage'));
 const SubscribersPage = lazyWithRetry(() => import('./pages/SubscribersPage'));
 const DistributionManage = lazyWithRetry(() => import('./pages/DistributionManage'));
 const BatchManage = lazyWithRetry(() => import('./pages/BatchManage'));
+const CouponManage = lazyWithRetry(() => import('./pages/CouponManage'));
 
 // TextManage 导出多个命名组件 → 用 .then() 转为 default
 const AdminTexts = lazyWithRetry(() => import('./pages/TextManage').then(m => ({ default: m.AdminTexts })));
@@ -76,6 +77,7 @@ export default function AdminRouter() {
           <Route path="orders" element={<PermissionGuard action="view_products"><OrderManagement /></PermissionGuard>} />
           <Route path="picks" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_products"><PicksPage /></PermissionGuard></Suspense>} />
           <Route path="distribution" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_products"><DistributionManage /></PermissionGuard></Suspense>} />
+          <Route path="coupons" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_products"><CouponManage /></PermissionGuard></Suspense>} />
           <Route path="members" element={<PermissionGuard action="view_products"><MemberManagement /></PermissionGuard>} />
           <Route path="stock" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_products"><StockPage /></PermissionGuard></Suspense>} />
           <Route path="subscribers" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_products"><SubscribersPage /></PermissionGuard></Suspense>} />

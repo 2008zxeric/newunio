@@ -10,7 +10,7 @@ const CommandPalette = lazyWithRetry(() => import('./components/CommandPalette')
 const openCommandPalette = () => window.dispatchEvent(new Event('unio:open-command-palette'));
 import {
   LayoutDashboard,
-  ClipboardList, Crown,
+  ClipboardList, Crown, Ticket,
   Package,
   Globe,
   Image,
@@ -58,6 +58,7 @@ const MENU_ITEMS = [
   { path: '/admin/batches', icon: Layers, label: '批次/COA', perm: 'view_inventory' as PermissionAction },
   { type: 'divider', label: '客户' },
   { path: '/admin/distribution', icon: Crown, label: '分销双轨', perm: 'view_products' as PermissionAction },
+  { path: '/admin/coupons', icon: Ticket, label: '优惠券/利润', perm: 'view_products' as PermissionAction },
   { path: '/admin/members', icon: Crown, label: '会员管理', perm: 'view_products' as PermissionAction },
   { path: '/admin/subscribers', icon: Mail, label: '订阅者', perm: 'view_products' as PermissionAction },
   { path: '/admin/reviews', icon: MessageSquare, label: '评价审核', perm: 'view_dashboard' as PermissionAction },
@@ -86,6 +87,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/admin/orders': '订单管理',
   '/admin/members': '会员管理',
   '/admin/distribution': '分销双轨',
+  '/admin/coupons': '优惠券 / 单单利润',
   '/admin/stock': '库存开关',
   '/admin/subscribers': '订阅者名单',
   '/admin/countries': '国家管理',

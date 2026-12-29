@@ -252,6 +252,12 @@ export interface Order {
   channel?: 'retail' | 'affiliate' | 'wholesale';
   affiliateCode?: string;
   wholesaleCode?: string;
+  /** 优惠券+单单利润批（migration 20261229040000）：下单快照，订单币种 */
+  couponCode?: string;
+  couponDiscount?: number;
+  shippingFee?: number;
+  revenueAmount?: number;
+  refundAmount?: number;
 }
 
 export interface OfflineLocation {

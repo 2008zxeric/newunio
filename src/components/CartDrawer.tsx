@@ -13,6 +13,7 @@ import { useLang, t } from '../lib/useLang';
 import { track } from '../lib/track';
 import { MARKETS, marketOfCurrency } from '../lib/market';
 import { validatePromoCode, storedRefCode, PromoResult } from '../lib/distribution';
+import { validateCoupon, CouponResult, COUPON_REASON_LABEL } from '../lib/coupons';
 
 // 线下店地址英文显示（默认三店；后台改过的地址原样显示，不臆造翻译）
 const OFFLINE_EN: Record<string, { city: string; address: string }> = {
@@ -71,6 +72,11 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
   const [promo, setPromo] = useState<PromoResult | null>(null);
   const [promoMsg, setPromoMsg] = useState('');
   const [promoChecking, setPromoChecking] = useState(false);
+  // 优惠券：一单限一张、不可与批发价叠加、可与推广码同用（佣金按优惠后实付）
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState<CouponResult | null>(null);
+  const [couponMsg, setCouponMsg] = useState('');
+  const [couponChecking, setCouponChecking] = useState(false);
   React.useEffect(() => {
     const ref = storedRefCode();
     if (ref && !promo) validatePromoCode(ref).then((r) => { if (r && r.kind === 'affiliate') setPromo(r); });
@@ -129,8 +135,56 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
     && directQty >= (promo.moqQty || 0)
     && (promo.moqAmount ? directTotal >= promo.moqAmount : true);
   const wholesaleDiscount = wholesaleOk ? (promo?.discountRate || 1) : 1;
-  const payTotalCny = directTotal * wholesaleDiscount;
-  const payTotalUsd = Math.round(directUsd * wholesaleDiscount * 100) / 100;
+  // 优惠券有效性随市场/金额/批发状态实时判定，失效自动不抵扣（不悄悄多收/少收）
+  const couponSubtotal = market === 'CN' ? directTotal : directUsd;
+  const couponEffective = !!coupon && !wholesaleOk
+    && coupon.currency === mkt.currency && couponSubtotal >= coupon.minAmount
+    && directItems.length > 0;
+  const couponDiscount = couponEffective
+    ? Math.min(coupon!.discountAmount, couponSubtotal) : 0;
+  const couponFreeShip = couponEffective && coupon!.freeShipping;
+  const payTotalCny = wholesaleOk ? directTotal * wholesaleDiscount
+    : Math.max(0, directTotal - (market === 'CN' ? couponDiscount : 0));
+  const payTotalUsd = Math.round((wholesaleOk ? directUsd * wholesaleDiscount
+    : Math.max(0, directUsd - (market === 'US' ? couponDiscount : 0))) * 100) / 100;
+  const shippingUsdCharged = couponFreeShip || payTotalUsd >= mkt.freeShipThreshold ? 0 : (mkt.shipFee || 0);
+  const couponMeta = couponEffective ? {
+    couponCode: coupon!.code, couponDiscount,
+    couponSubtotal, couponShippingSaved: couponFreeShip ? (market === 'US' ? 12 : 86) : 0,
+  } : {};
+  const couponNote = couponEffective
+    ? ` · 优惠券 ${coupon!.code}${coupon!.freeShipping ? ' 免邮' : ` 抵扣 ${market === 'CN' ? '¥' : '$'}${couponDiscount.toFixed(2)}`}`
+    : '';
+  const applyCoupon = async () => {
+    if (!couponInput.trim() || couponChecking) return;
+    if (wholesaleOk) {
+      setCouponMsg(t(lang, '批发价订单不可叠加优惠券（一单限一种优惠）', 'Coupons cannot stack with wholesale pricing'));
+      return;
+    }
+    setCouponChecking(true);
+    const subtotal = market === 'CN' ? directTotal : directUsd;
+    const r = await validateCoupon(couponInput, mkt.currency, subtotal,
+      wechatId.trim() ? `${contactChannel}: ${wechatId.trim()}` : undefined);
+    setCouponChecking(false);
+    if (r.ok === false) {
+      const reason: string = r.reason;
+      const minAmount = 'minAmount' in r ? r.minAmount : undefined;
+      setCoupon(null);
+      setCouponMsg(reason === 'unavailable'
+        ? t(lang, '优惠券服务尚未开通，不影响正常结账', 'Coupons not yet available; checkout unaffected')
+        : t(lang, COUPON_REASON_LABEL[reason]?.zh || '券码无效',
+            COUPON_REASON_LABEL[reason]?.en || 'Coupon invalid')
+          + (reason === 'below_min' && minAmount
+            ? t(lang, `（满 ${market === 'CN' ? '¥' : '$'}${minAmount} 可用）`, ` (min ${market === 'CN' ? '¥' : '$'}${minAmount})`) : ''));
+      return;
+    }
+    setCoupon(r.coupon);
+    setCouponMsg(r.coupon.freeShipping
+      ? t(lang, '免邮券已生效，本单免运费', 'Free-shipping coupon applied')
+      : t(lang, `优惠券已生效，抵扣 ${market === 'CN' ? '¥' : '$'}${r.coupon.discountAmount.toFixed(2)}`,
+          `Coupon applied: -$${r.coupon.discountAmount.toFixed(2)}`));
+  };
+
   const promoMeta = promo
     ? promo.kind === 'wholesale'
       ? (wholesaleOk ? { channel: 'wholesale' as const, wholesaleCode: promo.code } : { channel: 'retail' as const })
@@ -218,9 +272,11 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
     const order = submitOrder(
       details.payerEmail || 'paypal-buyer',
       directItems,
-      `PayPal 已付款 $${details.amountUsd.toFixed(2)} USD · PayPal 订单号 ${details.orderId}${details.shippingAddress ? ' · 收货：' + details.shippingAddress : ''}${note.trim() ? ' · ' + note.trim() : ''}`,
+      `PayPal 已付款 $${details.amountUsd.toFixed(2)} USD · PayPal 订单号 ${details.orderId}${couponNote}${details.shippingAddress ? ' · 收货：' + details.shippingAddress : ''}${note.trim() ? ' · ' + note.trim() : ''}`,
       undefined,
-      { currency: 'USD', market: 'US', paymentMethod: 'paypal', ...promoMeta }
+      { currency: 'USD', market: 'US', paymentMethod: 'paypal', ...promoMeta, ...couponMeta,
+        shippingFee: shippingUsdCharged, revenueAmount: details.amountUsd,
+        totalOverrideCny: payTotalCny }
     );
     if (order) {
       removeLines(directItems);
@@ -251,9 +307,10 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
       const order = submitOrder(
         `${contactChannel}: ${wechatId.trim()}`,
         directItems,
-        `线下支付待核销 · 中国市场 CNY ¥${payTotalCny.toFixed(2)}${wholesaleOk ? ` · 批发价${Math.round(wholesaleDiscount*100)}折（码 ${promo?.code}）` : ''}${directTotal >= mkt.freeShipThreshold ? ' · 满¥299包邮（暂定）' : ' · 未满¥299，运费¥86（暂定）'}${note.trim() ? ' · ' + note.trim() : ''}`,
+        `线下支付待核销 · 中国市场 CNY ¥${payTotalCny.toFixed(2)}${wholesaleOk ? ` · 批发价${Math.round(wholesaleDiscount*100)}折（码 ${promo?.code}）` : ''}${couponNote}${couponFreeShip ? ' · 免邮券免运费' : directTotal >= mkt.freeShipThreshold ? ' · 满¥299包邮（暂定）' : ' · 未满¥299，运费¥86（暂定）'}${note.trim() ? ' · ' + note.trim() : ''}`,
         wholesaleDiscount,
-        { currency: 'CNY', market: 'CN', paymentMethod: 'offline', ...promoMeta }
+        { currency: 'CNY', market: 'CN', paymentMethod: 'offline', ...promoMeta, ...couponMeta,
+          shippingFee: 0, revenueAmount: payTotalCny, totalOverrideCny: payTotalCny }
       );
       if (order) {
         removeLines(directItems);
@@ -448,6 +505,38 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     {wholesaleOk && <p className="text-[11px] mt-1 text-emerald-700">{t(lang, `批发价已应用：${Math.round(wholesaleDiscount * 100)} 折`, 'Wholesale price applied')}</p>}
                   </div>
                   <div>
+                    <label className="text-xs font-medium text-slate-500 block mb-1.5">{t(lang, '优惠券（可选）', 'Coupon (optional)')}</label>
+                    <div className="flex gap-2">
+                      <input value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                        placeholder={coupon ? coupon.code : t(lang, '输入券码后点应用', 'Enter coupon code')}
+                        className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#d2c4ad]/40 bg-white text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#d2c4ad]/50" />
+                      <button onClick={applyCoupon} disabled={!couponInput.trim() || couponChecking}
+                        className="px-4 min-h-[44px] rounded-xl bg-[#2c2a26] text-[#d2c4ad] text-sm font-semibold disabled:opacity-40">
+                        {couponChecking ? '…' : t(lang, '应用', 'Apply')}
+                      </button>
+                      {coupon && (
+                        <button onClick={() => { setCoupon(null); setCouponInput(''); setCouponMsg(''); }}
+                          className="px-3 min-h-[44px] rounded-xl border border-[#d2c4ad]/40 text-[#8C7E6A] text-sm">
+                          {t(lang, '移除', 'Remove')}
+                        </button>
+                      )}
+                    </div>
+                    {couponMsg && <p className={`text-[11px] mt-1.5 ${couponEffective ? 'text-emerald-700' : 'text-slate-500'}`}>{couponMsg}</p>}
+                    {coupon && !couponEffective && (
+                      <p className="text-[11px] mt-1 text-amber-700">
+                        {wholesaleOk
+                          ? t(lang, '批发价订单不可叠加优惠券，本单券未抵扣', 'Coupon not applied on wholesale orders')
+                          : coupon.currency !== mkt.currency
+                          ? t(lang, '此券不适用于当前市场，本单未抵扣', 'Coupon not valid in this market')
+                          : t(lang, `未满使用门槛 ${market === 'CN' ? '¥' : '$'}${coupon.minAmount}，本单未抵扣`, `Below coupon minimum $${coupon.minAmount}`)}
+                      </p>
+                    )}
+                    <p className="text-[11px] mt-1.5 text-slate-400 leading-relaxed">
+                      {t(lang, '规则：一单限用一张券；不可与批发价叠加；可与推广码同用。免邮门槛按优惠后商品额判定，免邮券可直接免运费。',
+                        'One coupon per order; cannot stack with wholesale pricing; can combine with a promo code. Free-shipping threshold applies after discount.')}
+                    </p>
+                  </div>
+                  <div>
                     <label className="text-xs font-medium text-slate-500 block mb-1.5">{t(lang, '备注（可选）', 'Note (optional)')}</label>
                     <input
                       value={note}
@@ -489,6 +578,24 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-500">{t(lang, `现货合计（${directItems.reduce((n, i) => n + i.qty, 0)} 件 · 直接下单）`, `In-stock total (${directItems.reduce((n, i) => n + i.qty, 0)} · order now)`)}</span>
                     <span className="font-bold text-emerald-700">{displayTotal(directItems, directTotal)}</span>
+                  </div>
+                  )}
+                  {couponEffective && couponDiscount > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">{t(lang, `优惠券 ${coupon!.code} 抵扣`, `Coupon ${coupon!.code}`)}</span>
+                    <span className="font-bold text-[#D75437]">-{market === 'CN' ? '¥' : '$'}{couponDiscount.toFixed(2)}</span>
+                  </div>
+                  )}
+                  {couponFreeShip && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">{t(lang, `免邮券 ${coupon!.code}`, `Free-shipping coupon ${coupon!.code}`)}</span>
+                    <span className="font-bold text-emerald-700">{t(lang, '运费 ¥0', 'Shipping $0')}</span>
+                  </div>
+                  )}
+                  {directItems.length > 0 && (wholesaleOk || couponEffective) && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">{t(lang, '优惠后商品额', 'Goods after discount')}</span>
+                    <span className="font-bold">{market === 'CN' ? `¥${payTotalCny.toFixed(2)}` : `$${payTotalUsd.toFixed(2)}`}</span>
                   </div>
                   )}
                   <div className="flex gap-2">
@@ -557,6 +664,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <PayPalCheckoutButton
                     totalCny={payTotalCny}
                     totalUsd={payTotalUsd}
+                    forceFreeShipping={couponFreeShip}
                     description={`UNIO AROMA - ${directItems.map((i) => i.en || i.cn).join(', ')}`.slice(0, 120)}
                     onSuccess={handlePayPalSuccess}
                     onError={(msg) => { setPaypalError(msg); track('paypal_error', { qty: directItems.reduce((a, i) => a + i.qty, 0), valueUsd: directUsd }); }}
