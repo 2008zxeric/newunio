@@ -15,12 +15,13 @@ import { SERIES_INFO } from '../../lib/database.types';
 import type { SeriesCode } from '../../lib/database.types';
 import { isPieceUnit, parseSizeToMl, INBOUND_SIZES_ML, INBOUND_SIZES_PIECE, SALES_SIZES_ML, SALES_SIZES_PIECE, getReferencePrice } from '../lib/specUtils';
 import { matchProduct } from '../../lib/searchUtils';
-import { CommerceKpi } from '../components/CommerceKpi';
+import { CommerceKpi, parsePaypalUsd } from '../components/CommerceKpi';
+import { SalesTrend, type TrendPoint } from '../components/SalesTrend';
 import { CommerceAnalytics } from '../components/CommerceAnalytics';
 import { FunnelAnalytics } from '../components/FunnelAnalytics';
 import { supabase } from '../../lib/supabase';
 import { adminTokens } from '../lib/adminTokens';
-import { needsAttention } from '../lib/productAttention';
+import { needsAttention, needsStockNotice } from '../lib/productAttention';
 
 interface StatCard {
   title: string;
@@ -52,7 +53,11 @@ export default function AdminDashboard() {
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   // ---- P0 第二批：待办队列 + KPI 日期切换 ----
   const [kpiDays, setKpiDays] = useState(30);
-  const [todo, setTodo] = useState({ attention: 0, toShip: 0, toVerify: 0, pendingReviews: 0 });
+  const [todo, setTodo] = useState({ attention: 0, stockNotice: 0, toShip: 0, toVerify: 0, pendingReviews: 0, oldestToShipHours: 0 });
+  // UX-2 首屏 4 卡 + 趋势：近30天订单原始行，区间在渲染时按 kpiDays 切
+  const [orderRows, setOrderRows] = useState<any[]>([]);
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const [ordersFailed, setOrdersFailed] = useState(false);
 
   // ---- 财务摘要 ----
   const [financeSummary, setFinanceSummary] = useState({
@@ -100,20 +105,25 @@ export default function AdminDashboard() {
       // 待审口径修正：按 status='pending' 全量计数（旧版只数第一页 15 条且用旧字段）
       const pendingReviews = await reviewService.countPending().catch(() => 0);
       // 待办：待关注商品 / 待发货（paid+prepared）/ 待核销（pending 且 PayPal 已付款）
-      const orderCounts = await Promise.resolve(supabase.from('orders').select('status,note').limit(1000))
-        .then(({ data, error }) => {
-          if (error || !data) return { toShip: 0, toVerify: 0 };
-          return {
-            toShip: data.filter((o: any) => ['paid', 'prepared'].includes(o.status)).length,
-            toVerify: data.filter((o: any) => o.status === 'pending' && String(o.note || '').includes('PayPal 已付款')).length,
-          };
-        })
-        .catch(() => ({ toShip: 0, toVerify: 0 }));
+      const since30 = new Date(Date.now() - 30 * 864e5).toISOString();
+      const orderRes = await Promise.resolve(
+        supabase.from('orders').select('status,note,total_price,created_at').gte('created_at', since30).limit(1000)
+      ).catch(() => ({ data: null, error: new Error('orders') } as any));
+      const rows: any[] = !orderRes.error && Array.isArray(orderRes.data) ? orderRes.data : [];
+      setOrdersFailed(!!orderRes.error);
+      setOrderRows(rows);
+      setOrdersLoaded(true);
+      const toShipRows = rows.filter((o: any) => ['paid', 'prepared'].includes(o.status));
+      const oldestToShipHours = toShipRows.length
+        ? Math.floor((Date.now() - Math.min(...toShipRows.map((o: any) => new Date(o.created_at).getTime()))) / 36e5)
+        : 0;
       setTodo({
         attention: products.filter(needsAttention).length,
-        toShip: orderCounts.toShip,
-        toVerify: orderCounts.toVerify,
+        stockNotice: products.filter(needsStockNotice).length,
+        toShip: toShipRows.length,
+        toVerify: rows.filter((o: any) => o.status === 'pending' && String(o.note || '').includes('PayPal 已付款')).length,
         pendingReviews,
+        oldestToShipHours,
       });
 
       const totalSales = sStats.totalRevenue;
@@ -269,6 +279,30 @@ export default function AdminDashboard() {
     setShowQuickOut(false);
     resetQuickForm();
   };
+
+  // ---- UX-2 首屏口径：区间营收（人民币）+ PayPal 实收（美元）分开，不混加 ----
+  const isPaidRow = (o: any) => o.status !== 'cancelled' &&
+    (['paid', 'prepared', 'shipped', 'delivered'].includes(o.status) || String(o.note || '').includes('PayPal 已付款'));
+  const rangeRows = orderRows.filter((o) => Date.now() - new Date(o.created_at).getTime() <= kpiDays * 864e5);
+  const rangePaid = rangeRows.filter(isPaidRow);
+  const rangeRevenueCny = rangePaid.reduce((sum, o) => sum + (Number(o.total_price) || 0), 0);
+  const rangePaypalUsd = rangePaid.reduce((sum, o) => sum + parsePaypalUsd(o.note), 0);
+  const trendPoints: TrendPoint[] = (() => {
+    const byDay = new Map<string, TrendPoint>();
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 864e5);
+      const key = d.toISOString().slice(0, 10);
+      byDay.set(key, { date: key, revenueCny: 0, orders: 0 });
+    }
+    orderRows.filter(isPaidRow).forEach((o) => {
+      const key = String(o.created_at).slice(0, 10);
+      const cur = byDay.get(key);
+      if (cur) { cur.revenueCny += Number(o.total_price) || 0; cur.orders += 1; }
+    });
+    return [...byDay.values()];
+  })();
+  const todoTotal = todo.toVerify + todo.toShip + todo.attention + todo.pendingReviews +
+    (financeSummary.lowStockCount > 0 ? financeSummary.lowStockCount : 0) + financeSummary.pendingReimburse;
 
   // ---- 处理卡片点击 ----
   const handleCardClick = (stat: StatCard) => {
@@ -474,10 +508,15 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="flex items-center gap-3 text-[#6B856B]">
-          <RefreshCw size={20} className="animate-spin" />
-          <span>加载数据中...</span>
+      <div className="space-y-4" aria-label="看板加载中">
+        <div className="h-10 w-64 rounded-lg animate-pulse" style={{ backgroundColor: adminTokens.cream }} />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-24 rounded-card animate-pulse" style={{ backgroundColor: adminTokens.cream }} />)}
+        </div>
+        <div className="h-40 rounded-card animate-pulse" style={{ backgroundColor: adminTokens.cream }} />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="h-44 rounded-card animate-pulse" style={{ backgroundColor: adminTokens.cream }} />
+          <div className="h-44 rounded-card animate-pulse" style={{ backgroundColor: adminTokens.cream }} />
         </div>
       </div>
     );
@@ -506,73 +545,144 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="space-y-8">
-      {/* 页面标题 — 深色墨绿品牌横幅（参考 AdminConsole 风格） */}
-      <div className="rounded-3xl bg-[#2c2a26] text-[#f6f2eb] p-6 lg:p-8 border border-[#d2c4ad]/30 shadow-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-11 h-11 rounded-2xl bg-[#d2c4ad]/15 border border-[#d2c4ad]/30 flex items-center justify-center flex-shrink-0">
-            <LayoutDashboard size={20} className="text-[#d2c4ad]" />
-          </div>
-          <div>
-            <h2 className="font-serif text-2xl text-[#d2c4ad] font-bold">UNIO AROMA 管理控制台</h2>
-            <p className="text-xs text-[#b4aca2] mt-1 font-mono tracking-wider">SUPABASE CONNECTED · 数据实时同步</p>
-          </div>
+    <div className="space-y-4">
+      {/* UX-2 第一层：标题行（取代深色品牌横幅）+ 日期切换 */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2.5 mr-auto">
+          <LayoutDashboard size={20} style={{ color: adminTokens.ink }} />
+          <h2 className="text-xl font-bold" style={{ color: adminTokens.ink }}>工作台</h2>
+          <span className="text-xs" style={{ color: adminTokens.muted }}>
+            {new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })}
+          </span>
         </div>
-        <button onClick={refreshAll} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 text-xs text-[#b4aca2] hover:bg-[#d2c4ad] hover:text-[#2c2a26] transition-all">
-          <RefreshCw size={13} /> 刷新数据
+        <div className="flex items-center gap-1.5" role="group" aria-label="经营区间">
+          {[{ d: 1, label: '今日' }, { d: 7, label: '近7天' }, { d: 30, label: '近30天' }].map(opt => (
+            <button key={opt.d} onClick={() => setKpiDays(opt.d)}
+              className="px-3 py-1.5 rounded-full text-xs font-medium border transition-all"
+              style={kpiDays === opt.d
+                ? { backgroundColor: adminTokens.ink, color: '#fff', borderColor: adminTokens.ink }
+                : { backgroundColor: '#fff', color: adminTokens.muted, borderColor: adminTokens.border }}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <button onClick={() => navigate('/admin/products?new=1')}
+          className="flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold text-white"
+          style={{ backgroundColor: adminTokens.ink }}>
+          <Plus size={13} /> 新建商品
+        </button>
+        <button onClick={refreshAll} aria-label="刷新数据"
+          className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs border bg-white"
+          style={{ color: adminTokens.muted, borderColor: adminTokens.border }}>
+          <RefreshCw size={13} /> 刷新
         </button>
       </div>
 
-      {/* 待我处理队列（零项隐藏，全零报平安） */}
+      {/* UX-2 第一层 4 卡：营收 / 订单 / 待办 / 异常 */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          {
+            label: `${kpiDays === 1 ? '今日' : `近${kpiDays}天`}销售额`,
+            value: ordersFailed ? '加载失败' : ordersLoaded ? `¥${rangeRevenueCny.toLocaleString()}` : '…',
+            sub: rangePaypalUsd > 0 ? `人民币口径 · PayPal 实收 $${rangePaypalUsd.toFixed(2)}` : '人民币口径 · 已付款订单',
+            to: '/admin/orders', alert: false,
+          },
+          {
+            label: `${kpiDays === 1 ? '今日' : `近${kpiDays}天`}订单`,
+            value: ordersFailed ? '—' : ordersLoaded ? `${rangeRows.length} 单` : '…',
+            sub: `已付款 ${rangePaid.length} 单`,
+            to: '/admin/orders', alert: false,
+          },
+          {
+            label: '待我处理',
+            value: `${todoTotal} 项`,
+            sub: todoTotal > 0 ? '点开下方队列逐项处理' : '今日无待办',
+            to: '#todo', alert: todoTotal > 0,
+          },
+          {
+            label: '异常',
+            value: `${todo.attention} 款`,
+            sub: `阻断级待关注 · 库存提示 ${todo.stockNotice} 款（口径待确认）`,
+            to: '/admin/products?attention=1', alert: todo.attention > 0,
+          },
+        ].map((c) => (
+          <button key={c.label}
+            onClick={() => c.to === '#todo'
+              ? document.getElementById('admin-todo')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              : navigate(c.to)}
+            className="motion-card text-left p-4 rounded-card bg-white hover:shadow-md transition-shadow"
+            style={{ border: `1px solid ${c.alert ? adminTokens.amber : adminTokens.border}` }}>
+            <p className="text-[11px] font-bold tracking-wider" style={{ color: adminTokens.muted }}>{c.label}</p>
+            <p className="text-2xl font-bold mt-1.5 tabular-nums" style={{ color: c.alert ? adminTokens.warning : adminTokens.ink }}>{c.value}</p>
+            <p className="text-[11px] mt-1 tabular-nums" style={{ color: adminTokens.muted }}>{c.sub}</p>
+          </button>
+        ))}
+      </div>
+
+      {/* UX-2 第二层：分级待办队列（红>橙>黄>灰；库存提示不进待办计数） */}
       {(() => {
         const items = [
-          { label: '待关注商品', count: todo.attention, unit: '款', to: '/admin/products?attention=1', hint: '下架/缺价/缺图等，调整后重新上架' },
-          { label: '待发货订单', count: todo.toShip, unit: '单', to: '/admin/orders?status=prepared', hint: '已付款待配货/待发货（含 paid）' },
-          { label: '待核销订单', count: todo.toVerify, unit: '单', to: '/admin/orders?status=pending', hint: 'PayPal 已付款待核销' },
-          { label: '待审核评价', count: todo.pendingReviews, unit: '条', to: '/admin/reviews', hint: 'status=pending' },
-          { label: '库存预警', count: financeSummary.lowStockCount > 0 ? financeSummary.lowStockCount : 0, unit: '款', to: '/admin/inventory?tab=overview', hint: '低库存' },
-          { label: '待报销', count: financeSummary.pendingReimburse, unit: '条', to: '/admin/inventory?tab=reimburse', hint: '待审批' },
+          { level: 'red', label: '待核销订单', count: todo.toVerify, unit: '单', to: '/admin/orders?status=pending', hint: 'PayPal 已付款未确认，堵履约' },
+          { level: todo.oldestToShipHours > 24 ? 'red' : 'orange', label: '待发货订单', count: todo.toShip, unit: '单', to: '/admin/orders?status=prepared', hint: todo.oldestToShipHours > 0 ? `最老已等 ${todo.oldestToShipHours} 小时` : '已付款待配货/待发货' },
+          { level: 'orange', label: '待关注商品（阻断级）', count: todo.attention, unit: '款', to: '/admin/products?attention=1', hint: '已下架/缺价/缺图/缺英文名，调整后重新上架' },
+          { level: 'yellow', label: '低库存预警', count: financeSummary.lowStockCount > 0 ? financeSummary.lowStockCount : 0, unit: '款', to: '/admin/inventory?tab=overview', hint: '0<库存<10ml' },
+          { level: 'grey', label: '待审核评价', count: todo.pendingReviews, unit: '条', to: '/admin/reviews', hint: 'status=pending' },
+          { level: 'grey', label: '待报销', count: financeSummary.pendingReimburse, unit: '条', to: '/admin/inventory?tab=reimburse', hint: '待审批' },
         ].filter(i => i.count > 0);
+        const dot = { red: adminTokens.danger, orange: adminTokens.warning, yellow: adminTokens.amber, grey: adminTokens.grey } as Record<string, string>;
         return (
-          <div id="admin-todo" className="rounded-card p-5 lg:p-6 scroll-mt-20" style={{ backgroundColor: adminTokens.paper, border: `1px solid ${adminTokens.border}` }}>
-            <h3 className="font-bold text-base mb-3" style={{ color: adminTokens.ink }}>待我处理</h3>
+          <div id="admin-todo" className="rounded-card p-5 scroll-mt-20 bg-white" style={{ border: `1px solid ${adminTokens.border}` }}>
+            <h3 className="font-bold text-base mb-2" style={{ color: adminTokens.ink }}>待我处理</h3>
             {items.length === 0 ? (
-              <p className="text-sm" style={{ color: adminTokens.muted }}>今日无待办 ✓</p>
+              <p className="text-sm" style={{ color: adminTokens.muted }}>
+                今日无待办 ✓{todo.stockNotice > 0 ? `（另有库存提示 ${todo.stockNotice} 款，库存口径待确认，不计待办）` : ''}
+              </p>
             ) : (
               <div className="divide-y" style={{ borderColor: adminTokens.border }}>
                 {items.map(item => (
                   <button key={item.label} onClick={() => navigate(item.to)}
                     className="w-full flex items-center gap-3 py-2.5 text-left hover:opacity-80 transition-opacity">
-                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: adminTokens.amber }} />
+                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: dot[item.level] }} />
                     <span className="text-sm font-medium" style={{ color: adminTokens.text }}>{item.label}</span>
-                    <span className="text-sm font-bold" style={{ color: adminTokens.amber }}>{item.count} {item.unit}</span>
+                    <span className="text-sm font-bold tabular-nums" style={{ color: dot[item.level] }}>{item.count} {item.unit}</span>
                     <span className="text-xs hidden sm:inline" style={{ color: adminTokens.muted }}>{item.hint}</span>
                     <ArrowRight size={14} className="ml-auto" style={{ color: adminTokens.muted }} />
                   </button>
                 ))}
+                {todo.stockNotice > 0 && (
+                  <button onClick={() => navigate('/admin/products?attention=stock')}
+                    className="w-full flex items-center gap-3 py-2.5 text-left hover:opacity-80 transition-opacity">
+                    <span className="w-2 h-2 rounded-full flex-shrink-0 border" style={{ borderColor: adminTokens.grey }} />
+                    <span className="text-sm" style={{ color: adminTokens.muted }}>库存提示（不计待办）</span>
+                    <span className="text-sm font-bold tabular-nums" style={{ color: adminTokens.grey }}>{todo.stockNotice} 款</span>
+                    <span className="text-xs hidden sm:inline" style={{ color: adminTokens.muted }}>上架无库存，库存口径待确认后定性</span>
+                    <ArrowRight size={14} className="ml-auto" style={{ color: adminTokens.muted }} />
+                  </button>
+                )}
               </div>
             )}
           </div>
         );
       })()}
 
-      {/* KPI 日期切换 */}
-      <div className="flex items-center gap-2">
-        {[{ d: 1, label: '今日' }, { d: 7, label: '近7天' }, { d: 30, label: '近30天' }].map(opt => (
-          <button key={opt.d} onClick={() => setKpiDays(opt.d)}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all"
-            style={kpiDays === opt.d
-              ? { backgroundColor: adminTokens.ink, color: '#fff', borderColor: adminTokens.ink }
-              : { backgroundColor: '#fff', color: adminTokens.muted, borderColor: adminTokens.border }}>
-            {opt.label}
-          </button>
-        ))}
+      {/* UX-2 第三层：趋势 + 热销 Top5 */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
+        <SalesTrend points={trendPoints} loaded={ordersLoaded} failed={ordersFailed} />
+        <CommerceAnalytics refreshKey={refreshKey} limit={5} hotOnly products={allProducts} />
       </div>
-      <CommerceKpi refreshKey={refreshKey} days={kpiDays} />
 
-      <CommerceAnalytics refreshKey={refreshKey} />
-
-      <FunnelAnalytics refreshKey={refreshKey} />
+      {/* 以下为原有模块折叠下沉（不删）：成交分析 / 财务统计 / 快速出入库 / 快捷操作 / 最近产品 */}
+      <details className="rounded-card bg-white" style={{ border: `1px solid ${adminTokens.border}` }}>
+        <summary className="px-5 py-3.5 text-sm font-bold cursor-pointer" style={{ color: adminTokens.ink }}>成交分析与漏斗</summary>
+        <div className="px-5 pb-5 space-y-6">
+          <CommerceKpi refreshKey={refreshKey} days={kpiDays} />
+          <CommerceAnalytics refreshKey={refreshKey} products={allProducts} />
+          <FunnelAnalytics refreshKey={refreshKey} />
+        </div>
+      </details>
+      <details className="rounded-card bg-white" style={{ border: `1px solid ${adminTokens.border}` }}>
+        <summary className="px-5 py-3.5 text-sm font-bold cursor-pointer" style={{ color: adminTokens.ink }}>财务与库存统计</summary>
+        <div className="px-5 pb-5">
 
       {/* 统计卡片 — 响应式3列 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -618,6 +728,11 @@ export default function AdminDashboard() {
         })}
       </div>
 
+        </div>
+      </details>
+      <details className="rounded-card bg-white" style={{ border: `1px solid ${adminTokens.border}` }}>
+        <summary className="px-5 py-3.5 text-sm font-bold cursor-pointer" style={{ color: adminTokens.ink }}>快速出入库与快捷操作</summary>
+        <div className="px-5 pb-5 space-y-6">
       {/* 快速入库/出库 + 快捷操作 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 快速入库/出库 共享模块 */}
@@ -655,10 +770,10 @@ export default function AdminDashboard() {
           <h3 className="text-lg font-semibold text-[#1A2E1A] mb-4">快捷操作</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
-              { label: '添加产品', desc: '录入新产品信息', to: '/admin/products', color: '#4A7C59' },
+              { label: '添加产品', desc: '直达新建表单', to: '/admin/products?new=1', color: '#4A7C59' },
               { label: '添加国家', desc: '新增国家/地区', to: '/admin/countries', color: '#1C39BB' },
               { label: '库存利润', desc: '完整进销存管理', to: '/admin/inventory', color: '#7BA689' },
-              { label: '查看前台', desc: '前台首页', to: '/admin/images', color: '#7B9EA8' },
+              { label: '图片库', desc: '后台图片管理', to: '/admin/images', color: '#7B9EA8' },
               { label: '报销管理', desc: '审批报销记录', to: '/admin/inventory?tab=reimburse', color: '#F59E0B' },
             ].map((action, idx) => (
               <Link
@@ -718,6 +833,9 @@ export default function AdminDashboard() {
       {showQuickIn && <QuickModal mode="in" />}
       {showQuickOut && <QuickModal mode="out" />}
       {detailModal && <DetailModal />}
+
+        </div>
+      </details>
 
       {/* 移动端底部安全区域填充 */}
       <div className="mobile-bottom-pad" />
