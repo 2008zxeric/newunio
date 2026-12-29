@@ -58,6 +58,18 @@ export function needsAttention(p: Product): boolean {
   return blockingIssues(p).length > 0;
 }
 
+/**
+ * 行内编辑主规格价：单件价优先，其次 10ml（列表历史主显规格），
+ * 再取第一个有价规格；全缺价时按品类给待填规格（香系列单件、其余 5ml）。
+ */
+export function primaryPriceField(p: Product): PriceField {
+  if (Number(p.price_piece) > 0) return 'price_piece';
+  if (Number(p.price_10ml) > 0) return 'price_10ml';
+  const priced = PRICE_FIELDS.find((f) => Number(p[f]) > 0);
+  if (priced) return priced;
+  return p.category === 'aesthetic' || p.category === 'meditation' ? 'price_piece' : 'price_5ml';
+}
+
 /** 提示口径：库存未录/为 0，口径确认前不进待办红点。 */
 export function needsStockNotice(p: Product): boolean {
   return noticeIssues(p).length > 0;
