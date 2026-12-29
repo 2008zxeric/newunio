@@ -8,6 +8,18 @@ import React from 'react';
 const IMPORT_TIMEOUT_MS = 12000;
 const RELOAD_GUARD_MS = 30000;
 const RELOAD_KEY = 'unio:chunk-reload';
+// 防循环按 chunk 分开记账：此前全局共用一把锁，详情自动刷新后 30s 内
+// 购物车 chunk 再 404 会被误判为循环、直接抛错整页崩（2026-12-29 实测）。
+const guardKey = (name: string) => `${RELOAD_KEY}:${name}`;
+
+/** 用户手动重试时清掉全部防循环标记，允许再次整页刷新拿新 chunk 清单。 */
+export function clearChunkReloadGuards(): void {
+  try {
+    Object.keys(sessionStorage)
+      .filter((k) => k.startsWith(RELOAD_KEY))
+      .forEach((k) => sessionStorage.removeItem(k));
+  } catch { /* noop */ }
+}
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([
@@ -30,14 +42,16 @@ export async function importWithRetry<T>(factory: () => Promise<T>): Promise<T> 
 
 export function lazyWithRetry<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>,
+  name = 'app',
 ): React.LazyExoticComponent<T> {
   return React.lazy(async () => {
     try {
       return await importWithRetry(factory);
     } catch (err) {
-      const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
+      const key = guardKey(name);
+      const last = Number(sessionStorage.getItem(key) || 0);
       if (Date.now() - last > RELOAD_GUARD_MS) {
-        sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+        sessionStorage.setItem(key, String(Date.now()));
         window.location.reload();
         // 刷新期间短暂挂起避免闪错误页；若刷新被浏览器拦截，
         // 8 秒后抛错进 ErrorBoundary 给人话重试，不无限骨架。

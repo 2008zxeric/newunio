@@ -1,27 +1,27 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { lazyWithRetry, preloadOnIdle } from './lib/lazyWithRetry';
+import { RetryableLazy } from './components/ChunkBoundary';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
 import { SiteHome } from './components/SiteHome';
-const BrandStory = lazyWithRetry(() => import('./components/BrandStory').then(m => ({ default: m.BrandStory })));
+const BrandStory = lazyWithRetry(() => import('./components/BrandStory').then(m => ({ default: m.BrandStory })), 'brand-story');
 import { ProductCatalog } from './components/ProductCatalog';
 const loadProductDetail = () => import('./components/ProductDetailV2').then(m => ({ default: m.ProductDetailV2 }));
-const ProductDetailV2 = lazyWithRetry(loadProductDetail);
 import { usePicks } from './data/picksConfig';
-const AIScentConsultant = lazyWithRetry(() => import('./components/AIScentConsultant').then(m => ({ default: m.AIScentConsultant })));
-const UserProfileView = lazyWithRetry(() => import('./components/UserProfileView').then(m => ({ default: m.UserProfileView })));
+const AIScentConsultant = lazyWithRetry(() => import('./components/AIScentConsultant').then(m => ({ default: m.AIScentConsultant })), 'ai');
+const UserProfileView = lazyWithRetry(() => import('./components/UserProfileView').then(m => ({ default: m.UserProfileView })), 'profile');
 import { FloatingSocialDock } from './components/FloatingSocialDock';
-const AmbientSoundscape = lazyWithRetry(() => import('./components/AmbientSoundscape').then(m => ({ default: m.AmbientSoundscape })));
-const SiteAtlas = lazyWithRetry(() => import('./components/SiteAtlas').then(m => ({ default: m.SiteAtlas })));
-const AdminRouter = lazyWithRetry(() => import('./admin/router'));
+const loadAmbient = () => import('./components/AmbientSoundscape').then(m => ({ default: m.AmbientSoundscape }));
+const SiteAtlas = lazyWithRetry(() => import('./components/SiteAtlas').then(m => ({ default: m.SiteAtlas })), 'atlas');
+const AdminRouter = lazyWithRetry(() => import('./admin/router'), 'admin');
 import { BrandOpeningSplash } from './components/BrandOpeningSplash';
 import { ReadingProgressBar } from './components/ReadingProgressBar';
 import { MonthlyScentJournal } from './components/MonthlyScentJournal';
 import { ProductItem } from './types';
-const CartDrawer = lazyWithRetry(() => import('./components/CartDrawer').then(m => ({ default: m.CartDrawer })));
-const CuratedPavilion = lazyWithRetry(() => import('./components/CuratedPavilion').then(m => ({ default: m.CuratedPavilion })));
-const PoliciesPage = lazyWithRetry(() => import('./components/PoliciesPage').then(m => ({ default: m.PoliciesPage })));
+const loadCartDrawer = () => import('./components/CartDrawer').then(m => ({ default: m.CartDrawer }));
+const CuratedPavilion = lazyWithRetry(() => import('./components/CuratedPavilion').then(m => ({ default: m.CuratedPavilion })), 'pavilion');
+const PoliciesPage = lazyWithRetry(() => import('./components/PoliciesPage').then(m => ({ default: m.PoliciesPage })), 'policies');
 import { useCart } from './context/CartContext';
 import { useWishlist } from './hooks/useWishlist';
 import { ShieldCheck, ArrowUp, ShoppingBag, X } from 'lucide-react';
@@ -80,6 +80,17 @@ const DetailFallback = ({ onClose }: { onClose: () => void }) => {
     </div>
   );
 };
+
+// 购物车抽屉骨架：首次打开 chunk 加载期间有形占位（不再 fallback=null 空等）
+const CartFallback = () => (
+  <div className="fixed inset-0 z-[120] bg-black/35" aria-busy="true" role="dialog" aria-label="购物车加载中">
+    <div className="absolute right-0 top-0 h-full w-full max-w-md bg-[#f6f2eb] p-6">
+      <div className="skeleton-breathe h-7 w-32 rounded-lg bg-[#e7e0d4] mb-6" />
+      {[0, 1, 2].map(i => <div key={i} className="skeleton-breathe h-20 rounded-2xl bg-[#e7e0d4] mb-3" />)}
+      <p className="mt-6 text-center text-xs tracking-[0.3em] text-[#7A6C55]">正在打开购物车…</p>
+    </div>
+  </div>
+);
 
 // 前台 Tab ↔ Hash 路由映射（刷新/前进后退保持当前页的常规方案）
 const TAB_HASH: Record<string, string> = {
@@ -286,6 +297,8 @@ export default function App() {
     // 空闲预取当前语言详情文案（不抢首屏，点开详情即就绪）
     prefetchProductCopy(lang === 'en' ? 'en' : 'zh');
     preloadOnIdle(loadProductDetail);
+    // 购物车块同样空闲预载：转化关键路径，首次点开即出抽屉，不拖首屏
+    preloadOnIdle(loadCartDrawer);
   }, [lang]);
   const [directCheckoutItems, setDirectCheckoutItems] = useState<any[] | null>(null);
   const { cart, cartTotal } = useCart();
@@ -406,12 +419,14 @@ export default function App() {
       {/* Soundscape Control Widget */}
       {soundscapePlaying && (
         <div className="max-w-7xl mx-auto px-4 w-full pt-4 no-print">
-          <Suspense fallback={null}>
-            <AmbientSoundscape
-              isPlaying={soundscapePlaying}
-              onTogglePlay={() => setSoundscapePlaying((prev) => !prev)}
-            />
-          </Suspense>
+          <RetryableLazy name="ambient" load={loadAmbient} fallback={null} errorTitle="氛围音" onClose={() => setSoundscapePlaying(false)}>
+            {(AmbientSoundscape) => (
+              <AmbientSoundscape
+                isPlaying={soundscapePlaying}
+                onTogglePlay={() => setSoundscapePlaying((prev) => !prev)}
+              />
+            )}
+          </RetryableLazy>
         </div>
       )}
 
@@ -627,15 +642,17 @@ export default function App() {
 
       {/* Product Detail：全量 V2 骨架；本月严选名单内为主推（金边+3D倾斜/光泽+徽章） */}
       {selectedProduct && (
-      <Suspense fallback={<DetailFallback onClose={closeProduct} />}>
-      <ProductDetailV2
-        product={selectedProduct}
-        featured={!!selectedProduct && picks.codes.includes(selectedProduct.code)}
-        onClose={closeProduct}
-        onSelectProduct={openProduct}
-        onOpenCart={() => setCartOpen(true)}
-      />
-      </Suspense>
+      <RetryableLazy name="detail" load={loadProductDetail} fallback={<DetailFallback onClose={closeProduct} />} errorTitle="作品详情" onClose={closeProduct}>
+        {(ProductDetailV2) => (
+          <ProductDetailV2
+            product={selectedProduct}
+            featured={!!selectedProduct && picks.codes.includes(selectedProduct.code)}
+            onClose={closeProduct}
+            onSelectProduct={openProduct}
+            onOpenCart={() => setCartOpen(true)}
+          />
+        )}
+      </RetryableLazy>
       )}
 
       {/* 悬浮购物车入口：有商品时常驻右下角，随时可结算 */}
@@ -674,15 +691,23 @@ export default function App() {
 
       {/* 购物车抽屉 */}
       {(cartOpen || directCheckoutItems) && (
-      <Suspense fallback={null}>
-      <CartDrawer
-        open={cartOpen}
+      <RetryableLazy
+        name="cart-drawer"
+        load={loadCartDrawer}
+        fallback={<CartFallback />}
+        errorTitle="购物车"
         onClose={() => { setCartOpen(false); setDirectCheckoutItems(null); }}
-        wishlistCodes={wishlistCodes}
-        onRemoveWishlist={removeWishlistItems}
-        checkoutItems={directCheckoutItems}
-      />
-      </Suspense>
+      >
+        {(CartDrawer) => (
+          <CartDrawer
+            open={cartOpen}
+            onClose={() => { setCartOpen(false); setDirectCheckoutItems(null); }}
+            wishlistCodes={wishlistCodes}
+            onRemoveWishlist={removeWishlistItems}
+            checkoutItems={directCheckoutItems}
+          />
+        )}
+      </RetryableLazy>
       )}
 
     </div>
