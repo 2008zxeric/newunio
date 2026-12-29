@@ -12,31 +12,33 @@ import { AdminPreviewProvider } from './AdminPreviewContext';
 import { ToastProvider } from './components/Toast';
 import { ConfirmProvider } from './components/ConfirmDialog';
 import { PageSkeleton } from './components/Skeleton';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 
 // ===== 懒加载所有后台页面 — 大幅减少初始 bundle 大小 =====
-const Dashboard = React.lazy(() => import('./pages/Dashboard'));
-const AdminProducts = React.lazy(() => import('./pages/ProductList'));
-const AdminCountries = React.lazy(() => import('./pages/CountryList'));
-const AdminBanners = React.lazy(() => import('./pages/BannerList'));
-const AdminInventory = React.lazy(() => import('./pages/InventoryManage'));
-const AuditLogPage = React.lazy(() => import('./pages/AuditLogPage'));
-const ReviewManage = React.lazy(() => import('./pages/ReviewManage'));
-const ProfessionalConfig = React.lazy(() => import('./pages/ProfessionalConfig'));
-const ImageLibrary = React.lazy(() => import('./pages/ImageLibrary'));
-const SeriesManagement = React.lazy(() => import('./pages/SeriesManagement'));
-const WelcomeVideo = React.lazy(() => import('./pages/WelcomeVideo'));
-const PicksPage = React.lazy(() => import('./pages/PicksPage'));
-const StockPage = React.lazy(() => import('./pages/StockPage'));
-const SubscribersPage = React.lazy(() => import('./pages/SubscribersPage'));
+const loadDashboard = () => import('./pages/Dashboard');
+const Dashboard = lazyWithRetry(loadDashboard);
+const AdminProducts = lazyWithRetry(() => import('./pages/ProductList'));
+const AdminCountries = lazyWithRetry(() => import('./pages/CountryList'));
+const AdminBanners = lazyWithRetry(() => import('./pages/BannerList'));
+const AdminInventory = lazyWithRetry(() => import('./pages/InventoryManage'));
+const AuditLogPage = lazyWithRetry(() => import('./pages/AuditLogPage'));
+const ReviewManage = lazyWithRetry(() => import('./pages/ReviewManage'));
+const ProfessionalConfig = lazyWithRetry(() => import('./pages/ProfessionalConfig'));
+const ImageLibrary = lazyWithRetry(() => import('./pages/ImageLibrary'));
+const SeriesManagement = lazyWithRetry(() => import('./pages/SeriesManagement'));
+const WelcomeVideo = lazyWithRetry(() => import('./pages/WelcomeVideo'));
+const PicksPage = lazyWithRetry(() => import('./pages/PicksPage'));
+const StockPage = lazyWithRetry(() => import('./pages/StockPage'));
+const SubscribersPage = lazyWithRetry(() => import('./pages/SubscribersPage'));
 
 // TextManage 导出多个命名组件 → 用 .then() 转为 default
-const AdminTexts = React.lazy(() => import('./pages/TextManage').then(m => ({ default: m.AdminTexts })));
-const AdminRecommends = React.lazy(() => import('./pages/TextManage').then(m => ({ default: m.AdminRecommends })));
+const AdminTexts = lazyWithRetry(() => import('./pages/TextManage').then(m => ({ default: m.AdminTexts })));
+const AdminRecommends = lazyWithRetry(() => import('./pages/TextManage').then(m => ({ default: m.AdminRecommends })));
 
 // DictManage 导出多个命名组件 → 用 .then() 转为 default
-const AdminDicts = React.lazy(() => import('./pages/DictManage').then(m => ({ default: m.AdminDicts })));
-const AdminUsers = React.lazy(() => import('./pages/DictManage').then(m => ({ default: m.AdminUsers })));
-const AdminSettings = React.lazy(() => import('./pages/DictManage').then(m => ({ default: m.AdminSettings })));
+const AdminDicts = lazyWithRetry(() => import('./pages/DictManage').then(m => ({ default: m.AdminDicts })));
+const AdminUsers = lazyWithRetry(() => import('./pages/DictManage').then(m => ({ default: m.AdminUsers })));
+const AdminSettings = lazyWithRetry(() => import('./pages/DictManage').then(m => ({ default: m.AdminSettings })));
 
 // 加载占位 — 骨架屏，比纯 spinner 更有质感
 function PageLoader() {

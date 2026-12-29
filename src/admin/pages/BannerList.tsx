@@ -163,7 +163,7 @@ export default function AdminBanners() {
                 {/* 图片预览区 */}
                 <div className="aspect-video bg-[#F2F7F3] relative overflow-hidden">
                   {imageUrl ? (
-                    <img src={imageUrl} alt={slot.label} className="w-full h-full object-cover"
+                    <img loading="lazy" decoding="async" src={imageUrl} alt={slot.label} className="w-full h-full object-cover"
                       onError={e => { e.currentTarget.src = ''; e.currentTarget.style.display = 'none'; }} />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center text-[#9AAA9A] gap-1">

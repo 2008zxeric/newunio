@@ -6,7 +6,8 @@ import {
   ArrowUpDown, ArrowUp, ArrowDown, ClipboardList, Upload, CheckCircle,
   Paperclip, Eye, Loader2,
 } from 'lucide-react';
-import { productService, inventoryService, purchaseService, salesService, dictService, financeRecordService, userService } from '../../lib/dataService';
+import { productService, inventoryService, purchaseService, salesService, dictService, financeRecordService, userService, peekAdminCache, invalidateAdminCache } from '../../lib/dataService';
+import { ADMIN_CACHE_EVENT } from '../../lib/adminCache';
 import { supabase } from '../../lib/supabase';
 
 import { auditLogService, useAuth, writeAuditLog } from '../../lib/auth';
@@ -28,11 +29,11 @@ export default function AdminInventory() {
   const initialTab = (searchParams.get('tab') as 'overview' | 'purchases' | 'sales' | 'finance' | 'reimburse' | 'logs') || 'overview';
   const initialFinType = (searchParams.get('type') as 'income' | 'expense') || 'expense';
   const [tab, setTab] = useState<'overview' | 'purchases' | 'sales' | 'finance' | 'reimburse' | 'logs'>(initialTab);
-  const [summaries, setSummaries] = useState<ProductInventory[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
-  const [sales, setSales] = useState<SalesRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [summaries, setSummaries] = useState<ProductInventory[]>(() => peekAdminCache<ProductInventory[]>('inventory:summaries') || []);
+  const [products, setProducts] = useState<Product[]>(() => peekAdminCache<Product[]>('products:all') || []);
+  const [purchases, setPurchases] = useState<PurchaseRecord[]>(() => peekAdminCache<PurchaseRecord[]>('table:purchase_records:{"orderBy":{"column":"purchase_date","ascending":false}}') || []);
+  const [sales, setSales] = useState<SalesRecord[]>(() => peekAdminCache<SalesRecord[]>('table:sales_records:{"orderBy":{"column":"sale_date","ascending":false}}') || []);
+  const [loading, setLoading] = useState(() => !peekAdminCache('products:all'));
 
   // ====== 筛选状态 ======
   const [filterSeries, setFilterSeries] = useState('');
@@ -324,7 +325,7 @@ export default function AdminInventory() {
   const [saleCsvImporting, setSaleCsvImporting] = useState(false);
 
   // ---- 其他收支状态 ----
-  const [financeRecords, setFinanceRecords] = useState<FinanceRecord[]>([]);
+  const [financeRecords, setFinanceRecords] = useState<FinanceRecord[]>(() => peekAdminCache<FinanceRecord[]>('table:finance_records:{"orderBy":{"column":"record_date","ascending":false}}') || []);
   const [showFinanceForm, setShowFinanceForm] = useState(false);
   const [editingFinance, setEditingFinance] = useState<FinanceRecord | null>(null);
   const [incomeOptions, setIncomeOptions] = useState<DictItem[]>([]);
@@ -479,7 +480,9 @@ export default function AdminInventory() {
       if (!force && loadedTabsRef.current.has(currentTab) && products.length > 0) {
         return;
       }
-      setLoading(true);
+      if (force) { invalidateAdminCache('table:'); invalidateAdminCache('inventory:'); invalidateAdminCache('stats:'); invalidateAdminCache('products:'); loadedTabsRef.current.clear(); }
+      // 有缓存数据时不整页骨架：先渲染现有数据，后台无感刷新
+      if (products.length === 0 && summaries.length === 0) setLoading(true);
       const promises: Promise<any>[] = [];
       const isFirstLoad = loadedTabsRef.current.size === 0;
       
@@ -569,6 +572,19 @@ export default function AdminInventory() {
   useEffect(() => {
     loadTabData(tab);
   }, [tab]);
+
+  // SWR 后台刷新完成 → 用新缓存无感更新（不骨架、不闪烁）
+  useEffect(() => {
+    const onCache = () => {
+      const p = peekAdminCache<Product[]>('products:all'); if (p) setProducts(p);
+      const sm = peekAdminCache<ProductInventory[]>('inventory:summaries'); if (sm) setSummaries(sm);
+      const pu = peekAdminCache<PurchaseRecord[]>('table:purchase_records:{"orderBy":{"column":"purchase_date","ascending":false}}'); if (pu) setPurchases(pu);
+      const sa = peekAdminCache<SalesRecord[]>('table:sales_records:{"orderBy":{"column":"sale_date","ascending":false}}'); if (sa) setSales(sa);
+      const fr = peekAdminCache<FinanceRecord[]>('table:finance_records:{"orderBy":{"column":"record_date","ascending":false}}'); if (fr) setFinanceRecords(fr);
+    };
+    window.addEventListener(ADMIN_CACHE_EVENT, onCache);
+    return () => window.removeEventListener(ADMIN_CACHE_EVENT, onCache);
+  }, []);
 
   // 构建产品ID → 系列code + category 的映射
   const productMetaMap = useMemo(() => {
@@ -2592,7 +2608,7 @@ export default function AdminInventory() {
               <button onClick={() => setPreviewUrl(null)} className="p-1.5 hover:bg-[#EEF4EF] rounded-lg text-[#8AA08A]"><X size={16} /></button>
             </div>
             <div className="flex-1 min-h-0 flex items-center justify-center bg-[#F5F8F5] p-4">
-              <img src={`/api/view-attachment?url=${encodeURIComponent(previewUrl)}`} alt="附件预览" className="max-w-full max-h-[65vh] object-contain rounded-lg shadow-md"
+              <img loading="lazy" decoding="async" src={`/api/view-attachment?url=${encodeURIComponent(previewUrl)}`} alt="附件预览" className="max-w-full max-h-[65vh] object-contain rounded-lg shadow-md"
                 onError={(e) => {
                   (e.target as HTMLImageElement).style.display = 'none';
                   (e.target as HTMLImageElement).parentElement!.innerHTML = '<div class="text-[#9AAA9A] text-sm">⚠️ 无法预览，请下载查看</div>';

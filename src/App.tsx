@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Suspense } from 'react';
+import { lazyWithRetry } from './lib/lazyWithRetry';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
@@ -12,7 +13,7 @@ const UserProfileView = React.lazy(() => import('./components/UserProfileView').
 import { FloatingSocialDock } from './components/FloatingSocialDock';
 const AmbientSoundscape = React.lazy(() => import('./components/AmbientSoundscape').then(m => ({ default: m.AmbientSoundscape })));
 const SiteAtlas = React.lazy(() => import('./components/SiteAtlas').then(m => ({ default: m.SiteAtlas })));
-const AdminRouter = React.lazy(() => import('./admin/router'));
+const AdminRouter = lazyWithRetry(() => import('./admin/router'));
 import { BrandOpeningSplash } from './components/BrandOpeningSplash';
 import { ReadingProgressBar } from './components/ReadingProgressBar';
 import { MonthlyScentJournal } from './components/MonthlyScentJournal';

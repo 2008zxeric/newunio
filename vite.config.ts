@@ -33,7 +33,7 @@ export default defineConfig(() => {
       // 否则 Vite 会把入口的动态依赖也预载，抵消按需加载
       modulePreload: {
         resolveDependencies: (_filename, deps) =>
-          deps.filter((d) => !/BrandBookViewer|PosterExporter|data-copy-/.test(d)),
+          deps.filter((d) => !/BrandBookViewer|PosterExporter|data-copy-|data-diary/.test(d)),
       },
       // 分包优化：大依赖与大模块独立 chunk，浏览器并行加载（首屏更快）
       // 注意：前台主链路禁用 React.lazy（曾两次导致白屏），此处只做静态分包，
@@ -53,6 +53,7 @@ export default defineConfig(() => {
             // 详情全译文独立分包：经 productCopy 动态 import，首屏不预载
             if (id.includes('/src/data/productEnFull')) return 'data-copy-en';
             if (id.includes('/src/data/productZhFull')) return 'data-copy-zh';
+            if (id.includes('/src/data/catalogDiary')) return 'data-diary';
             if (id.includes('/src/data/')) return 'data-catalog';
             if (id.includes('/src/lib/pinyinMap')) return 'data-pinyin';
             // 画册/海报不做手动分包：手动 chunk 会吸入共享模块，

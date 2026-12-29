@@ -9,7 +9,7 @@ import {
   Save, X, Warehouse,
   Receipt, Coins, ShoppingCart, CreditCard, BarChart3, ArrowRight, ClipboardCheck, LayoutDashboard
 } from 'lucide-react';
-import { productService, countryService, bannerService, inventoryService, purchaseService, salesService, reviewService, financeRecordService } from '../../lib/dataService';
+import { productService, countryService, bannerService, inventoryService, purchaseService, salesService, reviewService, financeRecordService, peekAdminCache } from '../../lib/dataService';
 import type { Product } from '../../lib/database.types';
 import { SERIES_INFO } from '../../lib/database.types';
 import type { SeriesCode } from '../../lib/database.types';
@@ -47,10 +47,10 @@ export default function AdminDashboard() {
   }, [searchParams]);
   const { success, error, warning } = useToast();
   const [stats, setStats] = useState<StatCard[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !peekAdminCache('products:all'));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [recentProducts, setRecentProducts] = useState<any[]>([]);
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[]>(() => peekAdminCache<Product[]>('products:all') || []);
   // ---- P0 第二批：待办队列 + KPI 日期切换 ----
   const [kpiDays, setKpiDays] = useState(30);
   const [todo, setTodo] = useState({ attention: 0, stockNotice: 0, toShip: 0, toVerify: 0, pendingReviews: 0, oldestToShipHours: 0 });
@@ -84,7 +84,7 @@ export default function AdminDashboard() {
 
   const loadStats = async () => {
     try {
-      setLoading(true);
+      if (!peekAdminCache('products:all')) setLoading(true);
       setLoadError(null);
 
       // === 快速查询（并行，不阻塞） ===
@@ -403,7 +403,7 @@ export default function AdminDashboard() {
                 </div>
               ) : (
                 <div className="flex items-center gap-3 px-3 py-2.5 bg-[#F4F7F4] rounded-lg">
-                  {quickProduct.image_url && <img src={quickProduct.image_url} className="w-8 h-8 rounded object-cover" alt="" />}
+                  {quickProduct.image_url && <img loading="lazy" decoding="async" src={quickProduct.image_url} className="w-8 h-8 rounded object-cover" alt="" />}
                   <div className="flex-1">
                     <p className="text-sm font-medium text-[#1A2E1A]">{quickProduct.name_cn}</p>
                     <p className="text-[10px] text-[#9AAA9A]">{quickProduct.name_en} · {SERIES_INFO[quickProduct.series_code as SeriesCode]?.name_cn}</p>

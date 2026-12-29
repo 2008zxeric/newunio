@@ -217,7 +217,7 @@ export function DetailShell({ image, imageAlt, eyebrow, title, subtitle, priceTe
             onPointerMove={isFeatured ? onTilt : undefined}
             onPointerLeave={isFeatured ? () => setTilt({ x: 0.5, y: 0.5, on: false }) : undefined}
           >
-            <img
+            <img loading="lazy" decoding="async"
               src={image}
               alt={imageAlt}
               className="absolute inset-0 w-full h-full object-cover object-center will-change-transform"

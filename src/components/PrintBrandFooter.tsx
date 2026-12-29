@@ -21,7 +21,7 @@ export const PrintBrandFooter: React.FC<{ dark?: boolean; compact?: boolean }> =
           { src: '/wechat-miniapp.jpg', label: '小程序' },
         ].map((q) => (
           <div key={q.label} className="flex items-center gap-1">
-            <img
+            <img loading="lazy" decoding="async"
               src={q.src}
               alt={q.label}
               style={{ width: qrSize, height: qrSize, borderRadius: 4, objectFit: 'cover' }}

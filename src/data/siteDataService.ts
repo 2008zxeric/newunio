@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { ProductItem, Country, Banner, Review, InventoryItem, DictItem } from '../types';
-import { ALL_PRODUCTS, PRODUCT_DIARY_MAP } from './catalogData';
+import { ALL_PRODUCTS } from './catalogData';
 import { DB_IMAGE_MAP } from './catalogData';
 
 // 规范化产地显示：Supabase origin 原始值写法混杂（France(法国普罗旺斯)、澳洲、印尼、
@@ -367,12 +367,17 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
   }
 
   // 1. 先立即 resolve catalogData（同步可用，页面不等待）
-  const fallback = Promise.resolve(
-    ALL_PRODUCTS.map((p) => {
+  const fallback = Promise.resolve(ALL_PRODUCTS);
+  // 日记长文拆块：后台动态加载后补齐并派发更新（首屏不带 ~100KB gzip 长文）
+  import('./catalogDiary').then(({ PRODUCT_DIARY_MAP }) => {
+    const enriched = ALL_PRODUCTS.map((p) => {
       const diary = PRODUCT_DIARY_MAP[p.code];
       return diary ? { ...p, ericNotes: diary.ericNotes, aromatherapistNotes: diary.aromatherapistNotes } : p;
-    })
-  );
+    });
+    (window as any).__unioDiaryMap = PRODUCT_DIARY_MAP;
+    try { window.dispatchEvent(new CustomEvent('unio:diary-loaded')); } catch { /* noop */ }
+    return enriched;
+  }).catch(() => {});
   memoryCache.set('products', ALL_PRODUCTS);
 
   // 2. 后台异步用 Supabase 增强并更新缓存（网络慢/失败不影响首屏）
@@ -435,7 +440,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         coaNumber: `UNIO-COA-${p.code || '2026'}`,
         batchTrace: 'GC-MS 测定批次已归档',
         // 寻芳人 ERIC 手记（全球寻香感悟 narrative）
-        aromatherapistNotes: PRODUCT_DIARY_MAP[p.code]?.aromatherapistNotes || '',
+        aromatherapistNotes: (window as any).__unioDiaryMap?.[p.code]?.aromatherapistNotes || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.aromatherapistNotes || '',
         isCompound: p.is_compound === true || p.series_code === 'he' || undefined,
         blendFormula: p.blend_formula || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.blendFormula || undefined,
         artifactSpecs: p.artifact_specs || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.artifactSpecs || undefined,
@@ -443,7 +448,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         formulation: p.formulation || undefined,
         scentPyramid: p.scent_pyramid || undefined,
         // ERIC 寻香旅记（narrative/eric_diary 为产品目录真实旅记，优先使用；无则回退模板）
-        ericNotes: PRODUCT_DIARY_MAP[p.code]?.ericNotes
+        ericNotes: (window as any).__unioDiaryMap?.[p.code]?.ericNotes
           || `${normalizeOrigin(p.origin, '元境原产地')}风土考察手记：亲赴实地评估土壤、海拔与蒸馏工艺。`,
         // Alice 芳疗日记（实验室临床观察 alice_lab；为空回退 catalogData 生成值——合系列配方试验日记等）
         aliceDiary: ALL_PRODUCTS.find((cp) => cp.code === p.code)?.aliceDiary || undefined,

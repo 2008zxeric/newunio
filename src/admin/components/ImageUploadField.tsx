@@ -237,7 +237,7 @@ export default function ImageUploadField({
           {/* 大预览图 */}
           <div className="flex gap-5">
             <div className="relative group flex-shrink-0">
-              <img
+              <img loading="lazy" decoding="async"
                 src={value}
                 alt="预览"
                 className="w-32 h-32 rounded-xl object-cover border-2 border-white shadow-lg cursor-zoom-in hover:shadow-xl transition-shadow"
@@ -447,7 +447,7 @@ export default function ImageUploadField({
             <div className="grid grid-cols-3 gap-3">
               {galleryUrls.map((url, i) => (
                 <div key={i} className="relative group aspect-square">
-                  <img 
+                  <img loading="lazy" decoding="async" 
                     src={url} 
                     alt={`相册${i + 1}`} 
                     className="w-full h-full rounded-xl object-cover border border-[#E0ECE0]" 
@@ -507,7 +507,7 @@ export default function ImageUploadField({
           >
             <X size={20} />
           </button>
-          <img 
+          <img loading="lazy" decoding="async" 
             src={value} 
             alt="预览" 
             className="max-w-full max-h-full rounded-2xl shadow-2xl"

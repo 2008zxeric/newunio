@@ -12,7 +12,7 @@ import {
   Filter, Download, Eye, ExternalLink, Save, Image as ImageIcon,
   ArrowLeft, Anchor, Link2, Lock,
 } from 'lucide-react';
-import { productService, seriesService, countryService } from '../../lib/dataService';
+import { productService, seriesService, countryService, peekAdminCache } from '../../lib/dataService';
 import type { Product, Series, Country, SubCategory, SeriesCode } from '../../lib/database.types';
 import { SERIES_INFO, SUB_CATEGORY_LABELS } from '../../lib/database.types';
 import { useAuth, writeAuditLog } from '../../lib/auth';
@@ -37,10 +37,10 @@ export default function AdminProducts() {
   const { success, error, warning, info, undoable } = useToast();
   const confirmDialog = useConfirm();
   const { setPreviewUrl } = useAdminPreview();
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<Product[]>(() => peekAdminCache<Product[]>('products:all') || []);
   const [series, setSeries] = useState<Series[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !peekAdminCache('products:all'));
 
   // 权限标记
   const canEdit = hasPermission('edit_products');
@@ -145,32 +145,14 @@ export default function AdminProducts() {
   // ---- 加载数据 ----
   // 各数据源独立加载，互不阻塞（避免一个挂了全完）
   const loadData = useCallback(async () => {
+    // 有缓存先渲染不骨架；三路并行（原串行等三轮往返），服务层 SWR 去重
+    if (!peekAdminCache('products:all')) setLoading(true);
     try {
-      setLoading(true);
-
-      // 🎯 核心：产品列表（独立加载）
-      try {
-        const productsData = await productService.getAll(); // 性能专项：列表轻量列，编辑/克隆时按 id 拉全量
-        setProducts(productsData);
-      } catch (pErr) {
-        console.error('产品加载失败:', pErr);
-      }
-
-      // 辅助1：系列
-      try {
-        const seriesData = await seriesService.getAllWithInactive();
-        setSeries(seriesData);
-      } catch (sErr) {
-        console.warn('系列加载失败:', sErr);
-      }
-
-      // 辅助2：国家（产地选择器用）
-      try {
-        const countriesData = await countryService.getAll();
-        setCountries(countriesData);
-      } catch (cErr) {
-        console.warn('国家加载失败:', cErr);
-      }
+      await Promise.all([
+        productService.getAll().then(setProducts).catch((e) => console.error('产品加载失败:', e)),
+        seriesService.getAllWithInactive().then(setSeries).catch((e) => console.warn('系列加载失败:', e)),
+        countryService.getAll().then(setCountries).catch((e) => console.warn('国家加载失败:', e)),
+      ]);
     } finally {
       setLoading(false);
     }

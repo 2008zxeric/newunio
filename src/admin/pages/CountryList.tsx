@@ -437,7 +437,7 @@ export default function AdminCountries() {
                                 {/* 国旗/图标 */}
                                 <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#F2F7F3] flex-shrink-0">
                                   {country.image_url ? (
-                                    <img src={country.image_url} alt="" className="w-full h-full object-cover"
+                                    <img loading="lazy" decoding="async" src={country.image_url} alt="" className="w-full h-full object-cover"
                                       onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                                   ) : (
                                     <div className="w-full h-full flex items-center justify-center text-[#A8BAA8]">
@@ -948,7 +948,7 @@ function CountryPreviewModal({ form, countryId, onClose }: { form: CountryForm; 
           {/* 国家大图 */}
           {form.image_url ? (
             <div className="aspect-video rounded-2xl overflow-hidden bg-[#F2F7F3]">
-              <img src={form.image_url} alt={form.name_cn} className="w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src={form.image_url} alt={form.name_cn} className="w-full h-full object-cover" />
             </div>
           ) : (
             <div className="aspect-video rounded-2xl bg-[#F2F7F3] border-2 border-dashed border-[#C8DDD0] flex items-center justify-center">
@@ -1022,7 +1022,7 @@ function CountryPreviewModal({ form, countryId, onClose }: { form: CountryForm; 
             {form.scenery_url && (
               <div>
                 <p className="text-xs font-medium text-[#8AA08A] mb-2">风景图</p>
-                <img src={form.scenery_url} alt="风景" className="w-full h-40 object-cover rounded-xl bg-[#F2F7F3]" />
+                <img loading="lazy" decoding="async" src={form.scenery_url} alt="风景" className="w-full h-40 object-cover rounded-xl bg-[#F2F7F3]" />
               </div>
             )}
 
@@ -1032,7 +1032,7 @@ function CountryPreviewModal({ form, countryId, onClose }: { form: CountryForm; 
                 <p className="text-xs font-medium text-[#8AA08A] mb-2">Eric 相册（{galleryUrls.length} 张）</p>
                 <div className="grid grid-cols-3 gap-2">
                   {galleryUrls.slice(0, 6).map((url, i) => (
-                    <img key={i} src={url} alt="" className="rounded-xl w-full aspect-square object-cover bg-[#F2F7F3]" />
+                    <img loading="lazy" decoding="async" key={i} src={url} alt="" className="rounded-xl w-full aspect-square object-cover bg-[#F2F7F3]" />
                   ))}
                 </div>
               </div>

@@ -11,7 +11,7 @@ import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../context/CartContext';
 import { getSaleMode, getStock, curatedUsdPrice } from '../data/commerce';
 import { useStockVersion } from '../data/stockConfig';
-import { ALL_PRODUCTS, PRODUCT_DIARY_MAP } from '../data/catalogData';
+import { ALL_PRODUCTS } from '../data/catalogData';
 import { FormulaSynergyPredictor } from './FormulaSynergyPredictor';
 import { ProductJsonLd } from './ProductJsonLd';
 import { AromatherapySafetyAlert } from './AromatherapySafetyAlert';
@@ -53,6 +53,20 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const pname = (x: any) => (lang === 'en' ? (x.en || x.cn) : lang === 'zh' ? x.cn : `${x.cn} ${x.en || ''}`.trim());
   const dv = (v: any, en: string) => (lang === 'en' && /[一-鿿]/.test(String(v || '')) ? en : v);
   const [blendAddedToast, setBlendAddedToast] = useState<string | null>(null);
+
+  // 日记长文按需加载（拆块后不进首屏）：打开详情补齐 eric/芳疗师手记
+  useEffect(() => {
+    if (!activeProduct?.code) return;
+    let alive = true;
+    import('../data/catalogDiary').then(({ PRODUCT_DIARY_MAP }) => {
+      const diary = PRODUCT_DIARY_MAP[activeProduct.code];
+      if (alive && diary && activeProduct.aromatherapistNotes !== diary.aromatherapistNotes) {
+        setActiveProduct((prev) => prev && prev.code === activeProduct.code
+          ? { ...prev, ericNotes: diary.ericNotes, aromatherapistNotes: diary.aromatherapistNotes } : prev);
+      }
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [activeProduct?.code]);
 
   // Synchronize initial product when prop changes
   useEffect(() => {
@@ -881,7 +895,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                 {/* Left: Product Image & Badge */}
                 <div className="md:col-span-5 relative group">
                   <div className="relative aspect-square rounded-2xl overflow-hidden bg-[#EFEDE7] border border-[#8C7E6A]/20 shadow-md">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={product.image} onError={(e) => { const el = e.currentTarget; if (!el.src.includes("product-placeholder")) el.src = "/product-placeholder.svg"; }}
                       alt={pname(product)}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
