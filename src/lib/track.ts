@@ -13,6 +13,7 @@ export type FunnelEvent =
   | 'checkout_start'
   | 'order_paid'
   | 'waitlist_submit'
+  | 'offline_order_submit'
   | 'ai_consult_start'
   | 'ai_formula_complete'
   | 'ai_add_set'

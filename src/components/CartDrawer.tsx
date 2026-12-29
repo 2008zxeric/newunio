@@ -11,6 +11,7 @@ import { useStockVersion } from '../data/stockConfig';
 import { useCurrency, formatPrice, formatAmount, usdInt, parseCnyPrice } from '../lib/useCurrency';
 import { useLang, t } from '../lib/useLang';
 import { track } from '../lib/track';
+import { MARKETS, marketOfCurrency } from '../lib/market';
 
 // 线下店地址英文显示（默认三店；后台改过的地址原样显示，不臆造翻译）
 const OFFLINE_EN: Record<string, { city: string; address: string }> = {
@@ -36,6 +37,8 @@ interface CartDrawerProps {
  */
 export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist, autoCheckout = false, checkoutItems = null }: CartDrawerProps) {
   const currency = useCurrency();
+  const market = marketOfCurrency(currency);
+  const mkt = MARKETS[market];
   const lang = useLang();
   useStockVersion(); // 后台库存覆盖到达后重渲染
   // 直提模式：传入 checkoutItems → 打开即进入确认提交页
@@ -121,7 +124,9 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
       const order = submitOrder(
         `${contactChannel}: ${wechatId.trim()}`,
         inquiryItems,
-        `${WAITLIST_NOTE_PREFIX}：超出库存，到货后联系（${contactChannel}）${note.trim() ? ' · ' + note.trim() : ''}`
+        `${WAITLIST_NOTE_PREFIX}：超出库存，到货后联系（${contactChannel}）${note.trim() ? ' · ' + note.trim() : ''}`,
+        undefined,
+        { currency, market, paymentMethod: 'waitlist' }
       );
     if (order) {
       // 到货提醒部分从购物车扣除，保留现货部分继续结算
@@ -179,7 +184,9 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
     const order = submitOrder(
       details.payerEmail || 'paypal-buyer',
       directItems,
-      `PayPal 已付款 $${details.amountUsd.toFixed(2)} USD · PayPal 订单号 ${details.orderId}${details.shippingAddress ? ' · 收货：' + details.shippingAddress : ''}${note.trim() ? ' · ' + note.trim() : ''}`
+      `PayPal 已付款 $${details.amountUsd.toFixed(2)} USD · PayPal 订单号 ${details.orderId}${details.shippingAddress ? ' · 收货：' + details.shippingAddress : ''}${note.trim() ? ' · ' + note.trim() : ''}`,
+      undefined,
+      { currency: 'USD', market: 'US', paymentMethod: 'paypal' }
     );
     if (order) {
       removeLines(directItems);
@@ -197,6 +204,37 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
       });
       setStep('done');
       setNote('');
+    }
+  };
+
+  // 中国市场线下支付：微信/支付宝资质未齐灰置占位，线下下单进待核销（pending），
+  // 客服联系确认收款信息后核销转已付款。绝不展示个人收款码、绝不伪造开通。
+  const handleOfflineSubmit = async () => {
+    if (!wechatId.trim() || directItems.length === 0 || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const order = submitOrder(
+        `${contactChannel}: ${wechatId.trim()}`,
+        directItems,
+        `线下支付待核销 · 中国市场 CNY ¥${directTotal.toFixed(2)}${directTotal >= mkt.freeShipThreshold ? ' · 满¥299包邮（暂定）' : ' · 未满¥299，运费客服确认'}${note.trim() ? ' · ' + note.trim() : ''}`,
+        undefined,
+        { currency: 'CNY', market: 'CN', paymentMethod: 'offline' }
+      );
+      if (order) {
+        removeLines(directItems);
+        setLastOrder(order);
+        if (removeFromWishlist && onRemoveWishlist && wishlistCodes.length > 0) {
+          onRemoveWishlist(order.items.map((i) => i.code).filter((c) => wishlistCodes.includes(c)));
+        }
+        track('offline_order_submit', { qty: directItems.reduce((a, i) => a + i.qty, 0) });
+        sendOrderEmail({ type: 'waitlist', orderId: order.id, items: order.items, contact: `${contactChannel}: ${wechatId.trim()}`, totalCny: directTotal });
+        setStep('done');
+        setWechatId('');
+        setNote('');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -286,12 +324,12 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                 {/* 底部结算栏 */}
                 {cart.length > 0 && (
                   <div className="px-5 py-4 border-t border-[#d2c4ad]/25 bg-white/60 backdrop-blur-sm space-y-2">
-                    {(() => { const usd = cart.reduce((a, i) => a + unitUsd(i) * i.qty, 0); const left = Math.max(0, 49 - usd); return (
+                    {(() => { const cur = market === 'CN' ? cartTotal : cart.reduce((a, i) => a + unitUsd(i) * i.qty, 0); const left = Math.max(0, mkt.freeShipThreshold - cur); const sym = market === 'CN' ? '¥' : '$'; return (
                       <div className="space-y-1.5">
                         <p className="text-xs text-[#7A6C55]">{left > 0
-                          ? t(lang, `再加 $${left.toFixed(2).replace(/\.00$/, '')} 即可免邮（未满运费 $12）`, `Add $${left.toFixed(2).replace(/\.00$/, '')} more for free shipping (otherwise $12)`)
-                          : t(lang, '已满 $49，本单免邮', 'Your order ships free ($49+)')}</p>
-                        <div className="h-1.5 rounded-full bg-[#EFEDE7] overflow-hidden"><div className="h-full rounded-full bg-[#D4AF37] transition-all" style={{ width: `${Math.min(100, (usd / 49) * 100)}%` }} /></div>
+                          ? t(lang, `再加 ${sym}${left.toFixed(2).replace(/\.00$/, '')} 即可免邮${market === 'CN' ? '（满 ¥299 包邮，暂定）' : '（未满运费 $12）'}`, `Add ${sym}${left.toFixed(2).replace(/\.00$/, '')} more for free shipping (otherwise $12)`)
+                          : t(lang, `已满 ${sym}${mkt.freeShipThreshold}，本单免邮${mkt.thresholdTentative ? '（门槛暂定）' : ''}`, `Your order ships free (${sym}${mkt.freeShipThreshold}+)`)}</p>
+                        <div className="h-1.5 rounded-full bg-[#EFEDE7] overflow-hidden"><div className="h-full rounded-full bg-[#D4AF37] transition-all" style={{ width: `${Math.min(100, (cur / mkt.freeShipThreshold) * 100)}%` }} /></div>
                       </div> ); })()}
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-500">{t(lang, '合计', 'Total')}</span>
@@ -329,11 +367,11 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     {t(lang, `现货可下单（${directItems.reduce((n, i) => n + i.qty, 0)} 件 · ${displayTotal(directItems, directTotal)}）：每款默认库存 1 件，可直接付款下单；发货前我们会再次确认，如缺货全额退款。`, `In stock and ready to order (${directItems.reduce((n, i) => n + i.qty, 0)} item(s) · ${displayTotal(directItems, directTotal)}): each work starts with 1 in stock. We reconfirm before shipping; full refund if unavailable.`)}
                   </div>
                   )}
-                  {inquiryItems.length > 0 && (
+                  {(inquiryItems.length > 0 || (market === 'CN' && directItems.length > 0)) && (
                   <div className="rounded-xl border border-[#D75437]/25 bg-[#D75437]/5 p-3">
                     <p className="text-xs font-semibold text-[#D75437] mb-2 flex items-center gap-1.5">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
-                      {t(lang, '留下联系方式，到货提醒您', 'Leave your contact for a restock alert')}
+                      {inquiryItems.length > 0 ? t(lang, '留下联系方式，到货提醒您', 'Leave your contact for a restock alert') : '留下联系方式，客服确认线下付款'}
                     </p>
                     <div className="flex gap-1.5 mb-2">
                       {(['WhatsApp', '微信', 'Email'] as const).map((ch) => (
@@ -348,14 +386,14 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                         </button>
                       ))}
                     </div>
-                    <label className="text-xs font-medium text-slate-500 block mb-1.5">{contactChannel === '微信' ? t(lang, '微信', 'WeChat') : contactChannel}{t(lang, '（到货后联系您）', ' (we will contact you when restocked)')}</label>
+                    <label className="text-xs font-medium text-slate-500 block mb-1.5">{contactChannel === '微信' ? t(lang, '微信', 'WeChat') : contactChannel}{inquiryItems.length > 0 ? t(lang, '（到货后联系您）', ' (we will contact you when restocked)') : '（客服通过此方式确认收款与收货）'}</label>
                     <input
                       value={wechatId}
                       onChange={(e) => setWechatId(e.target.value)}
                       placeholder={contactChannel === 'Email' ? 'you@example.com' : contactChannel === 'WhatsApp' ? '+1 555 000 1234' : t(lang, '请输入微信 ID', 'Your WeChat ID')}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-[#d2c4ad]/40 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#D75437]/50"
                     />
-                    <p className="text-[11px] text-slate-400 mt-1.5">{t(lang, '到货后我们通过该方式联系您，确认后再付款，请确保填写正确。', 'We will reach out here when it is back; you pay only after confirming. Please double-check your details.')}</p>
+                    <p className="text-[11px] text-slate-400 mt-1.5">{inquiryItems.length > 0 ? t(lang, '到货后我们通过该方式联系您，确认后再付款，请确保填写正确。', 'We will reach out here when it is back; you pay only after confirming. Please double-check your details.') : '提交后客服联系您确认线下付款方式与收货地址，核销到账后发货。'}</p>
                   </div>
                   )}
                   <div>
@@ -423,7 +461,35 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                     </button>
                     )}
                   </div>
-                  {directItems.length > 0 && (
+                  {directItems.length > 0 && market === 'CN' && (
+                  <>
+                  <div className="flex items-center gap-3 pt-1">
+                    <span className="flex-1 h-px bg-[#d2c4ad]/30" />
+                    <span className="text-[11px] text-slate-400">中国市场 · 人民币结算</span>
+                    <span className="flex-1 h-px bg-[#d2c4ad]/30" />
+                  </div>
+                  <div className="space-y-2" role="radiogroup" aria-label="支付方式">
+                    {(['微信支付', '支付宝'] as const).map((name) => (
+                      <button key={name} type="button" disabled aria-disabled="true"
+                        className="w-full min-h-[48px] flex items-center justify-between rounded-xl border border-slate-200 bg-slate-100 px-4 text-sm text-slate-400 cursor-not-allowed">
+                        <span>{name}</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-500 font-semibold">即将开通</span>
+                      </button>
+                    ))}
+                    <div className="w-full min-h-[48px] flex items-center justify-between rounded-xl border-2 border-[#D75437]/60 bg-white px-4 text-sm font-semibold text-[#2D2D2A]" aria-checked="true" role="radio">
+                      <span>线下支付（客服确认）</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">当前可用</span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">微信/支付宝支付即将开通，暂时请线下支付：提交订单后客服联系您确认付款方式与收货地址，到账核销后发货。满 ¥299 包邮（暂定），未满运费由客服确认。</p>
+                  <button onClick={handleOfflineSubmit} disabled={!wechatId.trim() || isSubmitting}
+                    className="w-full min-h-[48px] py-2.5 rounded-xl bg-gradient-to-r from-[#D75437] to-[#c4452a] text-white text-sm font-semibold disabled:opacity-40 hover:shadow-lg transition-all">
+                    {isSubmitting ? '正在提交...' : `提交线下支付订单 · ¥${directTotal.toFixed(2).replace(/\.00$/, '')}`}
+                  </button>
+                  {!wechatId.trim() && <p className="text-center text-[11px] text-slate-400">请先在上方留下联系方式</p>}
+                  </>
+                  )}
+                  {directItems.length > 0 && market === 'US' && (
                   <>
                   <div className="flex items-center gap-3 pt-1">
                     <span className="flex-1 h-px bg-[#d2c4ad]/30" />
@@ -465,7 +531,9 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <h4 className="font-serif text-xl font-bold text-[#2D2D2A]">{t(lang, '订单提交成功', 'Order confirmed')}</h4>
                   <p className="text-xs text-slate-400 mt-1">{t(lang, `订单号 ${lastOrder.id} · 状态：${orderStatusLabel[lastOrder.status] || '待处理'}`, `Order ${lastOrder.id} · Status: ${orderStatusLabel[lastOrder.status] || 'Pending'}`)}</p>
                   <div className="mt-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-700 text-left leading-relaxed">
-                    {lastOrder.note?.includes('PayPal 已付款')
+                    {lastOrder.note?.includes('线下支付待核销')
+                      ? '线下支付订单已提交——客服会通过您留下的联系方式确认付款与收货地址，到账核销后发货。微信/支付宝即将开通，敬请期待。'
+                      : lastOrder.note?.includes('PayPal 已付款')
                       ? t(lang, '付款已确认——订单从中国发出：2–3 个工作日内配货发货，美国约 7–12 个工作日送达。物流单号会更新到「我的档案 → 我的订单」，可随时跟踪进度。', 'Payment confirmed — your order ships from China in 2–3 business days, with US delivery in about 7–12 business days. Tracking will appear under My Profile → My Orders. Thank you for your patience with international shipping.')
                       : t(lang, '到货提醒已登记——补货后我们会第一时间联系您，确认后再付款。', 'Waitlist confirmed — we will contact you first when it is back in stock; you pay only after confirming.')}
                   </div>

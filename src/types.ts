@@ -245,6 +245,9 @@ export interface Order {
   currency?: string;
   shippingAddress?: string;
   recipientName?: string;
+  /** 双市场批：下单锁定市场/支付方式（currency 见上，成交币种快照） */
+  market?: 'US' | 'CN';
+  paymentMethod?: 'paypal' | 'offline' | 'waitlist';
 }
 
 export interface OfflineLocation {
