@@ -3,6 +3,10 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, ROLE_LABELS, type PermissionAction } from '../lib/auth';
 import { useAdminPreview } from './AdminPreviewContext';
 import { useConfirm } from './components/ConfirmDialog';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
+// ⌘K 面板懒加载，不进后台首屏；顶栏按钮用事件唤起
+const CommandPalette = lazyWithRetry(() => import('./components/CommandPalette'));
+const openCommandPalette = () => window.dispatchEvent(new Event('unio:open-command-palette'));
 import {
   LayoutDashboard,
   ClipboardList, Crown,
@@ -36,6 +40,7 @@ import {
   Mail,
   ListTodo,
   SlidersHorizontal,
+  Search,
 } from 'lucide-react';
 
 // 菜单项定义 — 按工作流重排（UX-1）：工作台 / 经营 / 客户 / 内容 / 系统，每项绑定权限
@@ -295,6 +300,17 @@ export default function AdminLayout() {
 
           {/* 右侧操作区 */}
           <div className="flex items-center gap-2">
+            {/* ⌘K 全局搜索（移动端图标入口） */}
+            <button
+              onClick={openCommandPalette}
+              title="全局搜索（⌘K）"
+              aria-label="全局搜索"
+              className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-control text-sm text-muted border border-line hover:border-gold hover:text-ink hover:bg-paper transition-colors"
+            >
+              <Search size={14} />
+              <span className="hidden md:inline">搜索商品/订单</span>
+              <kbd className="hidden md:inline text-[10px] px-1 py-0.5 rounded border border-line">⌘K</kbd>
+            </button>
             {/* 刷新 */}
             <button
               onClick={handleRefresh}
@@ -432,6 +448,14 @@ export default function AdminLayout() {
           </div>
         </>
       )}
+
+      <React.Suspense fallback={null}>
+        <CommandPalette pages={filteredMenuItems.flatMap(item =>
+        'path' in item && item.path && 'label' in item && item.label
+          ? [{ path: item.path, label: item.label }]
+          : []
+        )} />
+      </React.Suspense>
 
       {/* ====== 回到顶部按钮（桌面端） ====== */}
       {showScrollTop && (
