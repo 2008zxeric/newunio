@@ -278,15 +278,15 @@ export const Header: React.FC<HeaderProps> = ({
               ))}
             </div>
 
-            {/* 货币切换：USD 默认 / CNY */}
-            <div className="flex items-stretch rounded-full border border-[#8C7E6A]/40 overflow-hidden text-[11px] font-semibold shrink-0" role="group" aria-label={t(lang, '货币', 'Currency')}>
+            {/* 市场切换（手动优先）：美国 USD / 中国 CNY，IP 只建议不强制 */}
+            <div className="flex items-stretch rounded-full border border-[#8C7E6A]/40 overflow-hidden text-[11px] font-semibold shrink-0" role="group" aria-label={t(lang, '市场：美国美元 / 中国人民币', 'Market: US USD / China CNY')}>
               {(['USD', 'CNY'] as const).map((v) => (
                 <button
                   key={v}
                   onClick={() => onCurrencyChange?.(v)}
                   className={`min-h-[44px] px-2 sm:px-2.5 transition-colors ${currency === v ? 'bg-[#2c2a26] text-[#d2c4ad]' : isHome ? 'text-[#D5CBB9]/80 hover:text-[#FAF8F5]' : 'text-[#2D2D2A]/60 hover:text-[#2D2D2A]'}`}
                 >
-                  {v === 'USD' ? <><span className="sm:hidden">$</span><span className="hidden sm:inline">$ USD</span></> : <><span className="sm:hidden">¥</span><span className="hidden sm:inline">¥ CNY</span></>}
+                  {v === 'USD' ? <><span className="sm:hidden">$</span><span className="hidden sm:inline">US $</span></> : <><span className="sm:hidden">¥</span><span className="hidden sm:inline">中国 ¥</span></>}
                 </button>
               ))}
             </div>

@@ -26,7 +26,7 @@ export function CommerceKpi({ refreshKey = 0, days = 30 }: { refreshKey?: number
       try {
         const since = new Date(Date.now() - days * 864e5).toISOString();
         const [ord, mem] = await Promise.all([
-          supabase.from('orders').select('status,total_price,note,created_at').gte('created_at', since).limit(1000),
+          supabase.from('orders').select('status,total_price,note,created_at,currency').gte('created_at', since).limit(1000),
           supabase.from('members').select('id', { count: 'exact', head: true }),
         ]);
         if (ord.error || mem.error) { setFailed(true); setK((p) => ({ ...p, loaded: true })); return; }
@@ -36,7 +36,8 @@ export function CommerceKpi({ refreshKey = 0, days = 30 }: { refreshKey?: number
         setK({
           orders: rows.length,
           paid: paid.length,
-          revenueCny: paid.reduce((s: number, r: any) => s + (Number(r.total_price) || 0), 0),
+          // 双市场分币汇总绝不混加：CNY 单（及无币种历史单）计人民币；USD 单只计 PayPal 实收美元
+          revenueCny: paid.filter((r: any) => r.currency !== 'USD').reduce((s: number, r: any) => s + (Number(r.total_price) || 0), 0),
           paypalUsd: paid.reduce((s: number, r: any) => s + parsePaypalUsd(r.note), 0),
           waitlist: rows.filter((r: any) => String(r.note || '').startsWith('到货提醒') && r.status === 'pending').length,
           members: mem.count || 0,
@@ -48,7 +49,7 @@ export function CommerceKpi({ refreshKey = 0, days = 30 }: { refreshKey?: number
   const rangeLabel = days === 1 ? '今日' : `近${days}天`;
   const cards = [
     { label: `${rangeLabel}订单`, sub: `已付款 ${k.paid} 单`, value: failed ? '加载失败' : k.loaded ? k.orders : '…', icon: ShoppingCart, to: '/admin/orders' },
-    { label: `${rangeLabel}营收（人民币口径）`, sub: k.paypalUsd > 0 ? `其中 PayPal 实收 $${k.paypalUsd.toFixed(2)} USD` : 'total_price 人民币合计', value: failed ? '—' : k.loaded ? `¥${k.revenueCny.toLocaleString()}` : '…', icon: DollarSign, to: '/admin/orders' },
+    { label: `${rangeLabel}营收（分币种，不混加）`, sub: `中国 ¥${k.revenueCny.toLocaleString()} CNY · 美国 $${k.paypalUsd.toFixed(2)} USD`, value: failed ? '—' : k.loaded ? `¥${k.revenueCny.toLocaleString()} / $${k.paypalUsd.toFixed(2)}` : '…', icon: DollarSign, to: '/admin/orders' },
     { label: `${rangeLabel}到货提醒`, sub: '待处理登记', value: failed ? '—' : k.loaded ? k.waitlist : '…', icon: BellRing, to: '/admin/orders' },
     { label: '会员总数', sub: '注册会员', value: failed ? '—' : k.loaded ? k.members : '…', icon: Users, to: '/admin/members' },
   ];

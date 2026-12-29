@@ -29,6 +29,7 @@ import { FOUNDING_YEAR, YEAR_RANGE_TEXT } from './utils/brandConstants';
 import { CURATED_PRODUCTS } from './data/commerce';
 import { ALL_PRODUCTS } from './data/catalogData';
 import { usdInt, parseCnyPrice } from './lib/useCurrency';
+import { MARKETS, marketOfCurrency, hasManualMarket, markManualMarket, suggestionDismissed, dismissSuggestion, fetchIpMarketSuggestion, type Market } from './lib/market';
 import { track } from './lib/track';
 import { prefetchProductCopy } from './data/productCopy';
 
@@ -291,6 +292,18 @@ export default function App() {
     document.documentElement.dataset.currency = currency;
     try { localStorage.setItem('unio_currency', currency); } catch { /* noop */ }
   }, [currency]);
+  // 双市场：手动切换最高优先；IP 只建议（可关闭提示条），永不自动切换/锁死
+  const [marketSuggest, setMarketSuggest] = useState<Market | null>(null);
+  const handleCurrencyChange = (c: 'USD' | 'CNY') => { markManualMarket(); setMarketSuggest(null); setCurrency(c); };
+  useEffect(() => {
+    if (hasManualMarket() || suggestionDismissed()) return;
+    let alive = true;
+    fetchIpMarketSuggestion().then((m) => {
+      if (alive && m && m !== marketOfCurrency(currency)) setMarketSuggest(m);
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.lang = lang;
     try { localStorage.setItem('unio_lang', lang); } catch { /* noop */ }
@@ -304,7 +317,10 @@ export default function App() {
   const { cart, cartTotal } = useCart();
   const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
   const cartUsd = cart.reduce((a, i) => { const c = CURATED_PRODUCTS.find((x) => x.code === i.code); return a + (c ? c.priceUsd : usdInt(parseCnyPrice(i.price))) * i.qty; }, 0);
-  const shipGap = Math.max(0, 49 - cartUsd);
+  const market = marketOfCurrency(currency);
+  const shipThreshold = MARKETS[market].freeShipThreshold;
+  const shipGap = Math.max(0, shipThreshold - (market === 'CN' ? cartTotal : cartUsd));
+  const shipSym = market === 'CN' ? '¥' : '$';
   const [cartToast, setCartToast] = useState(false);
   const prevCartCount = React.useRef(cartCount);
   useEffect(() => {
@@ -380,20 +396,29 @@ export default function App() {
         <BrandOpeningSplash onComplete={() => setShowSplash(false)} />
       )}
 
-      {/* 独立站公告条：包邮门槛 + 发货时效 + 安全支付 */}
+      {/* 独立站公告条：免邮门槛分市场（US $49 / CN ¥299 暂定）+ 发货时效 + 支付 */}
       <div className="bg-[#2c2a26] text-[#d2c4ad] text-center text-[10px] sm:text-xs py-2 px-3 sm:px-4 whitespace-nowrap overflow-hidden text-ellipsis tracking-wide no-print">
         {cartCount > 0 ? (
           <button onClick={() => setCartOpen(true)} className="min-h-[24px] hover:text-[#FAF8F5] transition-colors">
             {shipGap > 0
-              ? (lang === 'zh' ? `购物车还差 $${shipGap % 1 ? shipGap.toFixed(2) : shipGap} 免邮 · 点此查看` : `$${shipGap % 1 ? shipGap.toFixed(2) : shipGap} away from free shipping · View cart`)
-              : (lang === 'zh' ? '已满 $49，本单免邮 · 点此结账' : 'Free shipping unlocked ($49+) · Checkout')}
+              ? (lang === 'zh' ? `购物车还差 ${shipSym}${shipGap % 1 ? shipGap.toFixed(2) : shipGap} 免邮 · 点此查看` : `${shipSym}${shipGap % 1 ? shipGap.toFixed(2) : shipGap} away from free shipping · View cart`)
+              : (lang === 'zh' ? `已满 ${shipSym}${shipThreshold}，本单免邮 · 点此结账` : `Free shipping unlocked (${shipSym}${shipThreshold}+) · Checkout`)}
           </button>
+        ) : market === 'CN' ? (
+          '满 ¥299 包邮（暂定）· GC-MS 实验室检测 · 每批次 COA 归档 · 微信/支付宝即将开通，暂时线下支付'
         ) : (<>
         {lang !== 'zh' && 'Free shipping over $49 · GC-MS lab-tested · COA on file · Secure PayPal checkout'}
         {lang === 'bi' && <span className="hidden sm:inline text-[#b4aca2]">　满 $49 包邮 · 中国发货</span>}
         {lang === 'zh' && '满 $49 包邮 · GC-MS 实验室检测 · 每批次 COA 归档 · PayPal 安全支付'}
         </>)}
       </div>
+      {marketSuggest && (
+        <div className="bg-[#efe7d8] text-[#5c4f38] text-center text-[11px] sm:text-xs py-2 px-3 flex items-center justify-center gap-3 no-print" role="status">
+          <span>{marketSuggest === 'CN' ? '检测到您在中国，切换到中国市场（¥ 人民币）？' : 'Looks like you are outside China — switch to US market (USD)?'}</span>
+          <button className="min-h-[32px] px-3 rounded-full bg-[#2c2a26] text-[#d2c4ad] font-semibold" onClick={() => handleCurrencyChange(MARKETS[marketSuggest].currency)}>{marketSuggest === 'CN' ? '切换到中国 ¥' : 'Switch to US $'}</button>
+          <button className="min-h-[32px] px-2 underline underline-offset-2" onClick={() => { dismissSuggestion(); setMarketSuggest(null); }}>{marketSuggest === 'CN' ? '不用了' : 'No thanks'}</button>
+        </div>
+      )}
 
       {/* Top Header（直接挂根容器，sticky 才能相对视口固定） */}
       <Header
@@ -408,7 +433,7 @@ export default function App() {
         lang={lang}
         onLangChange={setLang}
         currency={currency}
-        onCurrencyChange={setCurrency}
+        onCurrencyChange={handleCurrencyChange}
       />
 
       {/* Floating Social & Fast Access Dock */}
@@ -676,7 +701,7 @@ export default function App() {
       {/* 加购成功提示 */}
       {cartToast && !cartOpen && (
         <div className="fixed z-[115] left-1/2 -translate-x-1/2 bottom-40 lg:bottom-24 flex items-center gap-3 pl-4 pr-2 py-2.5 rounded-full bg-[#2c2a26]/88 glass-pill text-[#f6f2eb] no-print max-w-[calc(100vw-2rem)]">
-          <span className="text-sm truncate">{(() => { const usd = cart.reduce((a,i)=>{const c=CURATED_PRODUCTS.find((x)=>x.code===i.code);return a+(c?c.priceUsd:usdInt(parseCnyPrice(i.price)))*i.qty;},0); const gap = Math.max(0, 49 - usd); return lang==='en' ? `Added (${cartCount})${gap > 0 ? ` · $${gap % 1 ? gap.toFixed(2) : gap} away from free shipping` : ' · Free shipping unlocked'}` : `已加入（共 ${cartCount} 件）${gap > 0 ? ` · 再加 $${gap % 1 ? gap.toFixed(2) : gap} 免邮` : ' · 已免邮'}`; })()}</span>
+          <span className="text-sm truncate">{(() => { const usd = cart.reduce((a,i)=>{const c=CURATED_PRODUCTS.find((x)=>x.code===i.code);return a+(c?c.priceUsd:usdInt(parseCnyPrice(i.price)))*i.qty;},0); const gap = Math.max(0, shipThreshold - (market === 'CN' ? cartTotal : usd)); return lang==='en' ? `Added (${cartCount})${gap > 0 ? ` · ${shipSym}${gap % 1 ? gap.toFixed(2) : gap} away from free shipping` : ' · Free shipping unlocked'}` : `已加入（共 ${cartCount} 件）${gap > 0 ? ` · 再加 ${shipSym}${gap % 1 ? gap.toFixed(2) : gap} 免邮` : ' · 已免邮'}`; })()}</span>
           <button
             onClick={() => { setCartToast(false); setCartOpen(true); }}
             className="px-4 min-h-[44px] rounded-full bg-[#D75437] text-white text-sm font-bold hover:bg-[#c4452a] transition-colors shrink-0"

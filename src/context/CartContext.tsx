@@ -20,7 +20,7 @@ interface CartContextValue {
   clearCart: () => void;
   cartTotal: number;
   orders: Order[];
-  submitOrder: (wechatId: string, items?: CartItem[], note?: string, discount?: number) => Order | null;
+  submitOrder: (wechatId: string, items?: CartItem[], note?: string, discount?: number, meta?: { currency?: 'USD' | 'CNY'; market?: 'US' | 'CN'; paymentMethod?: 'paypal' | 'offline' | 'waitlist' }) => Order | null;
   updateOrderStatus: (orderId: string, status: OrderStatus, trackingNumber?: string) => void;
 }
 
@@ -68,6 +68,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           status: (r.status || 'pending') as OrderStatus,
           trackingNumber: r.tracking_number || undefined,
           note: r.note || undefined,
+          currency: r.currency || undefined,
           createdAt: r.created_at || new Date().toISOString(),
         }));
         if (mounted) {
@@ -118,7 +119,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return sum + price * i.qty;
   }, 0);
 
-  const submitOrder = (wechatId: string, items?: CartItem[], note?: string, discount?: number): Order | null => {
+  const submitOrder = (wechatId: string, items?: CartItem[], note?: string, discount?: number, meta?: { currency?: 'USD' | 'CNY'; market?: 'US' | 'CN'; paymentMethod?: 'paypal' | 'offline' | 'waitlist' }): Order | null => {
     // 支持直接传入 items 提交（心愿单直提模式，不经购物车）；缺省用购物车
     const submitItems = items ?? cart;
     if (submitItems.length === 0) return null;
@@ -135,6 +136,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       wechatId,
       status: 'pending',
       note,
+      // 双市场：下单瞬间锁定市场与成交币种，事后切换/改价不影响本单
+      currency: meta?.currency,
+      market: meta?.market,
+      paymentMethod: meta?.paymentMethod,
       createdAt: new Date().toISOString(),
     };
     setOrders((prev) => [order, ...prev]);
@@ -153,6 +158,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           status: order.status,
           tracking_number: order.trackingNumber || null,
           note: order.note || null,
+          // currency 列已由订单字段 migration 落库；市场/支付方式记在 note 前缀快照
+          currency: order.currency || null,
           user_id: uid,
         });
         if (error) console.warn('orders insert skipped:', error.message);

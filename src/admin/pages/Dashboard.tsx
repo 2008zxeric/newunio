@@ -100,7 +100,7 @@ export default function AdminDashboard() {
         financeRecordService.getDashboardStats(),
         reviewService.countPending().catch(() => 0),
         Promise.resolve(
-          supabase.from('orders').select('status,note,total_price,created_at').gte('created_at', since30).limit(1000)
+          supabase.from('orders').select('status,note,total_price,created_at,currency').gte('created_at', since30).limit(1000)
         ).catch(() => ({ data: null, error: new Error('orders') } as any)),
       ]);
       setAllProducts(products);
@@ -121,7 +121,7 @@ export default function AdminDashboard() {
         attention: products.filter(needsAttention).length,
         stockNotice: products.filter(needsStockNotice).length,
         toShip: toShipRows.length,
-        toVerify: rows.filter((o: any) => o.status === 'pending' && String(o.note || '').includes('PayPal 已付款')).length,
+        toVerify: rows.filter((o: any) => o.status === 'pending' && (String(o.note || '').includes('PayPal 已付款') || String(o.note || '').includes('线下支付待核销'))).length,
         pendingReviews,
         oldestToShipHours,
       });
@@ -285,7 +285,7 @@ export default function AdminDashboard() {
     (['paid', 'prepared', 'shipped', 'delivered'].includes(o.status) || String(o.note || '').includes('PayPal 已付款'));
   const rangeRows = orderRows.filter((o) => Date.now() - new Date(o.created_at).getTime() <= kpiDays * 864e5);
   const rangePaid = rangeRows.filter(isPaidRow);
-  const rangeRevenueCny = rangePaid.reduce((sum, o) => sum + (Number(o.total_price) || 0), 0);
+  const rangeRevenueCny = rangePaid.filter((o) => o.currency !== 'USD').reduce((sum, o) => sum + (Number(o.total_price) || 0), 0); // USD 单不进人民币合计
   const rangePaypalUsd = rangePaid.reduce((sum, o) => sum + parsePaypalUsd(o.note), 0);
   const trendPoints: TrendPoint[] = (() => {
     const byDay = new Map<string, TrendPoint>();
@@ -297,7 +297,7 @@ export default function AdminDashboard() {
     orderRows.filter(isPaidRow).forEach((o) => {
       const key = String(o.created_at).slice(0, 10);
       const cur = byDay.get(key);
-      if (cur) { cur.revenueCny += Number(o.total_price) || 0; cur.orders += 1; }
+      if (cur) { if (o.currency !== 'USD') cur.revenueCny += Number(o.total_price) || 0; cur.orders += 1; }
     });
     return [...byDay.values()];
   })();
@@ -583,8 +583,8 @@ export default function AdminDashboard() {
         {[
           {
             label: `${kpiDays === 1 ? '今日' : `近${kpiDays}天`}销售额`,
-            value: ordersFailed ? '加载失败' : ordersLoaded ? `¥${rangeRevenueCny.toLocaleString()}` : '…',
-            sub: rangePaypalUsd > 0 ? `人民币口径 · PayPal 实收 $${rangePaypalUsd.toFixed(2)}` : '人民币口径 · 已付款订单',
+            value: ordersFailed ? '加载失败' : ordersLoaded ? `¥${rangeRevenueCny.toLocaleString()} / $${rangePaypalUsd.toFixed(2)}` : '…',
+            sub: '分币种汇总不混加 · 中国 CNY / 美国 USD',
             to: '/admin/orders', alert: false,
           },
           {

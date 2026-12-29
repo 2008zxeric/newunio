@@ -572,6 +572,11 @@ const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, 
         <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium shrink-0 ${STATUS_META[o.status].color}`}>
           {STATUS_META[o.status].label}
         </span>
+        {(o.currency || String(o.note || '').includes('线下支付待核销')) && (
+          <span className="text-[10px] px-2 py-0.5 rounded-full border border-line bg-ink/5 text-muted font-medium shrink-0">
+            {o.currency === 'USD' ? '美国 · USD' : '中国 · CNY'}{String(o.note || '').includes('线下支付待核销') ? ' · 线下待核销' : ''}
+          </span>
+        )}
         <span className="font-bold text-sm tabular-nums shrink-0">
           {p.amountUsd != null ? `$${p.amountUsd.toFixed(2)}` : `¥${o.totalPrice.toFixed(2)}`}
         </span>
