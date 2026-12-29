@@ -3,6 +3,7 @@
 // 警告 = 可上架，清单黄标留痕。存量已在售商品不追溯，只拦新建发布与重新上架。
 import type { Product } from '../../lib/database.types';
 import { PRICE_FIELDS, PRICE_FIELD_LABELS, type PriceField } from './productAttention';
+import { scanClaims } from '../../lib/paymentCompliance';
 
 export interface ChecklistIssue {
   level: 'blocking' | 'warning';
@@ -86,7 +87,7 @@ export function seriesMedianPerMl(
   return { median: median(perMl), sampleSize: perMl.length };
 }
 
-const CLAIM_WORDS = ['治疗', '治愈', '疗效', '抗癌', '降血压', '降血糖', '消炎杀菌', '药用', '根治'];
+// 禁用词表与全站合规扫描共用 lib/paymentCompliance CLAIM_WORDS（中英）
 
 export function checkProduct(
   draft: ChecklistDraft,
@@ -178,9 +179,8 @@ export function checkProduct(
   if (!draft.scientific_name?.trim()) warn('scientific_name', '缺拉丁学名，专业感打折', 1, 'scientific_name');
   if (!draft.origin?.trim()) warn('origin', '缺产地', 1, 'origin');
   if (!draft.short_desc?.trim()) warn('short_desc', '缺短描述，卡片卖点空白', 1, 'short_desc');
-  const benefitsText = Array.isArray(draft.benefits) ? draft.benefits.join(' ') : String(draft.benefits || '');
-  const claim = CLAIM_WORDS.find(w => benefitsText.includes(w) || String(draft.short_desc || '').includes(w));
-  if (claim) warn('claim', `功效文案含「${claim}」等医疗宣称词，合规风险，请改成体验描述`, 3, 'benefits');
+  const claimHits = scanClaims(draft as any);
+  if (claimHits.length) warn('claim', `文案含医疗宣称词「${[...new Set(claimHits.map(h => h.word))].join('、')}」（${[...new Set(claimHits.map(h => h.field))].join('/')}），合规风险，请改成体验描述`, 3, 'benefits');
 
   return { blocking, warnings, seriesMedianPerMl: med, medianSampleSize: sampleSize };
 }
