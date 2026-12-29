@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollText, Clock, User, Package, Globe, Image, Type, Star, Shield, Settings, RotateCcw } from 'lucide-react';
+import { EmptyState } from '../components/EmptyState';
+import { SkTable } from '../components/Skeleton';
+import { Clock, User, Package, Globe, Image, Type, Star, Shield, Settings, RotateCcw } from 'lucide-react';
 import { auditLogService } from '../../lib/auth';
 import type { AuditLog } from '../../lib/database.types';
 
@@ -79,12 +81,9 @@ export default function AuditLogPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-20 text-slate-500">加载中...</div>
+        <div className="bg-white rounded-xl border border-slate-200"><SkTable cols={5} rows={6} /></div>
       ) : logs.length === 0 ? (
-        <div className="text-center py-20 text-slate-400">
-          <ScrollText size={56} className="mx-auto mb-4 opacity-30" />
-          <p className="text-base">暂无操作日志</p>
-        </div>
+        <EmptyState title="暂无操作日志" hint="后台关键操作（上下架、改价、发货等）会自动记录在这里，便于追溯。" />
       ) : (
         <div className="rounded-xl bg-white border border-slate-200 overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-200">
           <div className="overflow-x-auto">

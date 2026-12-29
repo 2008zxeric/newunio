@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
+import { SkTable } from '../components/Skeleton';
 import {
   Plus, Search, Edit2, Trash2, Globe,
   ToggleLeft, ToggleRight, X, ChevronDown, ChevronRight,
@@ -351,12 +352,7 @@ export default function AdminCountries() {
 
       {/* 加载状态 */}
       {loading && (
-        <div className="flex items-center justify-center h-64">
-          <div className="flex items-center gap-3 text-[#6B856B]">
-            <RefreshCw size={20} className="animate-spin" />
-            <span>加载国家数据中...</span>
-          </div>
-        </div>
+        <div className="bg-white rounded-2xl border border-[#E0ECE0]"><SkTable cols={4} rows={6} /></div>
       )}
 
       {/* 错误状态 */}

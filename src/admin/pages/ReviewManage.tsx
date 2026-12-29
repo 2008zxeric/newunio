@@ -6,8 +6,10 @@
  */
 
 import { useEffect, useState, useCallback } from 'react';
+import { EmptyState } from '../components/EmptyState';
+import { SkTable } from '../components/Skeleton';
 import {
-  MessageCircle, CheckCircle, XCircle, Clock, RefreshCw,
+  CheckCircle, XCircle, Clock, RefreshCw,
   ChevronDown, Loader2, Eye, EyeOff, MapPin
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
@@ -131,9 +133,9 @@ export default function ReviewManage() {
   return (
     <div className="space-y-6">
       {/* 顶部标题 */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold text-slate-800 bg-gradient-to-r from-emerald-600 to-emerald-500 bg-clip-text text-transparent flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 bg-gradient-to-r from-emerald-600 to-emerald-500 bg-clip-text text-transparent flex items-center gap-2">
             评价审核
             {pendingCount > 0 && (
               <span className="text-sm px-2.5 py-1 rounded-full font-bold bg-amber-100 text-amber-600">
@@ -153,7 +155,7 @@ export default function ReviewManage() {
       </div>
 
       {/* 状态统计卡片 */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {(['pending', 'approved', 'rejected'] as const).map(s => {
           const cfg = STATUS_CONFIG[s];
           const Icon = cfg.icon;
@@ -200,16 +202,12 @@ export default function ReviewManage() {
 
       {/* 评价列表 */}
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 size={24} className="animate-spin text-[#4A7C59]" />
-        </div>
+        <div className="bg-white rounded-2xl border border-[#E0ECE0]"><SkTable cols={4} rows={5} /></div>
       ) : reviews.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 rounded-2xl bg-[#F4F7F4]">
-          <MessageCircle size={32} className="text-[#9AAA9A] mb-3" />
-          <p className="text-sm text-[#9AAA9A]">
-            {filter === 'pending' ? '暂无待审核评价' : '暂无评价'}
-          </p>
-        </div>
+        <EmptyState
+          title={filter === 'pending' ? '暂无待审核评价' : '暂无评价'}
+          hint={filter === 'pending' ? '新评价提交后会出现在这里，通过后才在产品页公开展示。' : '切换上方状态筛选，或等前台用户提交评价。'}
+        />
       ) : (
         <div className="space-y-3">
           {reviews.map(review => {

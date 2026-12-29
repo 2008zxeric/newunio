@@ -363,6 +363,7 @@ export default function ProductWizard() {
               <button
                 onClick={() => setStep(n)}
                 aria-current={step === n ? 'step' : undefined}
+                aria-label={`第 ${n} 步 ${label}${stepBlocking > 0 ? `，${stepBlocking} 项阻断待处理` : ''}`}
                 className={`w-full flex items-center justify-center gap-1.5 px-1 py-2.5 rounded-control text-xs sm:text-sm font-medium transition-colors ${
                   step === n
                     ? 'bg-ink text-cream'
@@ -371,10 +372,17 @@ export default function ProductWizard() {
                       : 'bg-paper border border-line text-muted hover:text-ink'
                 }`}
               >
-                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0 ${
-                  step === n ? 'bg-gold text-ink' : stepBlocking > 0 ? 'bg-bad text-white' : 'bg-ink/10'
-                }`}>
-                  {stepBlocking > 0 && step !== n ? stepBlocking : n}
+                <span className="relative shrink-0">
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] ${
+                    step === n ? 'bg-gold text-ink' : stepBlocking > 0 ? 'bg-bad/15 text-bad' : 'bg-ink/10'
+                  }`}>
+                    {n}
+                  </span>
+                  {stepBlocking > 0 && (
+                    <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-bad text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-paper">
+                      {stepBlocking}
+                    </span>
+                  )}
                 </span>
                 <span className="truncate hidden sm:inline">{label}</span>
                 <span className="truncate sm:hidden">{label.slice(0, 2)}</span>
