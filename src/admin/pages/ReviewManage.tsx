@@ -181,12 +181,12 @@ export default function ReviewManage() {
       </div>
 
       {/* 筛选 tab */}
-      <div className="flex gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
         {(['all', 'pending', 'approved', 'rejected'] as const).map(s => (
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+            className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
               filter === s
                 ? 'bg-[#1A2E1A] text-white'
                 : 'text-[#5C725C] border border-[#E0ECE0] hover:bg-[#F4F7F4]'
