@@ -437,8 +437,8 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         tag: p.element || p.category || '元境精油',
         shortDesc: p.short_desc || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.shortDesc || p.description?.slice(0, 30) || '有机萃取，纯素原生气息',
         description: ALL_PRODUCTS.find((cp) => cp.code === p.code)?.shortDesc || p.short_desc || '',
-        coaNumber: `UNIO-COA-${p.code || '2026'}`,
-        batchTrace: 'GC-MS 测定批次已归档',
+        coaNumber: '', // 真实 COA 以批次文件为准，不伪造编号
+        batchTrace: '',
         // 寻芳人 ERIC 手记（全球寻香感悟 narrative）
         aromatherapistNotes: (window as any).__unioDiaryMap?.[p.code]?.aromatherapistNotes || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.aromatherapistNotes || '',
         isCompound: p.is_compound === true || p.series_code === 'he' || undefined,

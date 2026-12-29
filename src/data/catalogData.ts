@@ -1116,8 +1116,8 @@ export const ALL_PRODUCTS: ProductItem[] = rawCatalogList.map((item, idx) => {
     aliceDiary: defaultAliceDiary,
     userReviews: defaultReviews,
     scentPyramid: { top: '清雅首香 (Top Note)', middle: '丰沛主体 (Middle Note)', base: '沉稳余韵 (Base Note)' },
-    coaNumber: `COA-${item.code.replace(/-/g, '')}-2026`,
-    batchTrace: `UNIO-BATCH-${item.code}-2026A`,
+    coaNumber: '', // 真实 COA 以批次文件为准，不伪造编号
+    batchTrace: '',
     image: item.image,
     isFeatured: item.isFeatured || false
   };

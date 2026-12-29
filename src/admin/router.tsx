@@ -32,6 +32,7 @@ const PicksPage = lazyWithRetry(() => import('./pages/PicksPage'));
 const StockPage = lazyWithRetry(() => import('./pages/StockPage'));
 const SubscribersPage = lazyWithRetry(() => import('./pages/SubscribersPage'));
 const DistributionManage = lazyWithRetry(() => import('./pages/DistributionManage'));
+const BatchManage = lazyWithRetry(() => import('./pages/BatchManage'));
 
 // TextManage 导出多个命名组件 → 用 .then() 转为 default
 const AdminTexts = lazyWithRetry(() => import('./pages/TextManage').then(m => ({ default: m.AdminTexts })));
@@ -82,6 +83,7 @@ export default function AdminRouter() {
           <Route path="banners" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_banners"><AdminBanners /></PermissionGuard></Suspense>} />
           <Route path="texts" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_texts"><AdminTexts /></PermissionGuard></Suspense>} />
           <Route path="recommends" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_recommends"><AdminRecommends /></PermissionGuard></Suspense>} />
+          <Route path="batches" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_inventory"><BatchManage /></PermissionGuard></Suspense>} />
           <Route path="inventory" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_inventory"><AdminInventory /></PermissionGuard></Suspense>} />
           <Route path="dicts" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_dicts"><AdminDicts /></PermissionGuard></Suspense>} />
           <Route path="audit-logs" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_dashboard"><AuditLogPage /></PermissionGuard></Suspense>} />
