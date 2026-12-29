@@ -149,7 +149,7 @@ export const emptyForm = (): ProductForm => ({
   total_cost: '0', total_revenue: '0', total_profit: '0',
   benefits: '', usage: '', narrative: '', alice_lab: '',
   specification: '', xiaohongshu_url: '', similar_ids: '', gallery_urls: '',
-  sort_order: '0', admin_note: '', is_active: true,
+  sort_order: '0', admin_note: '', is_active: false, // UX-5 新建默认草稿，不再默认上架
 });
 
 // 生成临时ID

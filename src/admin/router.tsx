@@ -18,6 +18,7 @@ import { lazyWithRetry } from '../lib/lazyWithRetry';
 const loadDashboard = () => import('./pages/Dashboard');
 const Dashboard = lazyWithRetry(loadDashboard);
 const AdminProducts = lazyWithRetry(() => import('./pages/ProductList'));
+const ProductWizard = lazyWithRetry(() => import('./pages/ProductWizard'));
 const AdminCountries = lazyWithRetry(() => import('./pages/CountryList'));
 const AdminBanners = lazyWithRetry(() => import('./pages/BannerList'));
 const AdminInventory = lazyWithRetry(() => import('./pages/InventoryManage'));
@@ -69,6 +70,7 @@ export default function AdminRouter() {
         >
           <Route index element={<Suspense fallback={<PageLoader />}><Dashboard /></Suspense>} />
           <Route path="products" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_products"><AdminProducts /></PermissionGuard></Suspense>} />
+          <Route path="products/wizard" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="edit_products"><ProductWizard /></PermissionGuard></Suspense>} />
           <Route path="orders" element={<PermissionGuard action="view_products"><OrderManagement /></PermissionGuard>} />
           <Route path="picks" element={<Suspense fallback={<PageLoader />}><PermissionGuard action="view_products"><PicksPage /></PermissionGuard></Suspense>} />
           <Route path="members" element={<PermissionGuard action="view_products"><MemberManagement /></PermissionGuard>} />

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
 import {
@@ -23,6 +23,7 @@ import { adminTokens } from '../lib/adminTokens';
 import { productIssues, needsAttention, needsStockNotice, blockingIssues, primaryPriceField, PRICE_FIELDS, PRICE_FIELD_LABELS, type PriceField } from '../lib/productAttention';
 import { InlineNumber, InlineText } from '../components/InlineEdit';
 import AttentionQueue from '../components/AttentionQueue';
+import { relistBlockingMessages } from '../lib/productChecklist';
 import { Copy } from 'lucide-react';
 
 import { ProductEditFormV4, emptyForm, genTempId, todayStr, CATEGORY_SERIES_MAP, CATEGORY_TO_ELEMENT, type ProductForm } from './ProductEditForm';
@@ -33,6 +34,7 @@ import { ProductEditFormV4, emptyForm, genTempId, todayStr, CATEGORY_SERIES_MAP,
 
 export default function AdminProducts() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { user, hasPermission } = useAuth();
   const { success, error, warning, info, undoable } = useToast();
   const confirmDialog = useConfirm();
@@ -47,7 +49,8 @@ export default function AdminProducts() {
   const canToggle = hasPermission('toggle_product_status');
 
   // 搜索 & 筛选
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+  useEffect(() => { const q = searchParams.get('q'); if (q) setSearchQuery(q); }, [searchParams]);
   const [filterSeriesCode, setFilterSeriesCode] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
   const [filterCategory, setFilterCategory] = useState('');
@@ -258,11 +261,8 @@ export default function AdminProducts() {
 
   // ---- 操作 ----
   const startCreate = () => {
-    setViewMode('create');
-    setEditingId(null);
-    setForm(emptyForm());
-    setPreviewUrl(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // UX-5：新建走引导上架向导，默认草稿
+    navigate('/admin/products/wizard');
   };
   // 看板「添加产品」直达新建表单（?new=1）
   useEffect(() => {
@@ -528,6 +528,19 @@ export default function AdminProducts() {
   };
 
   const handleToggleActive = async (product: Product) => {
+    // UX-5 自检门：重新上架先过自检，阻断项弹窗列明并直达向导修正；下架不拦
+    if (!product.is_active) {
+      const blocked = relistBlockingMessages(product, products);
+      if (blocked.length > 0) {
+        const goFix = await confirmDialog({
+          title: `「${product.name_cn}」暂不能上架`,
+          description: `自检阻断 ${blocked.length} 项：${blocked.join('；')}`,
+          confirmLabel: '去修正',
+        });
+        if (goFix) navigate(`/admin/products/wizard?id=${product.id}`);
+        return;
+      }
+    }
     try {
       await patchProduct(product, { is_active: !product.is_active }, product.is_active ? '下架' : '上架');
     } catch { /* patchProduct 已回滚+提示 */ }
@@ -535,8 +548,19 @@ export default function AdminProducts() {
 
   // ---- 批量上下架（二次确认 + 审计 + 10 秒撤销）----
   const handleBulkStatus = async (isActive: boolean) => {
-    const targets = selectedProducts.filter(p => p.is_active !== isActive);
+    let targets = selectedProducts.filter(p => p.is_active !== isActive);
     if (targets.length === 0) { warning(`已选商品均已${isActive ? '上架' : '下架'}，无需操作`); return; }
+    // UX-5 自检门：批量上架跳过阻断项并出清单，不整批失败
+    if (isActive) {
+      const blockedList = targets
+        .map(p => ({ p, reasons: relistBlockingMessages(p, products) }))
+        .filter(x => x.reasons.length > 0);
+      if (blockedList.length > 0) {
+        targets = targets.filter(p => !blockedList.some(x => x.p.id === p.id));
+        warning(`自检拦下 ${blockedList.length} 款：${blockedList.map(x => `${x.p.code || x.p.name_cn}（${x.reasons[0]}）`).join('；')}`);
+        if (targets.length === 0) return;
+      }
+    }
     // 确认分级：≤20 款直接执行+撤销 toast；>20 款才二次确认
     if (targets.length > 20 && !(await confirmDialog({ title: `${isActive ? '上架' : '下架'} ${targets.length} 款商品？`, description: isActive ? '上架后前台立即可见。' : '下架后前台立即不可见，执行后 10 秒内可撤销。', confirmLabel: isActive ? '上架' : '下架' }))) return;
     const ids = targets.map(p => p.id);
@@ -612,34 +636,9 @@ export default function AdminProducts() {
     } finally { setBatchBusy(false); }
   };
 
-  // ---- 商品克隆（草稿、库存不复制）----
+  // ---- 商品克隆（UX-5：进向导预填，库存不复制，存草稿/上架才落库）----
   const handleClone = async (product: Product) => {
-    if (!(await confirmDialog({ title: `克隆「${product.name_cn}」？`, description: '生成草稿副本，库存/进销存累计不复制，调整后需手动上架。', confirmLabel: '克隆' }))) return;
-    try {
-      setBatchBusy(true);
-      const existing = new Set(products.map(p => p.code).filter(Boolean));
-      let newCode = product.code ? `${product.code}-COPY` : '';
-      if (newCode) { let i = 2; while (existing.has(newCode)) newCode = `${product.code}-COPY${i++}`; }
-      const full = (await productService.getById(product.id).catch(() => null)) || product;
-      const { id: _id, created_at: _ca, series: _s, country: _c, countries: _cs, similar_products: _sp, series_code: _sc, ...rest } = full as any;
-      const created = await productService.create({
-        ...rest,
-        code: newCode || null,
-        name_cn: `${product.name_cn}（副本）`,
-        display_name: product.display_name ? `${product.display_name}（副本）` : null,
-        is_active: false,
-        total_inbound_ml: 0, total_sales_ml: 0, remaining_ml: 0,
-        total_cost: 0, total_revenue: 0, total_profit: 0,
-        similar_ids: [],
-      });
-      if (user) await writeAuditLog(user.id, 'clone_product', 'product', created.id, {
-        from_code: product.code, to_code: newCode || null, product_name: product.name_cn,
-      });
-      success('已克隆为草稿，调整后手动上架');
-      await loadData();
-      startEdit({ ...product, ...created, series: product.series, series_code: product.series_code } as Product);
-    } catch (err: any) { error('克隆失败：' + (err.message || '未知错误')); }
-    finally { setBatchBusy(false); }
+    navigate(`/admin/products/wizard?clone=${product.id}`);
   };
 
   // ---- 待关注队列模式 ----
@@ -662,6 +661,12 @@ export default function AdminProducts() {
   const queueActivateAndNext = async () => {
     if (!queueProduct) { advanceQueue(); return; }
     if (!queueProduct.is_active && canToggle) {
+      const blocked = relistBlockingMessages(queueProduct, products);
+      if (blocked.length > 0) {
+        warning(`「${queueProduct.name_cn}」自检未过，暂不上架：${blocked[0]}`);
+        advanceQueue();
+        return;
+      }
       try {
         setQueueBusy(true);
         await patchProduct(queueProduct, { is_active: true }, '上架');
