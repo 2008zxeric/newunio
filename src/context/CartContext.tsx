@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { track } from '../lib/track';
 import { parseCnyPrice } from '../lib/useCurrency';
 import { recordCommission } from '../lib/distribution';
+import { redeemCoupon } from '../lib/coupons';
 
 /**
  * 购物车与订单管理（CartContext）
@@ -21,7 +22,7 @@ interface CartContextValue {
   clearCart: () => void;
   cartTotal: number;
   orders: Order[];
-  submitOrder: (wechatId: string, items?: CartItem[], note?: string, discount?: number, meta?: { currency?: 'USD' | 'CNY'; market?: 'US' | 'CN'; paymentMethod?: 'paypal' | 'offline' | 'waitlist'; channel?: 'retail' | 'affiliate' | 'wholesale'; affiliateCode?: string; wholesaleCode?: string }) => Order | null;
+  submitOrder: (wechatId: string, items?: CartItem[], note?: string, discount?: number, meta?: { currency?: 'USD' | 'CNY'; market?: 'US' | 'CN'; paymentMethod?: 'paypal' | 'offline' | 'waitlist'; channel?: 'retail' | 'affiliate' | 'wholesale'; affiliateCode?: string; wholesaleCode?: string; couponCode?: string; couponDiscount?: number; couponSubtotal?: number; couponShippingSaved?: number; shippingFee?: number; revenueAmount?: number; totalOverrideCny?: number }) => Order | null;
   updateOrderStatus: (orderId: string, status: OrderStatus, trackingNumber?: string) => void;
 }
 
@@ -120,7 +121,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return sum + price * i.qty;
   }, 0);
 
-  const submitOrder = (wechatId: string, items?: CartItem[], note?: string, discount?: number, meta?: { currency?: 'USD' | 'CNY'; market?: 'US' | 'CN'; paymentMethod?: 'paypal' | 'offline' | 'waitlist'; channel?: 'retail' | 'affiliate' | 'wholesale'; affiliateCode?: string; wholesaleCode?: string }): Order | null => {
+  const submitOrder = (wechatId: string, items?: CartItem[], note?: string, discount?: number, meta?: { currency?: 'USD' | 'CNY'; market?: 'US' | 'CN'; paymentMethod?: 'paypal' | 'offline' | 'waitlist'; channel?: 'retail' | 'affiliate' | 'wholesale'; affiliateCode?: string; wholesaleCode?: string; couponCode?: string; couponDiscount?: number; couponSubtotal?: number; couponShippingSaved?: number; shippingFee?: number; revenueAmount?: number; totalOverrideCny?: number }): Order | null => {
     // 支持直接传入 items 提交（心愿单直提模式，不经购物车）；缺省用购物车
     const submitItems = items ?? cart;
     if (submitItems.length === 0) return null;
@@ -129,7 +130,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return sum + price * i.qty;
     }, 0);
     // 会员折扣：总价 × 折扣系数（默认 1.0 原价）
-    const finalTotal = discount !== undefined && discount > 0 && discount < 1 ? total * discount : total;
+    const finalTotal = meta?.totalOverrideCny != null ? meta.totalOverrideCny
+      : discount !== undefined && discount > 0 && discount < 1 ? total * discount : total;
     const order: Order = {
       id: 'UO-' + Date.now().toString().slice(-8) + Math.floor(Math.random() * 90 + 10),
       items: submitItems,
@@ -144,6 +146,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       channel: meta?.channel || 'retail',
       affiliateCode: meta?.channel === 'affiliate' ? meta?.affiliateCode : undefined,
       wholesaleCode: meta?.channel === 'wholesale' ? meta?.wholesaleCode : undefined,
+      couponCode: meta?.couponCode,
+      couponDiscount: meta?.couponDiscount,
+      shippingFee: meta?.shippingFee,
+      revenueAmount: meta?.revenueAmount,
       createdAt: new Date().toISOString(),
     };
     setOrders((prev) => [order, ...prev]);
@@ -171,16 +177,38 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           channel: order.channel || 'retail',
           affiliate_code: order.affiliateCode || null,
           wholesale_code: order.wholesaleCode || null,
+          coupon_code: order.couponCode || null,
+          coupon_discount: order.couponDiscount || 0,
+          shipping_fee: order.shippingFee ?? null,
+          revenue_amount: order.revenueAmount ?? null,
         });
         if (error) {
-          const retry = await supabase.from('orders').insert(baseRow);
+          const retry = await supabase.from('orders').insert({
+            ...baseRow,
+            channel: order.channel || 'retail',
+            affiliate_code: order.affiliateCode || null,
+            wholesale_code: order.wholesaleCode || null,
+          });
           error = retry.error;
+          if (error) {
+            const retry2 = await supabase.from('orders').insert(baseRow);
+            error = retry2.error;
+          }
         }
         if (error) console.warn('orders insert skipped:', error.message);
         // 联盟单佣金落账（一单一条；批发单不计佣，服务端再校验）
         if (!error && order.channel === 'affiliate' && order.affiliateCode
             && order.paymentMethod !== 'waitlist') {
           await recordCommission(order.id, order.affiliateCode, order.wechatId);
+        }
+        // 优惠券核销落账（一单一券，服务端复算；批发单前端已拦截不可用券）
+        if (!error && meta?.couponCode && order.paymentMethod !== 'waitlist'
+            && (order.currency === 'USD' || order.currency === 'CNY')) {
+          await redeemCoupon({
+            code: meta.couponCode, orderId: order.id, contact: order.wechatId,
+            currency: order.currency, subtotal: meta.couponSubtotal || 0,
+            shippingSaved: meta.couponShippingSaved || 0,
+          });
         }
       } catch (e) {
         console.warn('orders insert skipped:', (e as any)?.message || e);

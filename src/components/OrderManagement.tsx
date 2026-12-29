@@ -13,6 +13,7 @@ import { assignBatchTrace } from '../lib/batches';
 import { useConfirm } from '../admin/components/ConfirmDialog';
 import { useToast } from '../admin/components/Toast';
 import { useAuth, writeAuditLog } from '../lib/auth';
+import { computeOrderProfit, DEFAULT_PROFIT_CONFIG, ProfitConfig, OrderProfit } from '../lib/orderProfit';
 
 /**
  * 订单管理（后台 UX-4）：状态筛选/搜索 + 待发货队列 + 批量粘贴运单号 +
@@ -84,9 +85,61 @@ export function OrderManagement() {
       carrier: r.carrier || undefined, buyerEmail: r.buyer_email || undefined,
       currency: r.currency || undefined, shippingAddress: r.shipping_address || undefined,
       recipientName: r.recipient_name || undefined,
+      channel: r.channel || undefined,
+      couponCode: r.coupon_code || undefined,
+      couponDiscount: Number(r.coupon_discount || 0),
+      shippingFee: r.shipping_fee != null ? Number(r.shipping_fee) : undefined,
+      revenueAmount: r.revenue_amount != null ? Number(r.revenue_amount) : undefined,
+      refundAmount: Number(r.refund_amount || 0),
     } as Order)));
   };
   useEffect(() => { loadDb(); }, []);
+
+  // 单单利润数据：商品成本（管理员 RPC）+ 佣金台账 + 估算配置，失败静默降级为估算口径
+  const [costByCode, setCostByCode] = useState<Map<string, number>>(new Map());
+  const [commissionByOrder, setCommissionByOrder] = useState<Map<string, { amount: number; currency: string }>>(new Map());
+  const [profitCfg, setProfitCfg] = useState<ProfitConfig>(DEFAULT_PROFIT_CONFIG);
+  useEffect(() => {
+    (async () => {
+      try {
+        const [prod, costs, comm, pcfg] = await Promise.all([
+          supabase.from('products').select('id,code').limit(1000),
+          supabase.rpc('admin_product_costs'),
+          supabase.from('commissions').select('order_id,amount,currency,status').limit(1000),
+          supabase.from('order_profit_config').select('*').eq('id', 1).maybeSingle(),
+        ]);
+        const codeById = new Map(((prod.data || []) as any[]).map((x) => [x.id, x.code]));
+        const cm = new Map<string, number>();
+        if (Array.isArray(costs.data)) (costs.data as any[]).forEach((x) => {
+          const code = codeById.get(x.id);
+          if (code && Number(x.cost_per_liter) > 0) cm.set(code, Number(x.cost_per_liter));
+        });
+        setCostByCode(cm);
+        const km = new Map<string, { amount: number; currency: string }>();
+        ((comm.data || []) as any[]).forEach((x) => {
+          if (x.status !== 'void') km.set(x.order_id, { amount: Number(x.amount || 0), currency: x.currency || 'CNY' });
+        });
+        setCommissionByOrder(km);
+        if (pcfg.data) {
+          const d = pcfg.data as any;
+          setProfitCfg({
+            paypalFeeRate: Number(d.paypal_fee_rate), paypalFeeFixedUsd: Number(d.paypal_fee_fixed_usd),
+            fxUsdCny: Number(d.fx_usd_cny), shipCostUsd: Number(d.ship_cost_usd), shipCostCny: Number(d.ship_cost_cny),
+          });
+        }
+      } catch { /* 利润卡按默认估算口径展示 */ }
+    })();
+  }, []);
+  const profitOf = (o: Order): OrderProfit => computeOrderProfit(o, {
+    costPerLiterByCode: costByCode,
+    commission: commissionByOrder.get(o.id) || null, config: profitCfg,
+  });
+  const saveRefund = async (o: Order, amount: number) => {
+    const { error } = await supabase.from('orders').update({ refund_amount: amount }).eq('id', o.id);
+    if (error) { toast.error(`退款登记失败（migration 20261229040000 未执行？）：${error.message}`); return; }
+    setDbOrders((prev) => prev?.map((x) => (x.id === o.id ? { ...x, refundAmount: amount } : x)) ?? prev);
+    toast.success(`订单 ${o.id} 退款已登记`);
+  };
 
   const orders = useMemo(() => {
     if (!dbOrders) return localOrders;
@@ -370,6 +423,8 @@ export function OrderManagement() {
         <AnimatePresence>
           {filtered.map((order) => (
             <OrderItem key={order.id} order={order}
+              profit={expandedId === order.id ? profitOf(order) : null}
+              onSaveRefund={(amt) => saveRefund(order, amt)}
               expanded={expandedId === order.id}
               onToggle={() => setExpandedId(expandedId === order.id ? null : order.id)}
               onUpdate={handleUpdate}
@@ -544,11 +599,14 @@ function ShipModal({ draft: d, mode, busy, carrierSupported, onChange, onClose, 
   );
 }
 
-const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, onUpdate, onShip, onMail }: {
+const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, onUpdate, onShip, onMail, profit, onSaveRefund }: {
   order: Order; expanded: boolean; onToggle: () => void;
   onUpdate: (id: string, status: OrderStatus) => Promise<boolean>;
   onShip: () => void; onMail: () => void;
+  profit: OrderProfit | null;
+  onSaveRefund: (amount: number) => void;
 }) {
+  const [refundInput, setRefundInput] = useState('');
   const currentStep = FLOW.indexOf(o.status);
   const p = parseOrderNote(o);
   const stuck = isStuck(o);
@@ -639,6 +697,44 @@ const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, 
             {stuck && <div className="flex gap-2 text-bad font-semibold"><dt className="shrink-0 inline-flex items-center gap-1"><Clock size={12} />等待</dt><dd>已等 {Math.floor(waitHours(o))} 小时，超 24 小时请优先处理</dd></div>}
             {o.note && <div className="flex gap-2 sm:col-span-2"><dt className="text-muted shrink-0">备注</dt><dd className="break-all">{o.note}</dd></div>}
           </dl>
+
+          {profit && (
+            <div className="bg-ink/[0.03] rounded-control p-3 space-y-1.5">
+              <p className="text-xs font-semibold">单单利润（{profit.currency} · 估算口径）</p>
+              <div className="flex justify-between text-xs">
+                <span className="text-muted">实收收入</span>
+                <span className="font-medium tabular-nums">{profit.currency === 'USD' ? '$' : '¥'}{profit.revenue.toFixed(2)}</span>
+              </div>
+              {profit.lines.map((l) => (
+                <div key={l.label} className="flex justify-between text-xs">
+                  <span className="text-muted">− {l.label}{l.note ? `（${l.note}）` : ''}</span>
+                  <span className="tabular-nums">{profit.currency === 'USD' ? '$' : '¥'}{l.amount.toFixed(2)}</span>
+                </div>
+              ))}
+              <div className="flex justify-between text-sm pt-1.5 border-t border-line">
+                <span className="font-semibold">估算利润{profit.marginRate != null ? `（利润率 ${(profit.marginRate * 100).toFixed(1)}%）` : ''}</span>
+                <span className={`font-bold tabular-nums ${profit.profit >= 0 ? 'text-ok' : 'text-bad'}`}>
+                  {profit.currency === 'USD' ? '$' : '¥'}{profit.profit.toFixed(2)}
+                </span>
+              </div>
+              {profit.caveats.length > 0 && (
+                <p className="text-[11px] text-muted leading-relaxed">口径：{profit.caveats.join('；')}</p>
+              )}
+              <div className="flex items-center gap-2 pt-1">
+                <input value={refundInput} onChange={(e) => setRefundInput(e.target.value)}
+                  type="number" min="0" step="0.01" placeholder={`登记退款（${profit.currency}）`}
+                  className="px-2.5 py-2 rounded-control border border-line bg-paper text-xs w-36 min-h-[44px]" />
+                <button disabled={!(Number(refundInput) >= 0) || refundInput === ''}
+                  onClick={() => { onSaveRefund(Number(refundInput)); setRefundInput(''); }}
+                  className="px-3 min-h-[44px] rounded-control border border-line bg-paper text-xs font-semibold disabled:opacity-40">
+                  保存退款
+                </button>
+                {Number(o.refundAmount || 0) > 0 && (
+                  <span className="text-[11px] text-muted">已登记退款 {profit.currency === 'USD' ? '$' : '¥'}{Number(o.refundAmount).toFixed(2)}</span>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {o.status === 'paid' && <ActionBtn primary onClick={onShip}><Truck size={14} /> 直接发货</ActionBtn>}
