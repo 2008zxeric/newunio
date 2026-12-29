@@ -281,6 +281,7 @@ export default function App() {
     } catch { return !getProductCodeFromHash(); }
   });
   const [cartOpen, setCartOpen] = useState<boolean>(false);
+  const [cartAutoCheckout, setCartAutoCheckout] = useState<boolean>(false);
   // 语言模式：bi=中英同现（默认）/ zh=纯中文 / en=纯英文
   const [lang, setLang] = useState<'bi' | 'zh' | 'en'>(() => {
     try { return (localStorage.getItem('unio_lang') as 'bi' | 'zh' | 'en') || 'en'; } catch { return 'en'; }
@@ -294,7 +295,12 @@ export default function App() {
   }, [currency]);
   // 双市场：手动切换最高优先；IP 只建议（可关闭提示条），永不自动切换/锁死
   const [marketSuggest, setMarketSuggest] = useState<Market | null>(null);
-  const handleCurrencyChange = (c: 'USD' | 'CNY') => { markManualMarket(); setMarketSuggest(null); setCurrency(c); };
+  const handleCurrencyChange = (c: 'USD' | 'CNY') => {
+    markManualMarket(); setMarketSuggest(null);
+    document.documentElement.dataset.currency = c; // 同步落 dataset，公告/价格即时刷新不需刷新页面
+    window.dispatchEvent(new CustomEvent('unio-currency-change', { detail: c }));
+    setCurrency(c);
+  };
   useEffect(() => {
     if (hasManualMarket() || suggestionDismissed()) return;
     let alive = true;
@@ -397,7 +403,7 @@ export default function App() {
       )}
 
       {/* 独立站公告条：免邮门槛分市场（US $49 / CN ¥299 暂定）+ 发货时效 + 支付 */}
-      <div className="bg-[#2c2a26] text-[#d2c4ad] text-center text-[10px] sm:text-xs py-2 px-3 sm:px-4 whitespace-nowrap overflow-hidden text-ellipsis tracking-wide no-print">
+      <div key={market} className="bg-[#2c2a26] text-[#d2c4ad] text-center text-[10px] sm:text-xs py-2 px-3 sm:px-4 whitespace-nowrap overflow-hidden text-ellipsis tracking-wide no-print">
         {cartCount > 0 ? (
           <button onClick={() => setCartOpen(true)} className="min-h-[24px] hover:text-[#FAF8F5] transition-colors">
             {shipGap > 0
@@ -405,7 +411,7 @@ export default function App() {
               : (lang === 'zh' ? `已满 ${shipSym}${shipThreshold}，本单免邮 · 点此结账` : `Free shipping unlocked (${shipSym}${shipThreshold}+) · Checkout`)}
           </button>
         ) : market === 'CN' ? (
-          '满 ¥299 包邮（暂定）· GC-MS 实验室检测 · 每批次 COA 归档 · 微信/支付宝即将开通，暂时线下支付'
+          '满 ¥299 包邮（暂定）· 未满运费 ¥86（暂定）· GC-MS 实验室检测 · 微信/支付宝即将开通，暂时线下支付'
         ) : (<>
         {lang !== 'zh' && 'Free shipping over $49 · GC-MS lab-tested · COA on file · Secure PayPal checkout'}
         {lang === 'bi' && <span className="hidden sm:inline text-[#b4aca2]">　满 $49 包邮 · 中国发货</span>}
@@ -683,7 +689,7 @@ export default function App() {
       {/* 悬浮购物车入口：有商品时常驻右下角，随时可结算 */}
       {cartCount > 0 && !cartOpen && (
         <button
-          onClick={() => setCartOpen(true)}
+          onClick={() => { setCartAutoCheckout(true); setCartOpen(true); }}
           className="fixed z-[110] right-4 bottom-24 lg:bottom-8 flex items-center gap-2 pl-4 pr-5 py-3.5 rounded-full bg-[#D75437]/92 glass-pill text-white hover:bg-[#c4452a] active:scale-95 transition-all no-print"
           aria-label="打开购物车结算"
         >
@@ -703,7 +709,7 @@ export default function App() {
         <div className="fixed z-[115] left-1/2 -translate-x-1/2 bottom-40 lg:bottom-24 flex items-center gap-3 pl-4 pr-2 py-2.5 rounded-full bg-[#2c2a26]/88 glass-pill text-[#f6f2eb] no-print max-w-[calc(100vw-2rem)]">
           <span className="text-sm truncate">{(() => { const usd = cart.reduce((a,i)=>{const c=CURATED_PRODUCTS.find((x)=>x.code===i.code);return a+(c?c.priceUsd:usdInt(parseCnyPrice(i.price)))*i.qty;},0); const gap = Math.max(0, shipThreshold - (market === 'CN' ? cartTotal : usd)); return lang==='en' ? `Added (${cartCount})${gap > 0 ? ` · ${shipSym}${gap % 1 ? gap.toFixed(2) : gap} away from free shipping` : ' · Free shipping unlocked'}` : `已加入（共 ${cartCount} 件）${gap > 0 ? ` · 再加 ${shipSym}${gap % 1 ? gap.toFixed(2) : gap} 免邮` : ' · 已免邮'}`; })()}</span>
           <button
-            onClick={() => { setCartToast(false); setCartOpen(true); }}
+            onClick={() => { setCartToast(false); setCartAutoCheckout(true); setCartOpen(true); }}
             className="px-4 min-h-[44px] rounded-full bg-[#D75437] text-white text-sm font-bold hover:bg-[#c4452a] transition-colors shrink-0"
           >
             {lang==='en'?'Checkout':'去结算'}
@@ -726,7 +732,8 @@ export default function App() {
         {(CartDrawer) => (
           <CartDrawer
             open={cartOpen}
-            onClose={() => { setCartOpen(false); setDirectCheckoutItems(null); }}
+            onClose={() => { setCartOpen(false); setCartAutoCheckout(false); setDirectCheckoutItems(null); }}
+            autoCheckout={cartAutoCheckout}
             wishlistCodes={wishlistCodes}
             onRemoveWishlist={removeWishlistItems}
             checkoutItems={directCheckoutItems}

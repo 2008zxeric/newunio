@@ -18,7 +18,9 @@ export function useCurrency(): Currency {
     sync();
     const obs = new MutationObserver(sync);
     obs.observe(el, { attributes: true, attributeFilter: ['data-currency'] });
-    return () => obs.disconnect();
+    const onEvent = (e: Event) => setCur(((e as CustomEvent).detail as Currency) || 'USD');
+    window.addEventListener('unio-currency-change', onEvent);
+    return () => { obs.disconnect(); window.removeEventListener('unio-currency-change', onEvent); };
   }, []);
   return cur;
 }
