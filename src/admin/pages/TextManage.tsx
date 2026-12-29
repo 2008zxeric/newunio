@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SkTable } from '../components/Skeleton';
 import { Type, X, Save, Plus, Edit2, Trash2, ToggleLeft, ToggleRight, Star } from 'lucide-react';
 import { siteTextService, bannerService, recommendService } from '../../lib/dataService';
 import { useToast } from '../components/Toast';
@@ -129,7 +130,7 @@ export function AdminTexts() {
 
       {/* 文字列表 */}
       {loading ? (
-        <div className="text-center py-20 text-[#6B856B]">加载中...</div>
+        <div className="bg-white rounded-2xl border border-[#E0ECE0]"><SkTable cols={4} rows={6} /></div>
       ) : texts.length === 0 ? (
         <div className="text-center py-16 text-[#8AA08A]">
           <Type size={48} className="mx-auto mb-4 opacity-30" />
