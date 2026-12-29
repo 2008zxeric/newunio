@@ -13,13 +13,13 @@ export interface MarketConfig {
   /** 免邮门槛（本市场币种）；CN ¥299 为暂定值，文案须标注「暂定」待老板拍板 */
   freeShipThreshold: number;
   thresholdTentative: boolean;
-  /** 未满门槛运费（本市场币种）；null=下单时确认，不臆造金额 */
+  /** 未满门槛运费（本市场币种）；CN ¥86 为暂定值，文案须标注「暂定」 */
   shipFee: number | null;
 }
 
 export const MARKETS: Record<Market, MarketConfig> = {
   US: { market: 'US', currency: 'USD', freeShipThreshold: 49, thresholdTentative: false, shipFee: 12 },
-  CN: { market: 'CN', currency: 'CNY', freeShipThreshold: 299, thresholdTentative: true, shipFee: null },
+  CN: { market: 'CN', currency: 'CNY', freeShipThreshold: 299, thresholdTentative: true, shipFee: 86 }, // 未满运费 ¥86 暂定，文案须标注
 };
 
 export const marketOfCurrency = (c: Currency): Market => (c === 'CNY' ? 'CN' : 'US');
