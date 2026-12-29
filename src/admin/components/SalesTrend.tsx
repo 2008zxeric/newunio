@@ -33,7 +33,7 @@ export function SalesTrend({ points, loaded, failed }: { points: TrendPoint[]; l
   return (
     <div className="bg-white rounded-card p-4 h-full" style={{ border: `1px solid ${adminTokens.border}` }}>
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-xs font-bold" style={{ color: adminTokens.ink }}>近30天销售额趋势</p>
+        <p className="text-xs font-bold" style={{ color: adminTokens.inkText }}>近30天销售额趋势</p>
         <p className="text-[10px] tabular-nums" style={{ color: adminTokens.muted }}>
           人民币口径 · 合计 ¥{total.toLocaleString()}
         </p>
@@ -50,7 +50,7 @@ export function SalesTrend({ points, loaded, failed }: { points: TrendPoint[]; l
         <>
           <svg viewBox="0 0 560 140" className="w-full h-[140px] mt-2" role="img" aria-label={`近30天销售额趋势，最高单日 ¥${max.toLocaleString()}`}>
             <line x1="8" y1="132" x2="552" y2="132" stroke={adminTokens.border} strokeWidth="1" />
-            {path && <path d={path} fill="none" stroke={adminTokens.ink} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+            {path && <path d={path} fill="none" stroke={adminTokens.inkText} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
             {dots.map(({ cx, cy, p }) => (
               <circle key={p.date} cx={cx} cy={cy} r="3" fill={adminTokens.amber}>
                 <title>{p.date}：¥{p.revenueCny.toLocaleString()} · {p.orders} 单</title>
