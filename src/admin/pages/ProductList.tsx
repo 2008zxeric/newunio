@@ -21,7 +21,7 @@ import ProfitReportView from '../components/ProfitReportView';
 import ImageUploadField from '../components/ImageUploadField';
 import { Perm } from '../components/PermissionGuard';
 import { adminTokens } from '../lib/adminTokens';
-import { productIssues, needsAttention, PRICE_FIELDS, PRICE_FIELD_LABELS, type PriceField } from '../lib/productAttention';
+import { productIssues, needsAttention, needsStockNotice, blockingIssues, PRICE_FIELDS, PRICE_FIELD_LABELS, type PriceField } from '../lib/productAttention';
 import { Copy } from 'lucide-react';
 import { PRODUCT_EN_FULL } from '../../data/productEnFull';
 
@@ -274,6 +274,7 @@ export default function AdminProducts() {
   // ---- P0 第二批：多选 / 待关注 / 批量操作 / 导入预览 / 撤销 ----
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [attentionOnly, setAttentionOnly] = useState(searchParams.get('attention') === '1');
+  const [stockNoticeOnly, setStockNoticeOnly] = useState(searchParams.get('attention') === 'stock');
   const [batchBusy, setBatchBusy] = useState(false);
   const [undoBanner, setUndoBanner] = useState<{ text: string; undo: () => Promise<void> } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -324,6 +325,12 @@ export default function AdminProducts() {
   useEffect(() => {
     if (searchParams.get('attention') === '1') {
       setAttentionOnly(true);
+      setStockNoticeOnly(false);
+      setExpandedSeries(new Set(['yuan', 'he', 'sheng', 'jing']));
+    }
+    if (searchParams.get('attention') === 'stock') {
+      setStockNoticeOnly(true);
+      setAttentionOnly(false);
       setExpandedSeries(new Set(['yuan', 'he', 'sheng', 'jing']));
     }
   }, [searchParams]);
@@ -386,11 +393,12 @@ export default function AdminProducts() {
     const matchSeries = !filterSeriesCode || p.series?.code === filterSeriesCode || p.series_code === filterSeriesCode;
     const matchStatus = filterStatus === 'all' || (filterStatus === 'active' ? p.is_active : !p.is_active);
     const matchCategory = !filterCategory || p.category === filterCategory;
-    const matchAttention = !attentionOnly || needsAttention(p);
+    const matchAttention = (!attentionOnly || needsAttention(p)) && (!stockNoticeOnly || needsStockNotice(p));
     return matchSearch && matchSeries && matchStatus && matchCategory && matchAttention;
-  }), [products, searchQuery, filterSeriesCode, filterStatus, filterCategory, attentionOnly]);
+  }), [products, searchQuery, filterSeriesCode, filterStatus, filterCategory, attentionOnly, stockNoticeOnly]);
 
   const attentionCount = useMemo(() => products.filter(needsAttention).length, [products]);
+  const stockNoticeCount = useMemo(() => products.filter(needsStockNotice).length, [products]);
   const selectedProducts = useMemo(() => products.filter(p => selectedIds.has(p.id)), [products, selectedIds]);
 
   // 从 countries.product_ids 反查：每个产品被哪些国家绑定（只读展示用）
@@ -478,6 +486,11 @@ export default function AdminProducts() {
     setPreviewUrl(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+  // 看板「添加产品」直达新建表单（?new=1）
+  useEffect(() => {
+    if (searchParams.get('new') === '1') startCreate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const startEdit = (product: Product) => {
     setViewMode('edit');
@@ -1048,16 +1061,24 @@ export default function AdminProducts() {
 
         <div className="flex items-center gap-3 flex-wrap">
           <span className="text-xs text-[#8AA08A]">找到 <strong className="text-[#3D5C3D]">{stats.filtered}</strong> / {stats.total} 款产品</span>
-          {(searchQuery || filterSeriesCode || filterCategory || filterStatus !== 'all' || attentionOnly) && (
-            <button onClick={() => { setSearchQuery(''); setFilterSeriesCode(''); setFilterCategory(''); setFilterStatus('all'); setAttentionOnly(false); }}
+          {(searchQuery || filterSeriesCode || filterCategory || filterStatus !== 'all' || attentionOnly || stockNoticeOnly) && (
+            <button onClick={() => { setSearchQuery(''); setFilterSeriesCode(''); setFilterCategory(''); setFilterStatus('all'); setAttentionOnly(false); setStockNoticeOnly(false); }}
               className="text-xs text-[#4A7C59]/80 hover:text-[#4A7C59] flex items-center gap-1"><X size={12} /> 清除筛选</button>
           )}
-          <button onClick={() => { setAttentionOnly(!attentionOnly); if (!attentionOnly) setExpandedSeries(new Set(['yuan', 'he', 'sheng', 'jing'])); }}
+          <button onClick={() => { setAttentionOnly(!attentionOnly); setStockNoticeOnly(false); if (!attentionOnly) setExpandedSeries(new Set(['yuan', 'he', 'sheng', 'jing'])); }}
             className="text-xs px-2.5 py-1 rounded-lg font-medium border transition-all"
             style={attentionOnly
               ? { backgroundColor: adminTokens.amber, color: '#fff', borderColor: adminTokens.amber }
               : { backgroundColor: adminTokens.cream, color: adminTokens.warning, borderColor: adminTokens.border }}>
-            ⚠ 待关注 ({attentionCount})
+            待关注 · 阻断级 ({attentionCount})
+          </button>
+          <button onClick={() => { setStockNoticeOnly(!stockNoticeOnly); setAttentionOnly(false); if (!stockNoticeOnly) setExpandedSeries(new Set(['yuan', 'he', 'sheng', 'jing'])); }}
+            title="库存口径待确认：stock_quantity 与 remaining_ml 均为 0 的在售商品，仅提示不进待办"
+            className="text-xs px-2.5 py-1 rounded-lg font-medium border transition-all"
+            style={stockNoticeOnly
+              ? { backgroundColor: adminTokens.muted, color: '#fff', borderColor: adminTokens.muted }
+              : { backgroundColor: '#fff', color: adminTokens.muted, borderColor: adminTokens.border }}>
+            库存提示 ({stockNoticeCount})
           </button>
           <button onClick={() => setSelectedIds(new Set(filtered.map(p => p.id)))}
             className="text-xs px-2.5 py-1 rounded-lg bg-[#F2F7F3] text-[#5C725C] border border-transparent hover:border-[#D5E2D5]">
@@ -1196,7 +1217,7 @@ export default function AdminProducts() {
                                         {product.price_10ml ? `¥${product.price_10ml}/10ml` : product.price_30ml ? `¥${product.price_30ml}/30ml` : ''}
                                       </span>
                                       {productIssues(product).map(issue => (
-                                        <span key={issue} className="text-[9px] px-1 py-0.5 rounded" style={{ backgroundColor: adminTokens.cream, color: adminTokens.warning, border: `1px solid ${adminTokens.border}` }}>{issue}</span>
+                                        <span key={issue} className="text-[9px] px-1 py-0.5 rounded" style={blockingIssues(product).includes(issue) ? { backgroundColor: adminTokens.cream, color: adminTokens.warning, border: `1px solid ${adminTokens.border}` } : { backgroundColor: '#fff', color: adminTokens.muted, border: `1px dashed ${adminTokens.border}` }}>{issue}</span>
                                       ))}
                                     </div>
                                   </div>
@@ -1463,15 +1484,19 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
             {(product.price_10ml || product.remaining_ml !== undefined) && (
               <>
                 {product.price_10ml && !isJing && <span className="text-[#4A7C59]/70 font-medium">¥{product.price_10ml}/10ml</span>}
-                {product.remaining_ml !== undefined && product.remaining_ml > 0 && (
+{Number(product.remaining_ml ?? 0) > 0 ? (
                   <span className={`flex items-center gap-0.5 ${Number(product.remaining_ml) < (isJing ? 5 : 50) ? 'text-orange-400/60' : 'text-green-400/50'}`}>
                     <Box size={9} /> 库存{product.remaining_ml}{unit}
                   </span>
-                )}
+                ) : Number(product.stock_quantity ?? 0) > 0 ? (
+                  <span className="flex items-center gap-0.5 text-green-400/50">
+                    <Box size={9} /> 现货{product.stock_quantity}件
+                  </span>
+                ) : null}
               </>
             )}
             {productIssues(product).map(issue => (
-              <span key={issue} className="text-[9px] px-1.5 py-0.5 rounded" style={{ backgroundColor: adminTokens.cream, color: adminTokens.warning, border: `1px solid ${adminTokens.border}` }}>{issue}</span>
+              <span key={issue} className="text-[9px] px-1.5 py-0.5 rounded" style={blockingIssues(product).includes(issue) ? { backgroundColor: adminTokens.cream, color: adminTokens.warning, border: `1px solid ${adminTokens.border}` } : { backgroundColor: '#fff', color: adminTokens.muted, border: `1px dashed ${adminTokens.border}` }}>{issue}</span>
             ))}
             {/* 利润 */}
             {product.total_profit !== undefined && Number(product.total_profit) > 0 && (

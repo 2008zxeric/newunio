@@ -168,9 +168,14 @@ export default function ProfitReportView({ products, series, onBack }: Props) {
         </button>
         <span className="text-[#C8DDD0]">|</span>
         <h2 className="text-xl font-bold text-[#1A2E1A] flex items-center gap-2">
-          <BarChart3 size={20} className="text-emerald-400" /> 利润报表
+          <BarChart3 size={20} className="text-emerald-400" /> 利润报表（产品台账口径）
         </h2>
       </div>
+      <p className="text-xs leading-relaxed text-[#6B856B] bg-[#F8FAF8] border border-[#E0ECE0] rounded-xl px-4 py-3">
+        口径：汇总各产品台账字段 total_revenue / total_cost / total_profit（商品编辑页进销存流水累计写回），
+        只统计有台账数据的产品，<strong>不含</strong>其他收入/支出。与「库存与利润」页的「留存总利润」
+        （销售流水 + 其他收入 − 进货流水 − 其他支出）口径不同，两数不一致属正常；对账以库存页流水为准。
+      </p>
 
       {/* 筛选栏 */}
       <div style={{ background: 'white', borderRadius: '16px', border: '1px solid #E0ECE0', padding: '16px' }} className="space-y-3">
@@ -220,7 +225,7 @@ export default function ProfitReportView({ products, series, onBack }: Props) {
           ['统计产品数', `${summary.totalProducts}`, '款', '#1A2E1A'],
           ['总销售额', `¥${summary.totalRevenue.toFixed(2)}`, '', '#4ade80'],
           ['总成本', `¥${summary.totalCost.toFixed(2)}`, '', '#f87171'],
-          ['净利润', `¥${summary.totalProfit.toFixed(2)}`, '', summary.totalProfit >= 0 ? '#34d399' : '#f87171', true],
+          ['台账净利润', `¥${summary.totalProfit.toFixed(2)}`, '', summary.totalProfit >= 0 ? '#34d399' : '#f87171', true],
           ['平均利润率', `${summary.avgMargin.toFixed(1)}%`, '', '#60a5fa'],
           ['总库存', `${summary.totalStockMl.toFixed(0)}`, 'ml', '#fbbf24'],
         ] as Array<[string, string, string, string, boolean?]>).map(([label, val, unit, color, highlight]) => (

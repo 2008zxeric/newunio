@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, ShoppingBag, BellRing } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { getStock } from '../data/commerce';
+import { getStock, curatedUsdPrice } from '../data/commerce';
 import { useStockVersion } from '../data/stockConfig';
 import { useLang, t } from '../lib/useLang';
 import { useCurrency, formatPrice, parseCnyPrice } from '../lib/useCurrency';
@@ -83,7 +83,7 @@ export const QuickAdd: React.FC<{ product: QuickAddProduct; dark?: boolean; comp
       )}
       <div className="flex items-center justify-between gap-2">
         <span className={`font-mono font-bold shrink-0 ${compact ? 'text-sm' : 'text-xs sm:text-sm'} ${dark ? 'text-[#D4AF37]' : 'text-[#2c2a26]'}`}>
-          {product.displayUsd != null && currency === 'USD' ? `$${product.displayUsd.toFixed(2)}` : formatPrice(selected, currency)}
+          {(product.displayUsd ?? curatedUsdPrice(product.code)) != null && currency === 'USD' ? `$${(product.displayUsd ?? curatedUsdPrice(product.code))!.toFixed(2)}` : formatPrice(selected, currency)}
           {prices.length === 1 && product.specLabel && (
             <span className={`block text-[9px] font-sans font-medium ${dark ? 'text-[#C5B49A]' : 'text-[#8C7E6A]'}`}>{product.specLabel}</span>
           )}

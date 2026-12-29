@@ -36,6 +36,7 @@ import {
 } from '../utils/brandConstants';
 import { getPrimaryUsage } from '../utils/productUsage';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
+import { curatedUsdPrice } from '../data/commerce';
 import { useLang, t } from '../lib/useLang';
 import { originEn } from '../lib/originEn';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
@@ -264,7 +265,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 <div>
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-[9px] sm:text-[10px] text-[#8C7E6A] font-mono uppercase truncate max-w-[70%]">{lang === 'en' ? (product.en || product.code) : `${product.subgroup} · ${product.origin}`}</span>
-                    <span className="text-[9px] sm:text-[10px] text-[#2D2D2A]/60 font-mono">{formatPrice(product.prices[0], currency)}</span>
+                    <span className="text-[9px] sm:text-[10px] text-[#2D2D2A]/60 font-mono">{curatedUsdPrice(product.code) != null && currency === 'USD' ? `$${curatedUsdPrice(product.code)!.toFixed(2)}` : formatPrice(product.prices[0], currency)}</span>
                   </div>
                   <h4 className="font-serif text-sm sm:text-lg text-[#2D2D2A] group-hover:text-[#8C7E6A] transition-colors font-semibold truncate">
                     {lang === 'zh' ? product.cn : lang === 'bi' && product.en ? `${product.cn} ${product.en}` : (product.en || product.cn)}

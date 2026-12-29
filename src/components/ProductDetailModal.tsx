@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../context/CartContext';
-import { getSaleMode, getStock } from '../data/commerce';
+import { getSaleMode, getStock, curatedUsdPrice } from '../data/commerce';
 import { useStockVersion } from '../data/stockConfig';
 import { ALL_PRODUCTS, PRODUCT_DIARY_MAP } from '../data/catalogData';
 import { FormulaSynergyPredictor } from './FormulaSynergyPredictor';
@@ -925,7 +925,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                       <div className="mt-3 rounded-2xl bg-[#F5EFEA] border border-[#B08968]/25 p-3.5 text-xs leading-relaxed text-[#3A2B1D] space-y-1.5">
                         <p className="font-serif font-bold">English Summary</p>
                         <p>{product.en} · Origin: {product.origin}{product.latinName ? ` · ${product.latinName}` : ''}</p>
-                        <p>Price: {formatPrice(product.prices[0] || '', 'USD')} USD · {getStock(product.code) > 0 ? 'In stock, ready to ship' : 'Waitlist open'} · Free shipping on orders $49+</p>
+                        <p>Price: {curatedUsdPrice(product.code) != null ? `$${curatedUsdPrice(product.code)!.toFixed(2)}` : formatPrice(product.prices[0] || '', 'USD')} USD · {getStock(product.code) > 0 ? 'In stock, ready to ship' : 'Waitlist open'} · Free shipping on orders $49+</p>
                         <p>COA/MSDS batch-verified. Ships from China in 7–12 business days, PayPal secure checkout.</p>
                         {PRODUCT_EN_NOTES[product.code] && <p>{PRODUCT_EN_NOTES[product.code]}</p>}
                         <p className="text-[#8C7E6A]">Questions about this work? Email 2026unio@gmail.com — we reply in English.</p>
@@ -2259,7 +2259,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
         <div className="p-3 sm:p-4 border-t border-[#8C7E6A]/20 bg-[#EFEDE7] flex items-center gap-2 sm:gap-3">
           <div className="shrink-0">
             <p className="font-mono font-bold text-base sm:text-lg text-[#D75437] leading-none">
-              {formatPrice(product.prices[selectedPriceIdx] || product.prices[0], currency)}
+              {curatedUsdPrice(product.code) != null && currency === 'USD' ? `$${curatedUsdPrice(product.code)!.toFixed(2)}` : formatPrice(product.prices[selectedPriceIdx] || product.prices[0], currency)}
             </p>
             <p className={`text-[9px] font-semibold mt-1 ${getSaleMode(product.code) === 'direct' ? 'text-emerald-700' : 'text-amber-700'}`}>
               {getStock(product.code) > 0 ? L(`现货 ${getStock(product.code)} 件 · 可直接下单`,`In stock (${getStock(product.code)}) · Ready to order`) : L('暂时无货 · 到货提醒','Out of stock · Join waitlist')}

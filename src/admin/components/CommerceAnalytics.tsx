@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Flame, BellRing } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import type { Product } from '../../lib/database.types';
+import { hasSellableStock } from '../lib/productAttention';
+import { adminTokens } from '../lib/adminTokens';
 
 /**
  * 轻量成交分析（Phase 3）：基于现有 orders 数据，无需埋点。
@@ -16,7 +19,7 @@ interface RankRow {
 
 const PAID_STATUSES = ['paid', 'prepared', 'shipped', 'delivered'];
 
-function rank(orders: any[], filter: (o: any) => boolean): RankRow[] {
+function rank(orders: any[], filter: (o: any) => boolean, limit = 8): RankRow[] {
   const map = new Map<string, RankRow>();
   orders.filter(filter).forEach((o) => {
     (Array.isArray(o.items) ? o.items : []).forEach((i: any) => {
@@ -27,10 +30,10 @@ function rank(orders: any[], filter: (o: any) => boolean): RankRow[] {
       map.set(code, cur);
     });
   });
-  return [...map.values()].sort((a, b) => b.qty - a.qty).slice(0, 8);
+  return [...map.values()].sort((a, b) => b.qty - a.qty).slice(0, limit);
 }
 
-export function CommerceAnalytics({ refreshKey = 0 }: { refreshKey?: number }) {
+export function CommerceAnalytics({ refreshKey = 0, limit = 8, products, hotOnly = false }: { refreshKey?: number; limit?: number; products?: Product[]; hotOnly?: boolean }) {
   const [hot, setHot] = useState<RankRow[]>([]);
   const [wait, setWait] = useState<RankRow[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -41,19 +44,20 @@ export function CommerceAnalytics({ refreshKey = 0 }: { refreshKey?: number }) {
       try {
         const { data, error } = await supabase
           .from('orders')
-          .select('items,status,note')
+          .select('items,status,note,created_at')
+          .gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString())
           .order('created_at', { ascending: false })
           .limit(1000);
         if (error) { setFailed(true); }
         else if (data) {
           setFailed(false);
-          setHot(rank(data, (o) => o.status !== 'cancelled' && (PAID_STATUSES.includes(o.status) || String(o.note || '').includes('PayPal 已付款'))));
+          setHot(rank(data, (o) => o.status !== 'cancelled' && (PAID_STATUSES.includes(o.status) || String(o.note || '').includes('PayPal 已付款')), limit));
           setWait(rank(data, (o) => String(o.note || '').startsWith('到货提醒') && o.status === 'pending'));
         }
       } catch { setFailed(true); }
       setLoaded(true);
     })();
-  }, [refreshKey]);
+  }, [refreshKey, limit]);
 
   const panel = (title: string, icon: React.ReactNode, rows: RankRow[], empty: string, accent: string) => (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -76,8 +80,16 @@ export function CommerceAnalytics({ refreshKey = 0 }: { refreshKey?: number }) {
                 <p className="text-xs font-semibold text-[#2D2D2A] truncate">{r.name}</p>
                 <p className="text-[10px] text-slate-400 font-mono">{r.code}</p>
               </div>
-              <span className="text-xs font-bold text-slate-600">{r.qty} 件</span>
-              <span className="text-[10px] text-slate-400">{r.orders} 单</span>
+{(() => {
+                const prod = products?.find((x) => x.code === r.code);
+                if (!prod) return null;
+                if (!hasSellableStock(prod)) return <span className="text-[10px] font-bold" style={{ color: adminTokens.danger }}>库存未录/为0</span>;
+                const stockQty = Number(prod.stock_quantity ?? 0) > 0 ? Number(prod.stock_quantity) : Number(prod.remaining_ml ?? 0);
+                const days = r.qty > 0 ? Math.floor(stockQty / (r.qty / 30)) : null;
+                return days !== null ? <span className="text-[10px] tabular-nums" style={{ color: days < 7 ? adminTokens.danger : adminTokens.muted }}>约可售 {days} 天</span> : null;
+              })()}
+              <span className="text-xs font-bold text-slate-600 tabular-nums">{r.qty} 件</span>
+              <span className="text-[10px] text-slate-400 tabular-nums">{r.orders} 单</span>
             </div>
           ))}
         </div>
@@ -91,9 +103,9 @@ export function CommerceAnalytics({ refreshKey = 0 }: { refreshKey?: number }) {
         成交分析 · Analytics
         <Link to="/admin/stock" className="ml-2 normal-case tracking-normal text-[#D75437] font-semibold">去库存开关补货 →</Link>
       </p>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        {panel('热销排行（已付款）', <Flame size={14} className="text-[#D75437]" />, hot, '暂无已付款订单——成交后自动排行', '#D75437')}
-        {panel('到货提醒排行（补货优先级）', <BellRing size={14} className="text-amber-500" />, wait, '暂无到货提醒登记', '#F59E0B')}
+      <div className={`grid grid-cols-1 ${hotOnly ? '' : 'lg:grid-cols-2'} gap-3`}>
+        {panel(hotOnly ? '热销 Top5（近30天已付款）' : '热销排行（已付款）', <Flame size={14} className="text-[#D75437]" />, hot, '暂无已付款订单——成交后自动排行', '#D75437')}
+        {!hotOnly && panel('到货提醒排行（补货优先级）', <BellRing size={14} className="text-amber-500" />, wait, '暂无到货提醒登记', '#F59E0B')}
       </div>
     </div>
   );
