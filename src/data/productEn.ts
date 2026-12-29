@@ -228,4 +228,5 @@ export const PRODUCT_EN_NOTES: Record<string, string> = {
   "Y-T-103": "Australian sandalwood — milky, fresh, and light on its feet. A sustainable everyday wood for diffusion, massage, and skincare blends.",
   "Y-T-108": "Indonesian sandalwood — warm, milky woods with a gentle spice. A welcoming sandalwood for daily rituals, massage, and perfumery.",
   "Y-T-109": "Spanish cypress — crisp, dry, and upright. Diffuse for a mountain-air feel or dilute for legs and ankles.",
+  "YX-INCENSE-001": "Sandalwood, agarwood and osmanthus — three classic Oriental scents, handcrafted incense sticks with a brass holder. Light one stick for meditation, reading, tea, or winding down; each burns about 20–30 minutes.",
 };

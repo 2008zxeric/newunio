@@ -321,7 +321,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
             onClick={() => setIsFilterExpanded(!isFilterExpanded)}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-[#2D2D2A]/15 text-xs font-serif text-[#2D2D2A] hover:border-[#8C7E6A] transition-all whitespace-nowrap"
           >
-            <span>{t(lang, '筛选', 'Filter')}: {selectedRegion === 'all' ? t(lang, activeTab === 'global' ? '全部国家' : '全部地标', activeTab === 'global' ? 'All Countries' : 'All Landmarks') : regionLabel(selectedRegion)}</span>
+            <span>{t(lang, '筛选', 'Filter')}: {selectedRegion === 'all' ? t(lang, '全部地标', 'All Landmarks') : regionLabel(selectedRegion)}</span>
             {isFilterExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
           <div className="relative w-full md:w-72">
@@ -359,7 +359,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                     : 'bg-white text-[#8C7E6A] hover:bg-[#DED9D2]'
                 }`}
               >
-                <span>{r === 'all' ? t(lang, activeTab === 'global' ? '全部国家' : '全部地标', activeTab === 'global' ? 'All Countries' : 'All Landmarks') : regionLabel(r)}</span>
+                <span>{r === 'all' ? t(lang, '全部地标', 'All Landmarks') : regionLabel(r)}</span>
                 <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${selectedRegion === r ? 'bg-white/20 text-[#d2c4ad]' : 'bg-[#2D2D2A]/5 text-[#8C7E6A]'}`}>
                   {count}
                 </span>

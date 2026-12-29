@@ -191,7 +191,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
                     onClick={onNavigateToCatalog}
                     className="px-6 py-3 rounded-full bg-[#d2c4ad] md:bg-white/10 md:border md:border-white/20 text-[#2c2a26] md:text-[#f6f2eb] text-xs font-mono font-semibold md:font-normal tracking-wider hover:bg-white/20 transition-all flex items-center gap-2 cursor-pointer shadow-md md:shadow-none"
                   >
-                    <span>{t(lang, "浏览 225 款作品陈列", "Browse All 225 Works")}</span>
+                    <span>{t(lang, "浏览 218 款作品陈列", "Browse All 218 Works")}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -418,7 +418,7 @@ export const BrandStory: React.FC<BrandStoryProps> = ({
                 <span className="font-mono text-xs text-[#8C7E6A] block">2024 - {CURRENT_YEAR}</span>
                 <h3 className="font-serif text-lg text-[#2D2D2A]">{t(lang, "AI一人一方与数字溯源", "Personalized AI & Digital Traceability")}</h3>
                 <p className="text-xs text-[#2D2D2A]/70 leading-relaxed font-sans">
-                  {t(lang, `整合 ${YEARS_OF_JOURNEY} 年临床档案上线 AI 智能调剂系统，全系 225 款作品实现 100% 实验室 COA 数字归档。`, `Our AI blending system draws on ${YEARS_OF_JOURNEY} years of clinical archives, and all 225 works carry digitally archived lab COAs.`)}
+                  {t(lang, `整合 ${YEARS_OF_JOURNEY} 年临床档案上线 AI 智能调剂系统，全系 218 款作品实现 100% 实验室 COA 数字归档。`, `Our AI blending system draws on ${YEARS_OF_JOURNEY} years of clinical archives, and all 218 works carry digitally archived lab COAs.`)}
                 </p>
               </div>
 
