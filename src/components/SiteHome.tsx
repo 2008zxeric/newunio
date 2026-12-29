@@ -56,6 +56,10 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
   // 在售计数与商店页同源（合并后目录），下架/上架自动跟随，不再写死 225
   const totalWorks = catalogPool.length;
   const seriesCount = (key: string) => catalogPool.filter((p) => p.series === key).length;
+  // 数据未回来前不显示数字，避免首屏闪 0 Works（抓取/新客看到 0）
+  const seriesBadge = (key: string) => totalWorks > 0
+    ? t(lang, `${seriesCount(key)} 款作品`, `${seriesCount(key)} Works`)
+    : t(lang, '作品', 'Works');
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
   const [showMore, setShowMore] = useState(false);
@@ -338,7 +342,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 元
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, `${seriesCount('yuan')} 款作品`, `${seriesCount('yuan')} Works`)}
+                {seriesBadge('yuan')}
               </span>
             </div>
 
@@ -371,7 +375,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 合
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, `${seriesCount('he')} 款作品`, `${seriesCount('he')} Works`)}
+                {seriesBadge('he')}
               </span>
             </div>
 
@@ -404,7 +408,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 生
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, `${seriesCount('sheng')} 款作品`, `${seriesCount('sheng')} Works`)}
+                {seriesBadge('sheng')}
               </span>
             </div>
 
@@ -437,7 +441,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 香
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, `${seriesCount('jing')} 款作品`, `${seriesCount('jing')} Works`)}
+                {seriesBadge('jing')}
               </span>
             </div>
 
