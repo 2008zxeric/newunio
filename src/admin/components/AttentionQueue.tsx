@@ -162,6 +162,20 @@ export default function AttentionQueue({
             </div>
 
             <div className="flex items-center gap-2">
+              <span className="w-16 flex-shrink-0" style={{ color: adminTokens.muted }}>备注</span>
+              <InlineText
+                value={product.admin_note}
+                disabled={!canEdit}
+                mutedEmpty
+                maxLength={500}
+                ariaLabel={`${product.name_cn} 内部备注`}
+                emptyLabel="+备注"
+                placeholder="内部备注（仅后台可见）"
+                onSave={next => onPatch(product, { admin_note: next || null }, '改备注')}
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
               <span className="w-16 flex-shrink-0" style={{ color: adminTokens.muted }}>状态</span>
               <button
                 type="button"

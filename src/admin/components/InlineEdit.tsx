@@ -135,11 +135,14 @@ interface InlineTextProps {
   ariaLabel: string;
   emptyLabel?: string;
   placeholder?: string;
+  /** 空值用弱色而非红色（备注类可选字段） */
+  mutedEmpty?: boolean;
+  maxLength?: number;
   onSave: (next: string) => Promise<void>;
 }
 
 /** 文本行内编辑（英文名/编码/主图 URL 等待关注修复字段） */
-export function InlineText({ value, disabled = false, ariaLabel, emptyLabel = '—', placeholder, onSave }: InlineTextProps) {
+export function InlineText({ value, disabled = false, ariaLabel, emptyLabel = '—', placeholder, mutedEmpty = false, maxLength, onSave }: InlineTextProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -167,6 +170,7 @@ export function InlineText({ value, disabled = false, ariaLabel, emptyLabel = '�
           value={draft}
           disabled={saving}
           placeholder={placeholder}
+          maxLength={maxLength}
           aria-label={ariaLabel}
           onChange={e => setDraft(e.target.value)}
           onKeyDown={e => {
@@ -187,10 +191,10 @@ export function InlineText({ value, disabled = false, ariaLabel, emptyLabel = '�
       type="button"
       disabled={disabled}
       aria-label={`${ariaLabel}（点击编辑）`}
-      title={disabled ? undefined : '点击编辑，回车保存'}
+      title={disabled ? (value || undefined) : (value ? `${value}\n点击编辑，回车保存` : '点击编辑，回车保存')}
       onClick={e => { e.stopPropagation(); if (!disabled) { cancelRef.current = false; setDraft(value ?? ''); setEditing(true); } }}
       className="group/inline inline-flex items-center gap-1 px-1.5 py-1 -mx-1.5 rounded-md text-sm text-left transition-colors hover:bg-[#faf7f2] disabled:cursor-default max-w-full"
-      style={{ color: value ? adminTokens.text : adminTokens.danger }}
+      style={{ color: value ? adminTokens.text : (mutedEmpty ? adminTokens.muted : adminTokens.danger) }}
     >
       <span className="truncate">{value || emptyLabel}</span>
       {!disabled && <Pencil size={11} className="opacity-40 group-hover/inline:opacity-80 flex-shrink-0" style={{ color: adminTokens.muted }} />}
