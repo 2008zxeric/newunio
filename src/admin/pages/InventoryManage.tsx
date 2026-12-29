@@ -1417,6 +1417,11 @@ export default function AdminInventory() {
       {/* ===================== 库存概览 Tab ===================== */}
       {tab === 'overview' && (
         <div className="space-y-4">
+          <div className="rounded-xl border border-[#E0ECE0] bg-[#F7FAF7] px-4 py-2.5 text-xs leading-relaxed text-[#5C725C]">
+            <b>库存口径：</b>本页 ml 流水 = 进货 ml − 销售 ml（散装轨）；成品件数轨 stock_quantity 在商品列表维护。
+            任一轨 &gt;0 即可售，单轨有货是正常形态；双轨均 0 只作「库存提示」不进待办。
+            批次效期与 COA 见 <a className="underline font-semibold" href="#/admin/batches">批次/COA</a>（FEFO、临期预警）。
+          </div>
           {/* 筛选栏 - 可折叠 */}
           <div className="rounded-xl bg-white border border-[#E0ECE0]">
             <button

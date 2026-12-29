@@ -23,6 +23,7 @@ import { useLang, t } from '../lib/useLang';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
 import { PRODUCT_EN_FULL } from '../data/productEnFull';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
+import BatchTraceability from './BatchTraceability';
 
 interface ProductDetailModalProps {
   product: ProductItem | null;
@@ -682,12 +683,11 @@ ${product.aromatherapistNotes || product.description}
 ${product.aliceDiary ? `${product.aliceDiary.title} (${product.aliceDiary.date})\n${product.aliceDiary.content}\n[心得]: ${product.aliceDiary.keyObservation}\n[配方]: ${product.aliceDiary.blendSuggestion}` : ''}
 
 【品质溯源】
-COA 报告: ${product.coaNumber}
-批次号: ${product.batchTrace}
+批次 COA/MSDS 以实际发货批次文件为准，见商品页「溯源与 COA」
 ==========================================
 UNIO Aroma · 100% 天然无添加植萃纯品`;
 
-    const textEn = `UNIO AROMA Botanical Dossier\n==========================================\n[Work] ${product.en} (${product.code}, No.${product.no})\n[Latin] ${product.latinName || 'N/A'}\n[Origin] ${dv(product.origin,'See product page')}\n[Price] ${product.prices.join(' / ')}\n\n[Notes] ${PRODUCT_EN_NOTES[product.code] || 'Handcrafted in small batches, COA/MSDS batch-verified.'}\n\n[Traceability] COA ${product.coaNumber} · Batch ${product.batchTrace}\n==========================================\nUNIO Aroma · 100% natural botanicals`;
+    const textEn = `UNIO AROMA Botanical Dossier\n==========================================\n[Work] ${product.en} (${product.code}, No.${product.no})\n[Latin] ${product.latinName || 'N/A'}\n[Origin] ${dv(product.origin,'See product page')}\n[Price] ${product.prices.join(' / ')}\n\n[Notes] ${PRODUCT_EN_NOTES[product.code] || 'Handcrafted in small batches.'}\n\n[Traceability] Batch COA/MSDS documents are provided per shipped batch — see the Traceability tab on the product page.\n==========================================\nUNIO Aroma · 100% natural botanicals`;
     navigator.clipboard.writeText(lang === 'en' ? textEn : text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -2240,20 +2240,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
           {/* TAB 6: TRACEABILITY (溯源与 COA 质检) */}
           {activeTab === 'traceability' && (
             <div className="space-y-4 animate-fade-in">
-              <div className="p-5 rounded-2xl bg-[#EFEDE7] border border-[#8C7E6A]/20 space-y-3">
-                <div className="flex items-center justify-between border-b border-[#8C7E6A]/20 pb-2">
-                  <span className="font-mono text-xs font-bold text-[#1C2E20]">{L('COA 检验报告编号','COA Report No.')}</span>
-                  <span className="font-mono text-xs text-[#8C7E6A]">{product.coaNumber}</span>
-                </div>
-                <div className="flex items-center justify-between border-b border-[#8C7E6A]/20 pb-2">
-                  <span className="font-mono text-xs font-bold text-[#1C2E20]">{L('生产追溯批次号','Batch No.')}</span>
-                  <span className="font-mono text-xs text-[#8C7E6A]">{product.batchTrace}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-bold text-[#1C2E20]">{L('检测标准认证','Certification')}</span>
-                  <span className="font-mono text-xs text-[#1C2E20] font-semibold">100% Pure Essential Oil / MSDS Verified</span>
-                </div>
-              </div>
+              <BatchTraceability code={product.code} lang={lang} />
 
               <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#8C7E6A]/20 text-xs text-[#8C7E6A] leading-relaxed space-y-2">
                 <div className="flex items-center gap-2 text-[#1C2E20] font-bold">
@@ -2261,7 +2248,7 @@ UNIO Aroma · 100% 天然无添加植萃纯品`;
                   <span>{L('UNIO 纯正品质保证与溯源承诺','UNIO Purity & Traceability Promise')}</span>
                 </div>
                 <p>
-                  {L('UNIO 元香坚持严选全球 105 处产地地标原生产地源头农场与第三代资深蒸馏专家。所有精油作品均不添加任何合成香精、防腐剂与重金属溶剂。如需调阅完整气相色谱 (GC-MS) 报告全文或 MSDS 安全技术数据表，请联系专属芳疗顾问。','UNIO sources from origin farms across 105 landmarks worldwide, distilled by third-generation specialists. No synthetic fragrance, preservatives or heavy-metal solvents. For the full GC-MS report or MSDS, contact us at 2026unio@gmail.com.')}
+                  {L('UNIO 元香坚持严选全球 105 处产地地标原生产地源头农场与第三代资深蒸馏专家。所有精油作品均不添加任何合成香精、防腐剂与重金属溶剂。批次 COA/MSDS 文件见上方（已公开批次可直接查看）；如需实际发货批次的完整气相色谱 (GC-MS) 报告，请联系 2026unio@gmail.com。','UNIO sources from origin farms across 105 landmarks worldwide, distilled by third-generation specialists. No synthetic fragrance, preservatives or heavy-metal solvents. For the full GC-MS report or MSDS, contact us at 2026unio@gmail.com.')}
                 </p>
               </div>
             </div>

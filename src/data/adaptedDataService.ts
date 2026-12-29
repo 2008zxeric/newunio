@@ -55,8 +55,8 @@ function mapProductToItem(p: any, idx: number): ProductItem {
     tag: subgroup,
     shortDesc: p.short_desc || p.description?.slice(0, 60) || '',
     description: p.detail_intro || p.description || '',
-    coaNumber: `UNIO-COA-${p.code}-2026`,
-    batchTrace: p.alice_lab || 'GC-MS 批次已归档',
+    coaNumber: '', // 真实 COA 以批次文件为准，不伪造编号
+    batchTrace: '',
     image,
     gallery_urls: p.gallery_urls || [],
     isFeatured: (p.sort_order && p.sort_order <= 8) || false,

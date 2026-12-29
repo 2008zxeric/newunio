@@ -9,6 +9,7 @@ import { useCart } from '../context/CartContext';
 import { useSearchParams } from 'react-router-dom';
 import { Order, OrderStatus } from '../types';
 import { applyStockDecrement } from '../data/stockConfig';
+import { assignBatchTrace } from '../lib/batches';
 import { useConfirm } from '../admin/components/ConfirmDialog';
 import { useToast } from '../admin/components/Toast';
 import { useAuth, writeAuditLog } from '../lib/auth';
@@ -194,6 +195,12 @@ export function OrderManagement() {
       from: order.status, to: status, tracking: opts?.trackingNumber || null, carrier: opts?.carrier || null,
     });
     if (!opts?.silent) toast.success(`订单 ${orderId} 已${STATUS_META[status].label}`);
+    if (status === 'shipped') {
+      // 批次追溯：按 FEFO 记录实际发出批次（无批次数据静默跳过，不阻断发货）
+      assignBatchTrace(order.id, order.items.map((i) => ({ code: i.code, qty: i.qty })))
+        .then((t) => { if (t.length && !opts?.silent) toast.info(`已记录发货批次：${t.map((x) => `${x.code}·${x.batch_no}`).join('、')}`); })
+        .catch(() => {});
+    }
     if (order.note?.startsWith('到货提醒')) return true;
     if (!['paid', 'prepared', 'shipped'].includes(status)) return true;
     applyStockDecrement(order.id, order.items.map((i) => ({ code: i.code, qty: i.qty })))
