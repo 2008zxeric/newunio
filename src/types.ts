@@ -258,6 +258,19 @@ export interface Order {
   shippingFee?: number;
   revenueAmount?: number;
   refundAmount?: number;
+  /** 支付核销+合规批（migration 20261229050000）：支付状态机与履约 status 分离 */
+  paymentStatus?: 'unpaid' | 'pending_verify' | 'verified' | 'partial' | 'disputed' | 'refunded' | 'failed';
+  paymentChannel?: string;
+  paymentRef?: string;
+  paidAmount?: number;
+  paidCurrency?: string;
+  verifiedAt?: string;
+  verifiedBy?: string;
+  disputeStatus?: string;
+  /** 税务结构预留：只记录不计算申报 */
+  taxAmount?: number;
+  taxRate?: number;
+  destCountry?: string;
 }
 
 export interface OfflineLocation {

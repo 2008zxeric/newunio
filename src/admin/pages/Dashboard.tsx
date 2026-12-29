@@ -22,6 +22,7 @@ import { FunnelAnalytics } from '../components/FunnelAnalytics';
 import { supabase } from '../../lib/supabase';
 import { adminTokens } from '../lib/adminTokens';
 import { needsAttention, needsStockNotice } from '../lib/productAttention';
+import { needsPaymentVerify, duplicatePaymentRefs } from '../../lib/paymentCompliance';
 
 interface StatCard {
   title: string;
@@ -100,7 +101,7 @@ export default function AdminDashboard() {
         financeRecordService.getDashboardStats(),
         reviewService.countPending().catch(() => 0),
         Promise.resolve(
-          supabase.from('orders').select('status,note,total_price,created_at,currency').gte('created_at', since30).limit(1000)
+          supabase.from('orders').select('id,status,note,total_price,created_at,currency,revenue_amount,refund_amount,payment_status,payment_channel,payment_ref,paid_amount,paid_currency').gte('created_at', since30).limit(1000)
         ).catch(() => ({ data: null, error: new Error('orders') } as any)),
       ]);
       setAllProducts(products);
@@ -121,7 +122,21 @@ export default function AdminDashboard() {
         attention: products.filter(needsAttention).length,
         stockNotice: products.filter(needsStockNotice).length,
         toShip: toShipRows.length,
-        toVerify: rows.filter((o: any) => o.status === 'pending' && (String(o.note || '').includes('PayPal 已付款') || String(o.note || '').includes('线下支付待核销'))).length,
+        toVerify: (() => {
+          const mapped = rows.map((o: any) => ({
+            id: o.id, items: [], totalPrice: Number(o.total_price || 0), wechatId: '',
+            status: o.status, note: o.note || undefined, currency: o.currency || undefined,
+            revenueAmount: o.revenue_amount != null ? Number(o.revenue_amount) : undefined,
+            refundAmount: Number(o.refund_amount || 0),
+            paymentStatus: o.payment_status || undefined, paymentChannel: o.payment_channel || undefined,
+            paymentRef: o.payment_ref || undefined,
+            paidAmount: o.paid_amount != null ? Number(o.paid_amount) : undefined,
+            paidCurrency: o.paid_currency || undefined,
+            createdAt: o.created_at,
+          }));
+          const dup = duplicatePaymentRefs(mapped as any);
+          return mapped.filter((o: any) => needsPaymentVerify(o, dup)).length;
+        })(),
         pendingReviews,
         oldestToShipHours,
       });
@@ -622,9 +637,9 @@ export default function AdminDashboard() {
       {/* UX-2 第二层：分级待办队列（红>橙>黄>灰；库存提示不进待办计数） */}
       {(() => {
         const items = [
-          { level: 'red', label: '待核销订单', count: todo.toVerify, unit: '单', to: '/admin/orders?status=pending', hint: 'PayPal 已付款未确认，堵履约' },
+          { level: 'red', label: '待核销订单', count: todo.toVerify, unit: '单', to: '/admin/orders?status=pending', hint: '已付款未核销/对账异常，堵履约' },
           { level: todo.oldestToShipHours > 24 ? 'red' : 'orange', label: '待发货订单', count: todo.toShip, unit: '单', to: '/admin/orders?status=prepared', hint: todo.oldestToShipHours > 0 ? `最老已等 ${todo.oldestToShipHours} 小时` : '已付款待配货/待发货' },
-          { level: 'orange', label: '待关注商品（阻断级）', count: todo.attention, unit: '款', to: '/admin/products?attention=1', hint: '已下架/缺价/缺图/缺英文名，调整后重新上架' },
+          { level: 'orange', label: '待关注商品（阻断级）', count: todo.attention, unit: '款', to: '/admin/products?attention=1', hint: '已下架/缺价/缺图/缺英文名/功效宣称合规，调整后重新上架' },
           { level: 'yellow', label: '低库存预警', count: financeSummary.lowStockCount > 0 ? financeSummary.lowStockCount : 0, unit: '款', to: '/admin/inventory?tab=overview', hint: '0<库存<10ml' },
           { level: 'grey', label: '待审核评价', count: todo.pendingReviews, unit: '条', to: '/admin/reviews', hint: 'status=pending' },
           { level: 'grey', label: '待报销', count: financeSummary.pendingReimburse, unit: '条', to: '/admin/inventory?tab=reimburse', hint: '待审批' },

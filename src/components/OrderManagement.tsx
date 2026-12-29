@@ -14,6 +14,10 @@ import { useConfirm } from '../admin/components/ConfirmDialog';
 import { useToast } from '../admin/components/Toast';
 import { useAuth, writeAuditLog } from '../lib/auth';
 import { computeOrderProfit, DEFAULT_PROFIT_CONFIG, ProfitConfig, OrderProfit } from '../lib/orderProfit';
+import {
+  PAYMENT_STATUS_META, PAYMENT_CHANNELS, reconcileOrder, duplicatePaymentRefs,
+  needsPaymentVerify, buildDisputeEvidencePack, downloadTextFile, ReconcileResult,
+} from '../lib/paymentCompliance';
 
 /**
  * 订单管理（后台 UX-4）：状态筛选/搜索 + 待发货队列 + 批量粘贴运单号 +
@@ -70,13 +74,15 @@ export function OrderManagement() {
   const [dbOrders, setDbOrders] = useState<Order[] | null>(null);
   const [dbError, setDbError] = useState<string | null>(null);
   const [carrierSupported, setCarrierSupported] = useState<boolean | null>(null);
+  const [paymentSupported, setPaymentSupported] = useState<boolean | null>(null);
+  const [verifyDraft, setVerifyDraft] = useState<Order | null>(null);
 
   const loadDb = async () => {
     const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(500);
     if (error) { setDbError('数据库订单读取失败，当前显示本机订单，请检查网络后刷新'); console.error(error); return; }
     setDbError(null);
     const rows = data || [];
-    if (rows.length) setCarrierSupported('carrier' in rows[0]);
+    if (rows.length) { setCarrierSupported('carrier' in rows[0]); setPaymentSupported('payment_status' in rows[0]); }
     setDbOrders(rows.map((r: any) => ({
       id: r.id, items: Array.isArray(r.items) ? r.items : [], totalPrice: Number(r.total_price || 0),
       wechatId: r.wechat_id || '', status: (r.status || 'pending') as OrderStatus,
@@ -91,6 +97,17 @@ export function OrderManagement() {
       shippingFee: r.shipping_fee != null ? Number(r.shipping_fee) : undefined,
       revenueAmount: r.revenue_amount != null ? Number(r.revenue_amount) : undefined,
       refundAmount: Number(r.refund_amount || 0),
+      paymentStatus: r.payment_status || undefined,
+      paymentChannel: r.payment_channel || undefined,
+      paymentRef: r.payment_ref || undefined,
+      paidAmount: r.paid_amount != null ? Number(r.paid_amount) : undefined,
+      paidCurrency: r.paid_currency || undefined,
+      verifiedAt: r.verified_at || undefined,
+      verifiedBy: r.verified_by || undefined,
+      disputeStatus: r.dispute_status || undefined,
+      taxAmount: r.tax_amount != null ? Number(r.tax_amount) : undefined,
+      taxRate: r.tax_rate != null ? Number(r.tax_rate) : undefined,
+      destCountry: r.dest_country || undefined,
     } as Order)));
   };
   useEffect(() => { loadDb(); }, []);
@@ -146,6 +163,109 @@ export function OrderManagement() {
     const ids = new Set(dbOrders.map((o) => o.id));
     return [...dbOrders, ...localOrders.filter((o) => !ids.has(o.id))];
   }, [dbOrders, localOrders]);
+
+  const dupRefs = useMemo(() => duplicatePaymentRefs(dbOrders || []), [dbOrders]);
+  const verifyQueue = useMemo(
+    () => orders.filter((o) => needsPaymentVerify(o, dupRefs))
+      .sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)),
+    [orders, dupRefs],
+  );
+
+  /** 手动核销强化：对账异常强制确认；结构化字段落库，未 migration 时 note 留痕降级 */
+  const manualVerify = async (o: Order, form: { channel: string; ref: string; amount: string; currency: string }) => {
+    const r = reconcileOrder(o, dupRefs);
+    if (r.anomalies.length && !(await confirmDialog({
+      title: `订单 ${o.id} 对账异常，仍核销？`,
+      description: r.anomalies.join('；') + '。请先到 PayPal/收款账户核对实收，确认无误再核销。',
+      confirmLabel: '已核对，确认核销', tone: 'danger',
+    }))) return false;
+    const amount = form.amount ? Number(form.amount) : r.paid.amount;
+    const stamp = new Date().toLocaleString('zh-CN');
+    const payload: Record<string, any> = { status: 'paid' };
+    if (paymentSupported) {
+      payload.payment_status = 'verified';
+      payload.payment_channel = form.channel || r.paid.channel;
+      payload.payment_ref = form.ref || r.paid.ref;
+      payload.paid_amount = amount;
+      payload.paid_currency = form.currency || r.paid.currency || r.expected.currency;
+      payload.verified_at = new Date().toISOString();
+      payload.verified_by = user?.username || 'admin';
+    } else {
+      payload.note = `${o.note || ''} · 已手动核销 ${stamp}${form.ref ? ` 单号${form.ref}` : ''}`.trim();
+    }
+    let { error } = await supabase.from('orders').update(payload).eq('id', o.id);
+    if (error && paymentSupported) {
+      setPaymentSupported(false);
+      ({ error } = await supabase.from('orders').update({
+        status: 'paid',
+        note: `${o.note || ''} · 已手动核销 ${stamp}${form.ref ? ` 单号${form.ref}` : ''}`.trim(),
+      }).eq('id', o.id));
+    }
+    if (error) { toast.error(`核销保存失败：${error.message}`); return false; }
+    if (user) writeAuditLog(user.id, 'order_payment_verify', 'order', o.id, {
+      channel: form.channel, ref: form.ref || r.paid.ref, amount,
+      currency: form.currency, anomalies: r.anomalies,
+    });
+    toast.success(`订单 ${o.id} 已核销${r.anomalies.length ? '（含异常确认，已审计留痕）' : ''}`);
+    await loadDb();
+    if (o.note?.startsWith('到货提醒')) return true;
+    applyStockDecrement(o.id, o.items.map((i) => ({ code: i.code, qty: i.qty }))).catch(() => {});
+    return true;
+  };
+
+  const saveTax = async (o: Order, tax: { taxAmount: string; taxRate: string; destCountry: string }) => {
+    if (!paymentSupported) { toast.error('税务字段待 migration 20261229050000 执行后可登记'); return; }
+    const { error } = await supabase.from('orders').update({
+      tax_amount: tax.taxAmount ? Number(tax.taxAmount) : null,
+      tax_rate: tax.taxRate ? Number(tax.taxRate) : null,
+      dest_country: tax.destCountry.trim() || null,
+    }).eq('id', o.id);
+    if (error) { toast.error(`税务登记失败：${error.message}`); return; }
+    toast.success(`订单 ${o.id} 税务记录已保存（仅记录，不作申报计算）`);
+    loadDb();
+  };
+
+  const markDisputed = async (o: Order) => {
+    if (!(await confirmDialog({
+      title: `标记订单 ${o.id} 为争议中？`,
+      description: '支付状态置为争议中并审计留痕；请同步导出争议证据包到 PayPal 举证。',
+      confirmLabel: '标记争议',
+    }))) return;
+    if (paymentSupported) {
+      const { error } = await supabase.from('orders')
+        .update({ payment_status: 'disputed', dispute_status: 'open' }).eq('id', o.id);
+      if (error) { toast.error(`标记失败：${error.message}`); return; }
+    } else {
+      const { error } = await supabase.from('orders')
+        .update({ note: `${o.note || ''} · 争议中 ${new Date().toLocaleString('zh-CN')}`.trim() }).eq('id', o.id);
+      if (error) { toast.error(`标记失败：${error.message}`); return; }
+    }
+    if (user) writeAuditLog(user.id, 'order_dispute_mark', 'order', o.id, {});
+    toast.success(`订单 ${o.id} 已标记争议中`);
+    loadDb();
+  };
+
+  const exportEvidence = async (o: Order) => {
+    let audit: any[] = [];
+    try {
+      const { data } = await supabase.from('audit_logs').select('action,created_at,detail')
+        .eq('target_id', o.id).order('created_at', { ascending: true }).limit(100);
+      audit = (data || []).map((x: any) => ({ action: x.action, created_at: x.created_at, details: x.detail }));
+    } catch { /* 审计不可读时证据包明示缺口 */ }
+    let batchTrace: string[] = [];
+    try {
+      const { data } = await supabase.from('orders').select('batch_trace').eq('id', o.id).maybeSingle();
+      const trace = (data as any)?.batch_trace;
+      if (Array.isArray(trace)) batchTrace = trace.map((x: any) => `${x.code}·${x.batch_no}`);
+    } catch { /* 无批次表静默 */ }
+    downloadTextFile(
+      `UNIO_争议证据包_${o.id}_${new Date().toISOString().slice(0, 10)}.md`,
+      buildDisputeEvidencePack(o, { audit, batchTrace, generatedBy: user?.username }),
+    );
+    if (user) writeAuditLog(user.id, 'order_evidence_export', 'order', o.id, {});
+    toast.success(`订单 ${o.id} 争议证据包已下载`);
+  };
+
 
   const [searchParams] = useSearchParams();
   const statusParam = searchParams.get('status') as OrderStatus | null;
@@ -355,6 +475,39 @@ export function OrderManagement() {
         </div>
       )}
 
+      {verifyQueue.length > 0 && (
+        <div className="rounded-card border border-bad/40 bg-bad/[0.03] p-4 space-y-2">
+          <p className="font-bold text-bad flex items-center gap-2 text-sm">
+            <BellRing className="w-4 h-4" /> 待核销队列（{verifyQueue.length} 单）
+            <span className="text-[11px] font-normal text-muted">金额/币种对账异常标红，核销前先到收款账户核对实收</span>
+          </p>
+          {verifyQueue.slice(0, 10).map((o) => {
+            const r = reconcileOrder(o, dupRefs);
+            return (
+              <div key={o.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <span className="font-mono">{o.id}</span>
+                <span className={`px-2 py-0.5 rounded-full border font-medium ${PAYMENT_STATUS_META[r.status].color}`}>
+                  {PAYMENT_STATUS_META[r.status].label}
+                </span>
+                <span className="tabular-nums">
+                  应收 {r.expected.amount != null ? `${r.expected.currency} ${r.expected.amount.toFixed(2)}` : '无快照'}
+                  {' · '}实付 {r.paid.amount != null ? `${r.paid.currency || ''} ${r.paid.amount.toFixed(2)}` : '未记录'}
+                </span>
+                {r.anomalies.map((a) => <span key={a} className="text-bad font-semibold">⚠ {a}</span>)}
+                <button onClick={() => setVerifyDraft(o)}
+                  className="ml-auto px-3 py-2 rounded-control bg-ink text-paper font-bold min-h-[44px]">
+                  核销
+                </button>
+              </div>
+            );
+          })}
+          {verifyQueue.length > 10 && <p className="text-[11px] text-muted">仅显示最早 10 单，处理后自动补位。</p>}
+          <p className="text-[11px] text-muted">
+            支付通道：{PAYMENT_CHANNELS.map((c) => `${c.label}${c.enabled ? '' : '（未开通）'}`).join(' · ')}
+          </p>
+        </div>
+      )}
+
       {queueMode && (
         <div className="rounded-card border border-gold/40 bg-paper p-4 space-y-3">
           <div className="flex items-start justify-between gap-2">
@@ -423,6 +576,11 @@ export function OrderManagement() {
         <AnimatePresence>
           {filtered.map((order) => (
             <OrderItem key={order.id} order={order}
+              reconcile={reconcileOrder(order, dupRefs)}
+              onVerify={() => setVerifyDraft(order)}
+              onEvidence={() => exportEvidence(order)}
+              onDispute={() => markDisputed(order)}
+              onSaveTax={(tax) => saveTax(order, tax)}
               profit={expandedId === order.id ? profitOf(order) : null}
               onSaveRefund={(amt) => saveRefund(order, amt)}
               expanded={expandedId === order.id}
@@ -441,6 +599,13 @@ export function OrderManagement() {
           ))}
         </AnimatePresence>
       </div>
+
+      {verifyDraft && (
+        <VerifyModal order={verifyDraft} reconcile={reconcileOrder(verifyDraft, dupRefs)}
+          paymentSupported={paymentSupported}
+          onClose={() => setVerifyDraft(null)}
+          onConfirm={async (form) => { if (await manualVerify(verifyDraft, form)) setVerifyDraft(null); }} />
+      )}
 
       {batchOpen && (
         <BatchTrackingModal orders={orders} onClose={() => setBatchOpen(false)}
@@ -599,19 +764,27 @@ function ShipModal({ draft: d, mode, busy, carrierSupported, onChange, onClose, 
   );
 }
 
-const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, onUpdate, onShip, onMail, profit, onSaveRefund }: {
+const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, onUpdate, onShip, onMail, profit, onSaveRefund, reconcile: r, onVerify, onEvidence, onDispute, onSaveTax }: {
   order: Order; expanded: boolean; onToggle: () => void;
   onUpdate: (id: string, status: OrderStatus) => Promise<boolean>;
   onShip: () => void; onMail: () => void;
   profit: OrderProfit | null;
   onSaveRefund: (amount: number) => void;
+  reconcile: ReconcileResult;
+  onVerify: () => void; onEvidence: () => void; onDispute: () => void;
+  onSaveTax: (tax: { taxAmount: string; taxRate: string; destCountry: string }) => void;
 }) {
   const [refundInput, setRefundInput] = useState('');
+  const [taxForm, setTaxForm] = useState({
+    taxAmount: o.taxAmount != null ? String(o.taxAmount) : '',
+    taxRate: o.taxRate != null ? String(o.taxRate) : '',
+    destCountry: o.destCountry || '',
+  });
   const currentStep = FLOW.indexOf(o.status);
   const p = parseOrderNote(o);
   const stuck = isStuck(o);
   const nextBtn = o.status === 'pending'
-    ? <ActionBtn onClick={() => onUpdate(o.id, 'paid')}><CheckCircle2 size={14} /> 核销</ActionBtn>
+    ? <ActionBtn onClick={onVerify}><CheckCircle2 size={14} /> 核销</ActionBtn>
     : o.status === 'paid'
     ? <ActionBtn onClick={() => onUpdate(o.id, 'prepared')}><Package size={14} /> 配货</ActionBtn>
     : o.status === 'prepared'
@@ -621,7 +794,7 @@ const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, 
     : null;
   return (
     <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-      className={`bg-paper rounded-card border shadow-card overflow-hidden ${stuck ? 'border-bad/50' : 'border-line'}`}>
+      className={`bg-paper rounded-card border shadow-card overflow-hidden ${stuck || r.anomalies.length ? 'border-bad/50' : 'border-line'}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 px-3.5 sm:px-4 py-3">
         <button onClick={onToggle} aria-expanded={expanded} className="flex items-center gap-2.5 sm:gap-3 min-w-[150px] flex-1 text-left">
           <span className={`w-2 h-2 rounded-full ${STATUS_META[o.status].dot} shrink-0`} />
@@ -636,6 +809,10 @@ const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, 
         </button>
         <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium shrink-0 ${STATUS_META[o.status].color}`}>
           {STATUS_META[o.status].label}
+        </span>
+        <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium shrink-0 ${PAYMENT_STATUS_META[r.status].color}`}
+          title={r.anomalies.join('；') || undefined}>
+          {PAYMENT_STATUS_META[r.status].label}{r.anomalies.length ? ' · 对账异常' : ''}
         </span>
         {(o.currency || String(o.note || '').includes('线下支付待核销')) && (
           <span className="text-[10px] px-2 py-0.5 rounded-full border border-line bg-ink/5 text-muted font-medium shrink-0">
@@ -697,6 +874,49 @@ const OrderItem = React.memo(function OrderItem({ order: o, expanded, onToggle, 
             {stuck && <div className="flex gap-2 text-bad font-semibold"><dt className="shrink-0 inline-flex items-center gap-1"><Clock size={12} />等待</dt><dd>已等 {Math.floor(waitHours(o))} 小时，超 24 小时请优先处理</dd></div>}
             {o.note && <div className="flex gap-2 sm:col-span-2"><dt className="text-muted shrink-0">备注</dt><dd className="break-all">{o.note}</dd></div>}
           </dl>
+
+          <div className={`rounded-control p-3 space-y-1.5 ${r.anomalies.length ? 'bg-bad/[0.04] border border-bad/30' : 'bg-ink/[0.03]'}`}>
+            <p className="text-xs font-semibold">支付核销（{PAYMENT_STATUS_META[r.status].label}）</p>
+            <div className="flex justify-between text-xs">
+              <span className="text-muted">应收快照</span>
+              <span className="tabular-nums">{r.expected.amount != null ? `${r.expected.currency} ${r.expected.amount.toFixed(2)}` : '无快照（存量单）'}</span>
+            </div>
+            <div className="flex justify-between text-xs">
+              <span className="text-muted">实付（{r.paid.channel || '通道未记录'}）</span>
+              <span className="tabular-nums">{r.paid.amount != null ? `${r.paid.currency || ''} ${r.paid.amount.toFixed(2)}` : '未记录'}{r.paid.ref ? ` · 单号 ${r.paid.ref}` : ''}</span>
+            </div>
+            {o.verifiedAt && (
+              <p className="text-[11px] text-muted">核销于 {new Date(o.verifiedAt).toLocaleString('zh-CN')}{o.verifiedBy ? ` · ${o.verifiedBy}` : ''}</p>
+            )}
+            {r.anomalies.map((a) => <p key={a} className="text-xs text-bad font-semibold">⚠ {a}</p>)}
+            <div className="flex flex-wrap gap-2 pt-1">
+              {(r.status === 'pending_verify' || r.anomalies.length > 0) && o.status === 'pending' && (
+                <ActionBtn primary onClick={onVerify}><CheckCircle2 size={14} /> 手动核销</ActionBtn>
+              )}
+              <ActionBtn onClick={onEvidence}><Download size={14} /> 争议证据包</ActionBtn>
+              {r.status !== 'disputed' && r.paid.channel && (
+                <button onClick={onDispute}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-control border border-bad/30 text-bad text-xs font-medium hover:bg-bad/5 min-h-[44px]">
+                  标记争议
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-line">
+              <span className="text-[11px] text-muted">税务记录（只记录不申报）</span>
+              <input value={taxForm.destCountry} onChange={(e) => setTaxForm({ ...taxForm, destCountry: e.target.value })}
+                placeholder="目的地国家" className="px-2.5 py-2 rounded-control border border-line bg-paper text-xs w-28 min-h-[44px]" />
+              <input value={taxForm.taxRate} onChange={(e) => setTaxForm({ ...taxForm, taxRate: e.target.value })}
+                type="number" min="0" step="0.1" placeholder="税率%"
+                className="px-2.5 py-2 rounded-control border border-line bg-paper text-xs w-24 min-h-[44px]" />
+              <input value={taxForm.taxAmount} onChange={(e) => setTaxForm({ ...taxForm, taxAmount: e.target.value })}
+                type="number" min="0" step="0.01" placeholder="税额"
+                className="px-2.5 py-2 rounded-control border border-line bg-paper text-xs w-24 min-h-[44px]" />
+              <button onClick={() => onSaveTax(taxForm)}
+                className="px-3 min-h-[44px] rounded-control border border-line bg-paper text-xs font-semibold">
+                保存税务记录
+              </button>
+            </div>
+          </div>
 
           {profit && (
             <div className="bg-ink/[0.03] rounded-control p-3 space-y-1.5">
@@ -763,5 +983,89 @@ function ActionBtn({ children, onClick, primary }: { children: React.ReactNode; 
         primary ? 'bg-ink text-paper border-ink hover:bg-ink-soft' : 'bg-paper text-ink border-line hover:border-gold'}`}>
       {children}
     </button>
+  );
+}
+
+/** 手动核销弹窗：对账对照 + 实收登记，异常标红强制确认（confirmDialog 在 manualVerify） */
+function VerifyModal({ order: o, reconcile: r, paymentSupported, onClose, onConfirm }: {
+  order: Order; reconcile: ReconcileResult; paymentSupported: boolean | null;
+  onClose: () => void;
+  onConfirm: (form: { channel: string; ref: string; amount: string; currency: string }) => Promise<void>;
+}) {
+  const [form, setForm] = useState({
+    channel: r.paid.channel || (o.currency === 'USD' ? 'paypal' : 'offline'),
+    ref: r.paid.ref || '',
+    amount: r.paid.amount != null ? String(r.paid.amount) : (r.expected.amount != null ? String(r.expected.amount) : ''),
+    currency: r.paid.currency || r.expected.currency,
+  });
+  const [busy, setBusy] = useState(false);
+  const amountNum = Number(form.amount);
+  const mismatch = form.amount !== '' && r.expected.amount != null
+    && form.currency === r.expected.currency
+    && Math.abs(amountNum - r.expected.amount) > 0.01;
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-ink/40 backdrop-blur-sm px-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="手动核销"
+        className="w-full max-w-lg rounded-card bg-paper p-5 shadow-dialog border border-line space-y-3 max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <p className="font-bold">手动核销 · <span className="font-mono text-sm">{o.id}</span></p>
+          <button onClick={onClose} aria-label="关闭" className="p-1.5 rounded-control hover:bg-ink/5"><X size={16} /></button>
+        </div>
+        <div className={`rounded-control p-3 text-xs space-y-1 ${r.anomalies.length ? 'bg-bad/[0.04] border border-bad/30' : 'bg-ink/[0.03]'}`}>
+          <p>应收快照：<span className="font-semibold tabular-nums">{r.expected.amount != null ? `${r.expected.currency} ${r.expected.amount.toFixed(2)}` : '无快照（存量单）'}</span>
+            {' · '}订单记录实付：<span className="font-semibold tabular-nums">{r.paid.amount != null ? `${r.paid.currency || ''} ${r.paid.amount.toFixed(2)}` : '未记录'}</span></p>
+          {r.anomalies.map((a) => <p key={a} className="text-bad font-semibold">⚠ {a}</p>)}
+          {!r.anomalies.length && <p className="text-ok font-semibold">对账无异常</p>}
+        </div>
+        <p className="text-[11px] text-muted leading-relaxed">
+          请先到 PayPal / 收款账户核对实际到账，再登记实收核销。服务端 webhook 核验待 PayPal secret
+          配置后接入，当前手动核销全程审计留痕。
+          {paymentSupported === false && ' 支付字段待 migration 20261229050000 执行，本次核销结论追加进订单备注留痕。'}
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block text-xs font-semibold">支付通道
+            <select value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })}
+              className="mt-1 w-full px-3 py-2 rounded-control border border-line bg-paper text-sm min-h-[44px]">
+              {PAYMENT_CHANNELS.map((c) => (
+                <option key={c.id} value={c.id} disabled={!c.enabled}>
+                  {c.label}{c.enabled ? '' : '（未开通）'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-xs font-semibold">交易单号
+            <input value={form.ref} onChange={(e) => setForm({ ...form, ref: e.target.value })}
+              placeholder="PayPal 订单号/流水号"
+              className="mt-1 w-full px-3 py-2 rounded-control border border-line text-sm font-mono min-h-[44px]" />
+          </label>
+          <label className="block text-xs font-semibold">实收金额
+            <input value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}
+              type="number" min="0" step="0.01" autoFocus
+              className={`mt-1 w-full px-3 py-2 rounded-control border text-sm tabular-nums min-h-[44px] ${mismatch ? 'border-bad' : 'border-line'}`} />
+          </label>
+          <label className="block text-xs font-semibold">实收币种
+            <select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}
+              className="mt-1 w-full px-3 py-2 rounded-control border border-line bg-paper text-sm min-h-[44px]">
+              <option value="USD">USD</option>
+              <option value="CNY">CNY</option>
+            </select>
+          </label>
+        </div>
+        {mismatch && (
+          <p className="text-xs text-bad font-semibold">
+            ⚠ 登记实收与应收差 {(amountNum - (r.expected.amount || 0)).toFixed(2)}，核销时将强制二次确认
+          </p>
+        )}
+        <div className="flex justify-end gap-2 pt-1">
+          <button onClick={onClose} className="px-4 py-2 rounded-control border border-line text-xs font-semibold min-h-[44px]">取消</button>
+          <button disabled={busy || form.amount === '' || !(amountNum >= 0)}
+            onClick={async () => { setBusy(true); await onConfirm(form); setBusy(false); }}
+            className="px-4 py-2 rounded-control bg-ink text-paper text-xs font-bold disabled:opacity-40 min-h-[44px] inline-flex items-center gap-1.5">
+            <CheckCircle2 size={14} /> {busy ? '核销中…' : '确认核销'}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
