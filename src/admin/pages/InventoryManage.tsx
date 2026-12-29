@@ -1274,7 +1274,7 @@ export default function AdminInventory() {
             {[
               { label: '总收入', value: `¥${totalIncome.toFixed(0)}`, sub: `销售 ¥${totalRevenueAll.toFixed(0)} + 其他 ¥${totalOtherIncome.toFixed(0)}（手工维护——与订单管理收入独立）`, color: '#059669', bg: '#ecfdf5', icon: TrendingUp, tab: 'sales' as const },
               { label: '总费用', value: `¥${totalExpense.toFixed(0)}`, sub: `成本 ¥${totalCostAll.toFixed(0)} + 支出 ¥${totalOtherExpense.toFixed(0)}`, color: '#e11d48', bg: '#fff1f2', icon: TrendingDown, tab: 'purchases' as const },
-              { label: '留存总利润', value: `¥${retainedProfit.toFixed(0)}`, sub: retainedProfit >= 0 ? `利润率 ${totalIncome > 0 ? ((retainedProfit / totalIncome) * 100).toFixed(1) : 0}%` : '亏损', color: retainedProfit >= 0 ? '#059669' : '#e11d48', bg: retainedProfit >= 0 ? '#ecfdf5' : '#fff1f2', icon: DollarSign, tab: 'overview' as const, onClick: () => setShowProfitDetail(true) },
+              { label: '留存总利润', value: `¥${retainedProfit.toFixed(0)}`, sub: `流水口径含其他收支 · 与商品页台账利润不同口径${retainedProfit >= 0 ? ` · 利润率 ${totalIncome > 0 ? ((retainedProfit / totalIncome) * 100).toFixed(1) : 0}%` : ' · 亏损'}`, color: retainedProfit >= 0 ? '#059669' : '#e11d48', bg: retainedProfit >= 0 ? '#ecfdf5' : '#fff1f2', icon: DollarSign, tab: 'overview' as const, onClick: () => setShowProfitDetail(true) },
               { label: '剩余库存', value: `${positiveStockTotal.toLocaleString()} ml`, sub: zeroStockCount > 0 || lowStockCount > 0 ? `${positiveStockCount} 款在架 · ⚠️ 售罄${zeroStockCount} · 偏低${lowStockCount}` : `${positiveStockCount} 款产品在架`, color: '#0891b2', bg: '#ecfeff', icon: Package, tab: 'overview' as const, onClick: () => { setTab('overview'); setFilterStockStatus('positive'); setShowOverviewFilter(true); } },
             ].map((card, i) => {
               const Icon = card.icon;
@@ -2607,6 +2607,9 @@ export default function AdminInventory() {
                     <span className="text-sm text-[#1A2E1A] font-bold">销售毛利（收入 - 成本）</span>
                     <span className={`text-lg font-bold ${grossProfit >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>¥{grossProfit.toLocaleString()}</span>
                   </div>
+                  <p className="text-[11px] leading-relaxed text-[#6B856B]">
+                    口径：销售/进货流水 + 其他收支。商品页「利润报表」是产品台账字段汇总（不含其他收支），两数不同口径，不一致属正常。
+                  </p>
                   <div className="flex items-center justify-between pt-2 border-t border-[#E0ECE0]">
                     <span className="text-sm text-[#1A2E1A] font-bold">留存总利润（含其他收支）</span>
                     <span className={`text-xl font-bold ${retainedProfit >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>¥{retainedProfit.toLocaleString()}</span>

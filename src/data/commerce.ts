@@ -179,6 +179,11 @@ export function getRuntimeStockOverrides(): Record<string, number> {
   return { ...runtimeStockOverrides };
 }
 
+/** 严选精确美元价（.99 定价，与 PayPal 实收一致）；商店卡/详情显示用，防 ¥216 整数换算成 $30。 */
+export function curatedUsdPrice(code: string): number | undefined {
+  return CURATED_PRODUCTS.find((p) => p.code === code && p.status === 'live')?.priceUsd;
+}
+
 export function getStock(code: string): number {
   if (code in runtimeStockOverrides) return runtimeStockOverrides[code];
   if (code in STOCK_OVERRIDES) return STOCK_OVERRIDES[code];

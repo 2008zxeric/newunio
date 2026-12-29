@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ShoppingBag, CheckCircle2, ShieldCheck, Truck, Globe2, Sparkles, X, Award, Leaf, PackageCheck, Timer } from 'lucide-react';
 import { UnioLogo } from './UnioLogo';
 import { CURATED_PRODUCTS, SHIPPING_POLICY } from '../data/commerce';
+import { fetchProductsFromSupabase } from '../data/siteDataService';
 import { useCart } from '../context/CartContext';
 import { useLang, t } from '../lib/useLang';
 import { originEn } from '../lib/originEn';
@@ -28,6 +29,13 @@ export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectPr
   // 下方好物区只展示未入选本月名单的 YX- 好物，避免同页重复
   const restCurated = CURATED_PRODUCTS.filter((p) => !picksConfig.codes.includes(p.code));
   const [detail, setDetail] = useState<any>(null);
+  // 在售计数与商店页同源（合并后目录），不再写死 225；未加载完不显示假数字
+  const [totalWorks, setTotalWorks] = useState<number | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    fetchProductsFromSupabase().then((products) => { if (mounted) setTotalWorks(products.length); }).catch(() => {});
+    return () => { mounted = false; };
+  }, []);
   const [gallery, setGallery] = useState(0);
   // 详情画廊自动轮播（手动切换后继续轮播，营造视频感）
   useEffect(() => {
@@ -64,7 +72,7 @@ export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectPr
       {/* 信任徽章行 */}
       <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
         {[
-          { icon: Award, zh: '始于 2003 · 数百款作品', en: 'Since 2003 · Hundreds of works' },
+          { icon: Award, zh: totalWorks ? `始于 2003 · ${totalWorks} 款作品` : '始于 2003', en: totalWorks ? `Since 2003 · ${totalWorks} works` : 'Since 2003' },
           { icon: Leaf, zh: '105 处产地地标', en: '105 places of origin' },
           { icon: ShieldCheck, zh: '样品实测品控', en: 'Sample-tested QC' },
           { icon: PackageCheck, zh: '破损包退换 · 缺货全额退款', en: 'Breakage covered · Full refund if out of stock' },
@@ -209,8 +217,8 @@ export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectPr
           </div>
           <div>
             <p className="font-bold text-[#f6f2eb] mb-1">{t(lang, '现在可以买', 'Available now')}</p>
-            <p>{t(lang, '样品品控已通过，首批限量现货。加入购物车即可下单，售完登记到货提醒。',
-              'Quality testing passed — first batch now in stock, limited quantity. Add to cart to order; if sold out, join the waitlist.')}</p>
+            <p>{t(lang, '样品品控已通过，首批限量现货，$29.99。满 $49 包邮；下单后中国发货，国际配送 7–12 个工作日，单号可查。售完登记到货提醒。',
+              'Quality testing passed — first batch now in stock at $29.99, limited quantity. Free shipping on orders $49+; ships from China, 7–12 business days delivery, fully tracked. If sold out, join the waitlist.')}</p>
           </div>
         </div>
       </div>
@@ -245,7 +253,7 @@ export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectPr
       {/* 产品内页：V2 骨架（严选墨绿金边 + NO. 徽章） */}
       {onNavigateTab && (
         <button onClick={() => onNavigateTab('collection')} className="w-full min-h-[56px] rounded-2xl border border-[#8C7E6A]/40 bg-white px-5 py-4 flex items-center justify-between gap-3 text-left hover:border-[#D4AF37] transition-colors">
-          <span className="text-sm text-[#2D2D2A]"><span className="font-serif font-bold">{t(lang,'想看全部？逛完整馆藏 218 款','Want everything? Browse the full 218-work collection')}</span><span className="block text-xs text-[#8C7E6A] mt-0.5">{t(lang,'元 · 合 · 生 · 香四大系列，按产地与场景慢慢找','Four series — search by origin, scene or name')}</span></span>
+          <span className="text-sm text-[#2D2D2A]"><span className="font-serif font-bold">{t(lang, totalWorks ? `想看全部？逛完整馆藏 ${totalWorks} 款` : '想看全部？逛完整馆藏', totalWorks ? `Want everything? Browse the full ${totalWorks}-work collection` : 'Want everything? Browse the full collection')}</span><span className="block text-xs text-[#8C7E6A] mt-0.5">{t(lang,'元 · 合 · 生 · 香四大系列，按产地与场景慢慢找','Four series — search by origin, scene or name')}</span></span>
           <span className="shrink-0 text-[#D75437]">→</span>
         </button>
       )}
@@ -271,7 +279,7 @@ export function CuratedPavilion({ onSelectProduct, onNavigateTab }: { onSelectPr
               <button onClick={() => { addToCart({ code: detail.code, cn: detail.cn, en: detail.en, price: detail.priceCny, qty: 1 }); setDetail(null); }} className="w-full min-h-[52px] rounded-full bg-[#D75437] text-white font-bold hover:bg-[#c4452a] transition-colors">
                 {detail.status==='live'?t(lang,'加入购物车','Add to Cart'):t(lang,'登记到货提醒','Join Waitlist')} · ${detail.priceUsd.toFixed(2)}
               </button>
-              <p className="text-[11px] leading-relaxed text-[#8C7E6A] text-center lg:text-left">{t(lang,'图片为氛围示意，实物图样品定版后更新 · 样品品控中，首批限量','Atmosphere imagery shown; real photos after final QC · Limited first batch')}</p>
+              <p className="text-[11px] leading-relaxed text-[#8C7E6A] text-center lg:text-left">{detail.status==='live' ? t(lang,'图片为氛围示意 · 现货可购，满 $49 包邮','Atmosphere imagery shown · In stock now, free shipping $49+') : t(lang,'图片为氛围示意，实物图样品定版后更新 · 样品品控中，首批限量','Atmosphere imagery shown; real photos after final QC · Limited first batch')}</p>
             </div>
           }
         >

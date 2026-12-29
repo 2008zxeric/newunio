@@ -36,6 +36,7 @@ import {
 } from '../utils/brandConstants';
 import { getPrimaryUsage } from '../utils/productUsage';
 import { useCurrency, formatPrice } from '../lib/useCurrency';
+import { curatedUsdPrice } from '../data/commerce';
 import { useLang, t } from '../lib/useLang';
 import { originEn } from '../lib/originEn';
 import { PRODUCT_EN_NOTES } from '../data/productEn';
@@ -56,6 +57,10 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
   // 在售计数与商店页同源（合并后目录），下架/上架自动跟随，不再写死 225
   const totalWorks = catalogPool.length;
   const seriesCount = (key: string) => catalogPool.filter((p) => p.series === key).length;
+  // 数据未回来前不显示数字，避免首屏闪 0 Works（抓取/新客看到 0）
+  const seriesBadge = (key: string) => totalWorks > 0
+    ? t(lang, `${seriesCount(key)} 款作品`, `${seriesCount(key)} Works`)
+    : t(lang, '作品', 'Works');
   const { addToCart } = useCart();
   const [addedCode, setAddedCode] = useState<string | null>(null);
   const [showMore, setShowMore] = useState(false);
@@ -260,7 +265,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 <div>
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-[9px] sm:text-[10px] text-[#8C7E6A] font-mono uppercase truncate max-w-[70%]">{lang === 'en' ? (product.en || product.code) : `${product.subgroup} · ${product.origin}`}</span>
-                    <span className="text-[9px] sm:text-[10px] text-[#2D2D2A]/60 font-mono">{formatPrice(product.prices[0], currency)}</span>
+                    <span className="text-[9px] sm:text-[10px] text-[#2D2D2A]/60 font-mono">{curatedUsdPrice(product.code) != null && currency === 'USD' ? `$${curatedUsdPrice(product.code)!.toFixed(2)}` : formatPrice(product.prices[0], currency)}</span>
                   </div>
                   <h4 className="font-serif text-sm sm:text-lg text-[#2D2D2A] group-hover:text-[#8C7E6A] transition-colors font-semibold truncate">
                     {lang === 'zh' ? product.cn : lang === 'bi' && product.en ? `${product.cn} ${product.en}` : (product.en || product.cn)}
@@ -338,7 +343,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 元
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, `${seriesCount('yuan')} 款作品`, `${seriesCount('yuan')} Works`)}
+                {seriesBadge('yuan')}
               </span>
             </div>
 
@@ -371,7 +376,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 合
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, `${seriesCount('he')} 款作品`, `${seriesCount('he')} Works`)}
+                {seriesBadge('he')}
               </span>
             </div>
 
@@ -404,7 +409,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 生
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, `${seriesCount('sheng')} 款作品`, `${seriesCount('sheng')} Works`)}
+                {seriesBadge('sheng')}
               </span>
             </div>
 
@@ -437,7 +442,7 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
                 香
               </span>
               <span className="text-[10px] font-mono tracking-widest text-[#E8DAC8] bg-[#1C2E20]/80 px-2 py-0.5 rounded border border-[#C5B49A]/30">
-                {t(lang, `${seriesCount('jing')} 款作品`, `${seriesCount('jing')} Works`)}
+                {seriesBadge('jing')}
               </span>
             </div>
 
