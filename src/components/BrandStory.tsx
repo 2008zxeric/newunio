@@ -18,12 +18,13 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { ProductItem } from '../types';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 // 画册（597KB）/海报仅在对应子页打开时加载，不进首屏预载；
 // 子页级 lazy + Suspense 兜底（非前台主链路，加载失败不白屏整站）
-const BrandBookViewer = React.lazy(() =>
+const BrandBookViewer = lazyWithRetry(() =>
   import('./BrandBookViewer').then((m) => ({ default: m.BrandBookViewer }))
 );
-const PosterExporter = React.lazy(() =>
+const PosterExporter = lazyWithRetry(() =>
   import('./PosterExporter').then((m) => ({ default: m.PosterExporter }))
 );
 import { UnioLogo } from './UnioLogo';
