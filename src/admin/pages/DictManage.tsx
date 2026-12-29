@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { SkTable } from '../components/Skeleton';
 import { Plus, Trash2, X, BookText, Edit2, Users, Save, ChevronRight, ChevronDown, Layers, Settings2, AlertCircle, KeyRound } from 'lucide-react';
 import { Perm } from '../components/PermissionGuard';
 import { supabase } from '../../lib/supabase';
@@ -263,7 +264,7 @@ function TaxonomyView() {
 
   const currentSeriesName = seriesList.find(s => s.id === currentSeriesId)?.name_cn || '';
 
-  if (loading) return <div className="text-center py-20 text-[#6B856B]">加载中...</div>;
+  if (loading) return <div className="bg-white rounded-2xl border border-[#E0ECE0]"><SkTable cols={4} rows={6} /></div>;
 
   const hasAnySubcategories = seriesWithSubs.some(s => s.subcategories.length > 0);
 
