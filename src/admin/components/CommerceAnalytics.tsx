@@ -61,7 +61,7 @@ export function CommerceAnalytics({ refreshKey = 0, limit = 8, products, hotOnly
 
   const panel = (title: string, icon: React.ReactNode, rows: RankRow[], empty: string, accent: string) => (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2">
+      <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
         {icon}
         <span className="text-xs font-bold text-slate-600">{title}</span>
       </div>

@@ -4,6 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#1A2E1A">
+    <script>
+      /* 后台暗色首帧防闪白：JS bundle 前按持久化主题铺底（仅 #/admin） */
+      try {
+        var m = localStorage.getItem('unio-admin-theme');
+        var dark = m === 'dark' || ((!m || m === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark && location.hash.indexOf('#/admin') === 0) {
+          document.documentElement.style.background = '#121a17';
+          document.documentElement.classList.add('admin-boot-dark');
+        }
+      } catch (e) {}
+    </script>
+    <style>html.admin-boot-dark body{background:#121a17 !important}html.admin-boot-dark .s-s{background:linear-gradient(135deg,#d9b36c22,#ffffff10)}</style>
     <link rel="preload" as="image" href="/logo-cn-gold.png" fetchpriority="high">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">

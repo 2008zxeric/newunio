@@ -549,8 +549,8 @@ export default function AdminDashboard() {
       {/* UX-2 第一层：标题行（取代深色品牌横幅）+ 日期切换 */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2.5 mr-auto">
-          <LayoutDashboard size={20} style={{ color: adminTokens.ink }} />
-          <h2 className="text-xl font-bold" style={{ color: adminTokens.ink }}>工作台</h2>
+          <LayoutDashboard size={20} style={{ color: adminTokens.inkText }} />
+          <h2 className="text-xl font-bold" style={{ color: adminTokens.inkText }}>工作台</h2>
           <span className="text-xs" style={{ color: adminTokens.muted }}>
             {new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })}
           </span>
@@ -561,7 +561,7 @@ export default function AdminDashboard() {
               className="px-3 py-1.5 rounded-full text-xs font-medium border transition-all"
               style={kpiDays === opt.d
                 ? { backgroundColor: adminTokens.ink, color: '#fff', borderColor: adminTokens.ink }
-                : { backgroundColor: '#fff', color: adminTokens.muted, borderColor: adminTokens.border }}>
+                : { backgroundColor: adminTokens.paper, color: adminTokens.muted, borderColor: adminTokens.border }}>
               {opt.label}
             </button>
           ))}
@@ -613,7 +613,7 @@ export default function AdminDashboard() {
             className="motion-card text-left p-4 rounded-card bg-white hover:shadow-md transition-shadow"
             style={{ border: `1px solid ${c.alert ? adminTokens.amber : adminTokens.border}` }}>
             <p className="text-[11px] font-bold tracking-wider" style={{ color: adminTokens.muted }}>{c.label}</p>
-            <p className="text-2xl font-bold mt-1.5 tabular-nums" style={{ color: c.alert ? adminTokens.warning : adminTokens.ink }}>{c.value}</p>
+            <p className="text-2xl font-bold mt-1.5 tabular-nums" style={{ color: c.alert ? adminTokens.warning : adminTokens.inkText }}>{c.value}</p>
             <p className="text-[11px] mt-1 tabular-nums" style={{ color: adminTokens.muted }}>{c.sub}</p>
           </button>
         ))}
@@ -632,7 +632,7 @@ export default function AdminDashboard() {
         const dot = { red: adminTokens.danger, orange: adminTokens.warning, yellow: adminTokens.amber, grey: adminTokens.grey } as Record<string, string>;
         return (
           <div id="admin-todo" className="rounded-card p-5 scroll-mt-20 bg-white" style={{ border: `1px solid ${adminTokens.border}` }}>
-            <h3 className="font-bold text-base mb-2" style={{ color: adminTokens.ink }}>待我处理</h3>
+            <h3 className="font-bold text-base mb-2" style={{ color: adminTokens.inkText }}>待我处理</h3>
             {items.length === 0 ? (
               <p className="text-sm" style={{ color: adminTokens.muted }}>
                 今日无待办 ✓{todo.stockNotice > 0 ? `（另有库存提示 ${todo.stockNotice} 款，库存口径待确认，不计待办）` : ''}
@@ -673,7 +673,7 @@ export default function AdminDashboard() {
 
       {/* 以下为原有模块折叠下沉（不删）：成交分析 / 财务统计 / 快速出入库 / 快捷操作 / 最近产品 */}
       <details className="rounded-card bg-white" style={{ border: `1px solid ${adminTokens.border}` }}>
-        <summary className="px-5 py-3.5 text-sm font-bold cursor-pointer" style={{ color: adminTokens.ink }}>成交分析与漏斗</summary>
+        <summary className="px-5 py-3.5 text-sm font-bold cursor-pointer" style={{ color: adminTokens.inkText }}>成交分析与漏斗</summary>
         <div className="px-5 pb-5 space-y-6">
           <CommerceKpi refreshKey={refreshKey} days={kpiDays} />
           <CommerceAnalytics refreshKey={refreshKey} products={allProducts} />
@@ -681,7 +681,7 @@ export default function AdminDashboard() {
         </div>
       </details>
       <details className="rounded-card bg-white" style={{ border: `1px solid ${adminTokens.border}` }}>
-        <summary className="px-5 py-3.5 text-sm font-bold cursor-pointer" style={{ color: adminTokens.ink }}>财务与库存统计</summary>
+        <summary className="px-5 py-3.5 text-sm font-bold cursor-pointer" style={{ color: adminTokens.inkText }}>财务与库存统计</summary>
         <div className="px-5 pb-5">
 
       {/* 统计卡片 — 响应式3列 */}
@@ -731,7 +731,7 @@ export default function AdminDashboard() {
         </div>
       </details>
       <details className="rounded-card bg-white" style={{ border: `1px solid ${adminTokens.border}` }}>
-        <summary className="px-5 py-3.5 text-sm font-bold cursor-pointer" style={{ color: adminTokens.ink }}>快速出入库与快捷操作</summary>
+        <summary className="px-5 py-3.5 text-sm font-bold cursor-pointer" style={{ color: adminTokens.inkText }}>快速出入库与快捷操作</summary>
         <div className="px-5 pb-5 space-y-6">
       {/* 快速入库/出库 + 快捷操作 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

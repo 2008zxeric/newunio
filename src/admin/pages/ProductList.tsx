@@ -940,7 +940,7 @@ export default function AdminProducts() {
             className="text-xs px-2.5 py-1 rounded-lg font-medium border transition-all"
             style={stockNoticeOnly
               ? { backgroundColor: adminTokens.muted, color: '#fff', borderColor: adminTokens.muted }
-              : { backgroundColor: '#fff', color: adminTokens.muted, borderColor: adminTokens.border }}>
+              : { backgroundColor: adminTokens.paper, color: adminTokens.muted, borderColor: adminTokens.border }}>
             库存提示 ({stockNoticeCount})
           </button>
           <button onClick={() => setSelectedIds(new Set(filtered.map(p => p.id)))}
@@ -988,7 +988,7 @@ export default function AdminProducts() {
           <p className="text-lg">{attentionOnly ? '待关注已清空，阻断问题处理完毕' : stockNoticeOnly ? '没有库存提示商品' : searchQuery || filterSeriesCode || filterCategory ? '没有匹配的产品，试试放宽筛选' : '暂无产品数据'}</p>
           {(searchQuery || filterSeriesCode || filterCategory || filterStatus !== 'all' || attentionOnly || stockNoticeOnly) && (
             <button onClick={() => { setSearchQuery(''); setFilterSeriesCode(''); setFilterCategory(''); setFilterStatus('all'); setAttentionOnly(false); setStockNoticeOnly(false); }}
-              className="mt-4 px-5 py-2.5 text-sm rounded-xl border transition-colors" style={{ borderColor: adminTokens.border, color: adminTokens.ink }}>
+              className="mt-4 px-5 py-2.5 text-sm rounded-xl border transition-colors" style={{ borderColor: adminTokens.border, color: adminTokens.inkText }}>
               清空全部筛选
             </button>
           )}
@@ -1111,7 +1111,7 @@ export default function AdminProducts() {
                                         onSave={next => patchProduct(product, { stock_quantity: next }, `库存 ${product.stock_quantity ?? 0} → ${next} 件`)}
                                       />
                                       {productIssues(product).slice(0, 2).map(issue => (
-                                        <span key={issue} className="text-[11px] px-1 py-0.5 rounded" style={blockingIssues(product).includes(issue) ? { backgroundColor: adminTokens.cream, color: adminTokens.warning, border: `1px solid ${adminTokens.border}` } : { backgroundColor: '#fff', color: adminTokens.muted, border: `1px dashed ${adminTokens.border}` }}>{issue}</span>
+                                        <span key={issue} className="text-[11px] px-1 py-0.5 rounded" style={blockingIssues(product).includes(issue) ? { backgroundColor: adminTokens.cream, color: adminTokens.warning, border: `1px solid ${adminTokens.border}` } : { backgroundColor: adminTokens.paper, color: adminTokens.muted, border: `1px dashed ${adminTokens.border}` }}>{issue}</span>
                                       ))}
                                       {productIssues(product).length > 2 && <span className="text-[11px]">+{productIssues(product).length - 2}</span>}
                                     </div>
@@ -1427,7 +1427,7 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
               {Number(product.remaining_ml ?? 0) > 0 && <span>· {product.remaining_ml}{unit} 流水</span>}
             </span>
             {productIssues(product).slice(0, 2).map(issue => (
-              <span key={issue} className="text-[11px] px-1.5 py-0.5 rounded" style={blockingIssues(product).includes(issue) ? { backgroundColor: adminTokens.cream, color: adminTokens.warning, border: `1px solid ${adminTokens.border}` } : { backgroundColor: '#fff', color: adminTokens.muted, border: `1px dashed ${adminTokens.border}` }}>{issue}</span>
+              <span key={issue} className="text-[11px] px-1.5 py-0.5 rounded" style={blockingIssues(product).includes(issue) ? { backgroundColor: adminTokens.cream, color: adminTokens.warning, border: `1px solid ${adminTokens.border}` } : { backgroundColor: adminTokens.paper, color: adminTokens.muted, border: `1px dashed ${adminTokens.border}` }}>{issue}</span>
             ))}
             {productIssues(product).length > 2 && (
               <span className="text-[11px]" title={productIssues(product).join('、')}>+{productIssues(product).length - 2}</span>

@@ -59,7 +59,7 @@ export function CommerceKpi({ refreshKey = 0, days = 30 }: { refreshKey?: number
         {cards.map((c) => (
           <Link key={c.label} to={c.to} className="motion-card p-4 rounded-card bg-white hover:shadow-md transition-shadow" style={{ border: `1px solid ${adminTokens.border}` }}>
             <c.icon size={16} style={{ color: adminTokens.amber }} />
-            <p className={`font-bold mt-2 tabular-nums ${failed ? 'text-sm' : 'text-2xl'}`} style={{ color: failed ? '#c0392b' : adminTokens.ink }}>{c.value}</p>
+            <p className={`font-bold mt-2 tabular-nums ${failed ? 'text-sm' : 'text-2xl'}`} style={{ color: failed ? adminTokens.danger : adminTokens.inkText }}>{c.value}</p>
             <p className="text-[11px] mt-0.5" style={{ color: adminTokens.muted }}>{c.label}</p>
             <p className="text-[10px] mt-0.5 tabular-nums" style={{ color: adminTokens.muted }}>{c.sub}</p>
           </Link>
