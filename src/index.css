@@ -360,3 +360,87 @@ html.js-reveal .reveal-once:not(.is-visible) { opacity: 0; transform: translateY
   .admin-nav-indicator.is-active { opacity: 1; }
   html.js-reveal .reveal-once:not(.is-visible) { opacity: 1 !important; transform: none !important; }
 }
+
+/* ═══ UX-6 后台暗色模式（2026-12-29）═══
+   令牌驱动：底 #121a17 / 卡 #1a2621 / 金保留 / 状态降饱和（13 号方案 UX-6 定值）。
+   AdminLayout 按 跟随系统/浅/深 给壳层加 .admin-dark；前台不强制。
+   存量页大量裸 hex 与 Tailwind 浅色类，用作用域覆盖收口，不逐页改色值。 */
+.admin-app.admin-dark {
+  --admin-bg: #121a17; --admin-card: #1a2621; --admin-card-2: #213029;
+  --admin-line: #2e4038; --admin-text: #e9f0ea; --admin-muted: #a7b8ac;
+  --admin-gold: #d9b36c;
+  background: var(--admin-bg); color: var(--admin-text); color-scheme: dark;
+}
+.admin-dark header, .admin-dark .bg-cream, .admin-dark .bg-cream\/95 { background-color: rgba(18,26,23,.96) !important; }
+.admin-dark main { background: var(--admin-bg); }
+.admin-dark .bg-paper, .admin-dark .bg-white,
+.admin-dark [class*="bg-[#F8FAF8]"], .admin-dark [class*="bg-[#FAFCFA]"],
+.admin-dark [class*="bg-[#F9F7F2]"], .admin-dark [class*="bg-[#faf7f2]"],
+.admin-dark [class*="bg-[#F5F8F5]"], .admin-dark [class*="bg-[#FFFBF0]"],
+.admin-dark [class*="bg-[#FCF9F0]"], .admin-dark [class*="bg-[#F5F7FF]"] { background-color: var(--admin-card) !important; }
+.admin-dark .bg-slate-50, .admin-dark .bg-gray-50, .admin-dark .bg-stone-50,
+.admin-dark [class*="bg-[#EEF4EF]"], .admin-dark [class*="bg-[#F2F7F3]"],
+.admin-dark [class*="bg-[#F4F7F4]"], .admin-dark [class*="bg-[#E8F3EC]"],
+.admin-dark [class*="bg-[#E0ECE0]"], .admin-dark [class*="bg-[#EFEDE7]"],
+.admin-dark [class*="bg-[#F0F5F0]"], .admin-dark [class*="bg-[#F9F4E3]"],
+.admin-dark [class*="bg-[#F4F9F4]"], .admin-dark [class*="bg-[#F0F7F0]"],
+.admin-dark [class*="bg-[#E8F0EB]"], .admin-dark [class*="bg-[#E8EDE8]"],
+.admin-dark [class*="bg-[#D5E2D5]"], .admin-dark .bg-slate-100, .admin-dark .bg-gray-100 {
+  background-color: var(--admin-card-2) !important;
+}
+/* 状态浅底降饱和深色版 */
+.admin-dark .bg-red-50, .admin-dark .bg-rose-50 { background-color: rgba(192,57,43,.16) !important; }
+.admin-dark .bg-amber-50, .admin-dark .bg-yellow-50, .admin-dark .bg-orange-50 { background-color: rgba(217,179,108,.14) !important; }
+.admin-dark .bg-emerald-50, .admin-dark .bg-green-50 { background-color: rgba(46,125,79,.20) !important; }
+.admin-dark .bg-blue-50, .admin-dark .bg-sky-50 { background-color: rgba(47,111,178,.20) !important; }
+.admin-dark .bg-purple-50, .admin-dark .bg-violet-50 { background-color: rgba(124,93,180,.20) !important; }
+.admin-dark .bg-red-100, .admin-dark .bg-rose-100, .admin-dark .bg-rose-200 { background-color: rgba(192,57,43,.24) !important; }
+.admin-dark .bg-amber-100, .admin-dark .bg-yellow-100, .admin-dark .bg-orange-100 { background-color: rgba(217,179,108,.22) !important; }
+.admin-dark .bg-emerald-100, .admin-dark .bg-green-100 { background-color: rgba(46,125,79,.28) !important; }
+.admin-dark .bg-blue-100, .admin-dark .bg-purple-100 { background-color: rgba(90,120,190,.26) !important; }
+/* 文字 */
+.admin-dark .text-ink, .admin-dark .text-inktext,
+.admin-dark [class*="text-[#1A2E1A]"], .admin-dark [class*="text-[#2D2D2A]"],
+.admin-dark [class*="text-[#2D442D]"], .admin-dark [class*="text-[#3D5C3D]"],
+.admin-dark .text-slate-800, .admin-dark .text-slate-900, .admin-dark .text-gray-800, .admin-dark .text-gray-900 {
+  color: var(--admin-text) !important;
+}
+.admin-dark .text-muted, .admin-dark [class*="text-[#5C725C]"], .admin-dark [class*="text-[#6B856B]"],
+.admin-dark [class*="text-[#8AA08A]"], .admin-dark [class*="text-[#9AAA9A]"],
+.admin-dark [class*="text-[#7A967A]"], .admin-dark [class*="text-[#8C7E6A]"],
+.admin-dark .text-slate-400, .admin-dark .text-slate-500, .admin-dark .text-slate-600,
+.admin-dark .text-gray-400, .admin-dark .text-gray-500, .admin-dark .text-gray-600 {
+  color: var(--admin-muted) !important;
+}
+.admin-dark [class*="text-[#4A7C59]"], .admin-dark .text-emerald-600, .admin-dark .text-emerald-700,
+.admin-dark .text-green-600, .admin-dark .text-green-700 { color: #7fc79a !important; }
+.admin-dark .text-red-500, .admin-dark .text-red-600, .admin-dark .text-red-700,
+.admin-dark [class*="text-[#D75437]"] { color: #f0937f !important; }
+.admin-dark .text-amber-600, .admin-dark .text-amber-700, .admin-dark .text-orange-600 { color: var(--admin-gold) !important; }
+.admin-dark .text-blue-600, .admin-dark .text-blue-700 { color: #8fb8dd !important; }
+.admin-dark .text-purple-600, .admin-dark .text-purple-700 { color: #bda6e0 !important; }
+.admin-dark .text-gold { color: var(--admin-gold) !important; }
+/* 边框/分隔 */
+.admin-dark .border-line, .admin-dark [class*="border-[#E0ECE0]"], .admin-dark [class*="border-[#D5E2D5]"],
+.admin-dark [class*="border-[#C8DDD0]"], .admin-dark [class*="border-[#F0F4F0]"],
+.admin-dark .border-slate-100, .admin-dark .border-slate-200, .admin-dark .border-gray-100,
+.admin-dark .border-gray-200, .admin-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.admin-dark [class*="divide-[#E0ECE0]"] > :not([hidden]) ~ :not([hidden]) { border-color: var(--admin-line) !important; }
+.admin-dark .border-red-200 { border-color: rgba(192,57,43,.45) !important; }
+.admin-dark .border-amber-200 { border-color: rgba(217,179,108,.45) !important; }
+.admin-dark .border-emerald-200, .admin-dark .border-green-200 { border-color: rgba(46,125,79,.5) !important; }
+/* 表单 */
+.admin-dark input, .admin-dark select, .admin-dark textarea {
+  background-color: var(--admin-card-2) !important; color: var(--admin-text) !important;
+  border-color: var(--admin-line) !important;
+}
+.admin-dark input::placeholder, .admin-dark textarea::placeholder { color: #7e9184 !important; }
+/* 表格 hover / 骨架 / 阴影 */
+.admin-dark tbody tr:hover { background-color: rgba(217,179,108,.06) !important; }
+.admin-dark .skeleton-breathe { background-color: #26362e !important; }
+.admin-dark .shadow-card, .admin-dark .shadow-sm, .admin-dark .shadow-md, .admin-dark .shadow-lg {
+  box-shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.30) !important;
+}
+/* 无障碍：暗色焦点环加亮双环，正文对比度见报告抽查 */
+.admin-dark :focus-visible { outline: 2px solid var(--admin-gold); outline-offset: 2px; }
+.admin-app :focus-visible { outline: 2px solid #c08a3e; outline-offset: 2px; }
