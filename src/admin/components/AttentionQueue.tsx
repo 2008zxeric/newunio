@@ -58,7 +58,7 @@ export default function AttentionQueue({
           <div className="flex items-center gap-3">
             <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0" style={{ backgroundColor: adminTokens.cream }}>
               {product.image_url
-                ? <img src={product.image_url} alt="" className="w-full h-full object-cover" />
+                ? <img src={product.image_url.includes('placeholder-generic') && product.code ? `/product-images/${product.code}.svg` : product.image_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 : <div className="w-full h-full flex items-center justify-center" style={{ color: adminTokens.muted }}><Package size={22} /></div>}
             </div>
             <div className="min-w-0">

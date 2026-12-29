@@ -1,4 +1,14 @@
-import { match } from 'pinyin-pro';
+// 性能专项：pinyin-pro 字典体积大，改为按需动态加载（搜索页空闲预取），
+// 不进首屏 bundle。未加载完成时先走文本匹配，加载后后续输入自动生效。
+type MatchFn = (text: string, query: string, opts?: { precision?: string }) => unknown;
+let matchFn: MatchFn | null = null;
+let matchPromise: Promise<void> | null = null;
+export function preloadPinyin(): void {
+  if (matchFn || matchPromise) return;
+  matchPromise = import('pinyin-pro')
+    .then(m => { matchFn = m.match as unknown as MatchFn; })
+    .catch(() => { matchPromise = null; });
+}
 
 /**
  * Multi-dimensional match helper:
@@ -18,9 +28,10 @@ export function matchPinyinOrText(targetText: string | undefined | null, query: 
     return true;
   }
 
-  // 2. Pinyin match using pinyin-pro
+  // 2. Pinyin match using pinyin-pro（按需加载，未就绪先文本匹配）
+  if (!matchFn) { preloadPinyin(); return false; }
   try {
-    const result = match(targetText, cleanQuery, { precision: 'start' });
+    const result = matchFn(targetText, cleanQuery, { precision: 'start' }) as unknown[] | null;
     if (result && result.length > 0) {
       return true;
     }

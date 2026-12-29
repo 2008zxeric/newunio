@@ -215,12 +215,14 @@ export const productService = {
 
   // 后台用：全部产品（含下架）— 轻量版（仅取仪表盘/库存管理需要的列，跳过 description/narrative 等大文本）
   getAll: async (): Promise<Product[]> => {
+    const costsPromise = fetchProductCosts();
     const { data, error } = await supabase
       .from('products')
-      .select('id, code, name_cn, name_en, image_url, is_active, series_id, sort_order, series(code, name_cn), price_10ml, price_30ml, price_50ml, price_100ml, price_piece, price_5ml, price_15ml, category, element, short_desc, created_at')
+      .select('id, code, name_cn, name_en, display_name, image_url, gallery_urls, is_active, series_id, sort_order, series(code, name_cn), price_10ml, price_30ml, price_50ml, price_100ml, price_piece, price_5ml, price_15ml, category, element, short_desc, scientific_name, origin, specification, created_at')
       .order('sort_order');
     if (error) throw error;
-    const merged = await mergeProductCosts((data || []) as any[]);
+    const costs = await costsPromise;
+    const merged = ((data || []) as any[]).map((r) => ({ ...r, ...(costs.get(r.id) || {}) }));
     return merged.map(row => {
       // Supabase 多对一内嵌返回对象（类型推断为数组）：按对象取 code，行为与现行一致
       const series = row.series as unknown as { code?: SeriesCode; name_cn?: string } | undefined;

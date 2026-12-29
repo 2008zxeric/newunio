@@ -327,13 +327,15 @@ export const FALLBACK_COUNTRIES: Country[] = [
 const PRODUCTS_LS_KEY = 'unio_products_ls_v3'; // v3: 作废含通用 price(每升成本)误作售价的旧缓存
 
 /** 读取 localStorage 持久化产品缓存（TTL 内直接返回，刷新页面秒开不重新请求 Supabase） */
-function readProductsLsCache(): ProductItem[] | null {
+const LS_STALE_MAX = 30 * 60 * 1000; // SWR：30 分钟内旧缓存先渲染，后台刷新后事件通知
+function readProductsLsCache(): { data: ProductItem[]; fresh: boolean } | null {
   try {
     const raw = localStorage.getItem(PRODUCTS_LS_KEY);
     if (!raw) return null;
     const { ts, data } = JSON.parse(raw);
-    if (Date.now() - ts < PROMISE_TTL && Array.isArray(data) && data.length > 0) {
-      return data as ProductItem[];
+    const age = Date.now() - ts;
+    if (age < LS_STALE_MAX && Array.isArray(data) && data.length > 0) {
+      return { data: data as ProductItem[], fresh: age < PROMISE_TTL };
     }
   } catch (e) {
     console.error('read products ls cache failed', e);
@@ -350,11 +352,12 @@ function writeProductsLsCache(data: ProductItem[]) {
 }
 
 export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
-  // localStorage 持久缓存命中（5 分钟内刷新秒开，无需重新请求 Supabase）
+  // localStorage 缓存：新鲜（<5min）直接返回；陈旧（<30min）先返回秒开，
+  // 后台刷新完成后派发 unio:products-updated，页面监听后无感更新（SWR）。
   const lsCached = readProductsLsCache();
-  if (lsCached) {
-    memoryCache.set('products', lsCached);
-    return lsCached;
+  if (lsCached?.fresh) {
+    memoryCache.set('products', lsCached.data);
+    return lsCached.data;
   }
   // 立即返回 catalogData 225 款（完整目录，含价格），页面秒开不卡 loading
   // 防御：productsPromise 只接受真正的 Promise<数组>；HMR/异常可能残留函数引用
@@ -379,11 +382,16 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
       const timeout = new Promise<{ data: null; error: { message: string } }>((resolve) =>
         setTimeout(() => resolve({ data: null, error: { message: 'timeout' } }), 12000)
       );
+      // 性能专项：前台只取列表/详情骨架需要的列。长文本（narrative/detail_intro/
+      // alice_lab*/description 等）占全列查询 212KB gzip 的一半以上，详情文案
+      // 已由 productCopy 按需加载 + catalogData 日记兜底，不再全量下发。
       const query = supabase
         .from('products')
-        .select('id,series_id,country_id,code,name_cn,name_en,element,category,description,benefits,usage,xiaohongshu_url,image_url,gallery_urls,is_active,sort_order,created_at,series_code,group_name,narrative,alice_lab,specification,short_desc,alice_lab_diary,precautions,recommendation,accent_color,status,cover_image,scientific_name,price_5ml,price_10ml,price_15ml,price_30ml,price_50ml,price_60ml,price_100ml,price_250ml,price_500ml,price_1000ml,price_piece,extraction_method,related_countries,min_order_quantity,lab_diary,reference_effects,similar_products,purchase_url,member_discount,seo_title,seo_description,seo_keywords,fragrance_notes,appearance,shelf_life,net_weight,usage_scenarios,video_url,origin,origin_country,similar_ids,display_name,extraction_site,trial_size_ml,trial_price,detail_intro,is_compound,blend_formula,artifact_specs,ingredients,formulation,scent_pyramid')
+        .select('id,code,name_cn,name_en,element,category,image_url,gallery_urls,is_active,sort_order,series_code,group_name,specification,short_desc,accent_color,status,cover_image,scientific_name,price_5ml,price_10ml,price_15ml,price_30ml,price_piece,extraction_method,origin,display_name,is_compound,blend_formula,artifact_specs,ingredients,formulation,scent_pyramid')
         .eq('is_active', true)
         .order('sort_order', { ascending: true });
+      // 防回流 RPC 与主查询并行（原串行多等一轮往返）
+      const inactivePromise = supabase.rpc('inactive_product_codes');
       const result = await Promise.race([query, timeout]);
 
       const { data, error } = result as any;
@@ -423,11 +431,11 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         })(),
         tag: p.element || p.category || '元境精油',
         shortDesc: p.short_desc || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.shortDesc || p.description?.slice(0, 30) || '有机萃取，纯素原生气息',
-        description: p.detail_intro || p.description || '',
+        description: ALL_PRODUCTS.find((cp) => cp.code === p.code)?.shortDesc || p.short_desc || '',
         coaNumber: `UNIO-COA-${p.code || '2026'}`,
-        batchTrace: p.alice_lab || 'GC-MS 测定批次已归档',
+        batchTrace: 'GC-MS 测定批次已归档',
         // 寻芳人 ERIC 手记（全球寻香感悟 narrative）
-        aromatherapistNotes: p.alice_lab || p.alice_lab_diary || '',
+        aromatherapistNotes: PRODUCT_DIARY_MAP[p.code]?.aromatherapistNotes || '',
         isCompound: p.is_compound === true || p.series_code === 'he' || undefined,
         blendFormula: p.blend_formula || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.blendFormula || undefined,
         artifactSpecs: p.artifact_specs || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.artifactSpecs || undefined,
@@ -435,16 +443,10 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
         formulation: p.formulation || undefined,
         scentPyramid: p.scent_pyramid || undefined,
         // ERIC 寻香旅记（narrative/eric_diary 为产品目录真实旅记，优先使用；无则回退模板）
-        ericNotes: (p.narrative || p.eric_diary)
-          ? (p.narrative || p.eric_diary)
-          : `${normalizeOrigin(p.origin, '元境原产地')}风土考察手记：亲赴实地评估土壤、海拔与蒸馏工艺。`,
+        ericNotes: PRODUCT_DIARY_MAP[p.code]?.ericNotes
+          || `${normalizeOrigin(p.origin, '元境原产地')}风土考察手记：亲赴实地评估土壤、海拔与蒸馏工艺。`,
         // Alice 芳疗日记（实验室临床观察 alice_lab；为空回退 catalogData 生成值——合系列配方试验日记等）
-        aliceDiary: (p.alice_lab || p.alice_lab_diary)
-          ? {
-              title: `${p.name_cn} · Alice 芳疗日记`,
-              content: p.alice_lab || p.alice_lab_diary,
-            }
-          : ALL_PRODUCTS.find((cp) => cp.code === p.code)?.aliceDiary || undefined,
+        aliceDiary: ALL_PRODUCTS.find((cp) => cp.code === p.code)?.aliceDiary || undefined,
         image: DB_IMAGE_MAP[p.code] || p.image_url || ALL_PRODUCTS.find((cp) => cp.code === p.code)?.image || '/product-placeholder.svg',
         gallery_urls: p.gallery_urls || [],
         isActive: p.is_active !== false,
@@ -456,7 +458,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
       // RLS 收口后 anon 读不到 is_active=false 行，改走只回 code 的 RPC
       // （migration 20261225010000）；未执行 migration 时回退直查。
       let inactiveCodes = new Set<string>();
-      const rpcRes = await supabase.rpc('inactive_product_codes');
+      const rpcRes = await inactivePromise;
       if (!rpcRes.error && Array.isArray(rpcRes.data)) {
         inactiveCodes = new Set((rpcRes.data as any[]).map((r) => r.code).filter(Boolean));
       } else {
@@ -483,11 +485,17 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
       return ALL_PRODUCTS;
     }
   })();
-  // 成功路径写入 localStorage 持久缓存（刷新后秒开）
+  // 成功路径写入 localStorage 持久缓存（刷新后秒开）+ 通知页面无感更新
   productsPromise = productsPromise.then((data) => {
-    if (data && data !== ALL_PRODUCTS && data.length > 0) writeProductsLsCache(data);
+    if (data && data !== ALL_PRODUCTS && data.length > 0) {
+      writeProductsLsCache(data);
+      memoryCache.set('products', data);
+      try { window.dispatchEvent(new CustomEvent('unio:products-updated', { detail: data })); } catch { /* noop */ }
+    }
     return data;
   });
+  // SWR：有陈旧缓存先秒开，后台刷新由上方 promise 完成并派发事件
+  if (lsCached && !lsCached.fresh) return lsCached.data;
   return productsPromise;
 }
 

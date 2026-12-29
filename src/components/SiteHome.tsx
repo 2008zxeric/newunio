@@ -72,7 +72,9 @@ export const SiteHome: React.FC<SiteHomeProps> = ({ onSelectProduct, onNavigateT
     fetchProductsFromSupabase().then((products) => {
       if (mounted) setCatalogPool(products);
     });
-    return () => { mounted = false; };
+    const onUpdated = (e: Event) => { if (mounted) setCatalogPool((e as CustomEvent).detail); };
+    window.addEventListener('unio:products-updated', onUpdated);
+    return () => { mounted = false; window.removeEventListener('unio:products-updated', onUpdated); };
   }, []);
 
   // Parallax scroll controls for Hero section

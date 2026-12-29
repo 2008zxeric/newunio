@@ -33,7 +33,7 @@ export default defineConfig(() => {
       // 否则 Vite 会把入口的动态依赖也预载，抵消按需加载
       modulePreload: {
         resolveDependencies: (_filename, deps) =>
-          deps.filter((d) => !/chunk-brandbook|chunk-poster|data-copy-/.test(d)),
+          deps.filter((d) => !/BrandBookViewer|PosterExporter|data-copy-/.test(d)),
       },
       // 分包优化：大依赖与大模块独立 chunk，浏览器并行加载（首屏更快）
       // 注意：前台主链路禁用 React.lazy（曾两次导致白屏），此处只做静态分包，
@@ -55,9 +55,9 @@ export default defineConfig(() => {
             if (id.includes('/src/data/productZhFull')) return 'data-copy-zh';
             if (id.includes('/src/data/')) return 'data-catalog';
             if (id.includes('/src/lib/pinyinMap')) return 'data-pinyin';
-            if (id.includes('/src/components/BrandBookViewer')) return 'chunk-brandbook';
-            if (id.includes('/src/components/PosterExporter')) return 'chunk-poster';
-            if (id.includes('/src/components/SolarTermsBanner')) return 'chunk-solarterms';
+            // 画册/海报不做手动分包：手动 chunk 会吸入共享模块，
+            // 反而让入口静态依赖整个画册块（224KB gzip 进首屏）。
+            // 交给 Rollup 按 React.lazy 自然分块。
             return undefined;
           },
         },
