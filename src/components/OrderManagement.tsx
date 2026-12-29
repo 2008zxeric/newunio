@@ -101,7 +101,8 @@ export function OrderManagement() {
   useEffect(() => {
     if (statusParam && statusParam in STATUS_META) setFilter(statusParam);
   }, [statusParam]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
+  useEffect(() => { const q = searchParams.get('q'); if (q) setSearch(q); }, [searchParams]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [queueMode, setQueueMode] = useState(false);
   const [queueIdx, setQueueIdx] = useState(0);
