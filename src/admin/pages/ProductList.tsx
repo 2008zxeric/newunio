@@ -24,7 +24,6 @@ import { productIssues, needsAttention, needsStockNotice, blockingIssues, primar
 import { InlineNumber, InlineText } from '../components/InlineEdit';
 import AttentionQueue from '../components/AttentionQueue';
 import { Copy } from 'lucide-react';
-import { PRODUCT_EN_FULL } from '../../data/productEnFull';
 
 import { ProductEditFormV4, emptyForm, genTempId, todayStr, CATEGORY_SERIES_MAP, CATEGORY_TO_ELEMENT, type ProductForm } from './ProductEditForm';
 
@@ -113,6 +112,7 @@ export default function AdminProducts() {
   };
   // 折叠控制：记录展开的系列code（默认全部折叠）
   const [expandedSeries, setExpandedSeries] = useState<Set<string>>(new Set());
+  const [showAllGroups, setShowAllGroups] = useState<Set<string>>(new Set()); // 性能：每组先渲染 40 行
   // 浮动快捷按钮状态
   const [floatingSearchOpen, setFloatingSearchOpen] = useState(false);
   const [floatingMenuOpen, setFloatingMenuOpen] = useState(false);
@@ -150,7 +150,7 @@ export default function AdminProducts() {
 
       // 🎯 核心：产品列表（独立加载）
       try {
-        const productsData = await productService.getAllFull();
+        const productsData = await productService.getAll(); // 性能专项：列表轻量列，编辑/克隆时按 id 拉全量
         setProducts(productsData);
       } catch (pErr) {
         console.error('产品加载失败:', pErr);
@@ -288,7 +288,9 @@ export default function AdminProducts() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const startEdit = (product: Product) => {
+  const startEdit = async (input: Product) => {
+    // 列表为轻量列：编辑前按 id 拉全量字段，防止表单空值覆盖长文本/累计字段
+    const product = (await productService.getById(input.id).catch(() => null)) || input;
     setViewMode('edit');
     setEditingId(product.id);
     // 更新全局预览链接
@@ -636,7 +638,8 @@ export default function AdminProducts() {
       const existing = new Set(products.map(p => p.code).filter(Boolean));
       let newCode = product.code ? `${product.code}-COPY` : '';
       if (newCode) { let i = 2; while (existing.has(newCode)) newCode = `${product.code}-COPY${i++}`; }
-      const { id: _id, created_at: _ca, series: _s, country: _c, countries: _cs, similar_products: _sp, series_code: _sc, ...rest } = product as any;
+      const full = (await productService.getById(product.id).catch(() => null)) || product;
+      const { id: _id, created_at: _ca, series: _s, country: _c, countries: _cs, similar_products: _sp, series_code: _sc, ...rest } = full as any;
       const created = await productService.create({
         ...rest,
         code: newCode || null,
@@ -1050,7 +1053,7 @@ export default function AdminProducts() {
                       <>
                         {/* 桌面端：列表行 */}
                         <div className="hidden md:block divide-y divide-[#F0F4F0]">
-                          {group.products.map(product => (
+                          {(showAllGroups.has(group.code) ? group.products : group.products.slice(0, 40)).map(product => (
                             <ProductCard
                               key={product.id} product={product}
                               productBoundCountries={productBoundCountries}
@@ -1070,7 +1073,7 @@ export default function AdminProducts() {
                         </div>
                         {/* 移动端：卡片视图 */}
                         <div className="md:hidden space-y-2 p-3">
-                          {group.products.map(product => {
+                          {(showAllGroups.has(group.code) ? group.products : group.products.slice(0, 40)).map(product => {
                             const unit = product.category === 'aesthetic' || product.category === 'meditation' ? '件' : 'ml';
                             return (
                               <div key={product.id}
@@ -1083,7 +1086,7 @@ export default function AdminProducts() {
                                   {/* 缩略图 */}
                                   <div className="w-14 h-14 rounded-lg overflow-hidden bg-[#F2F7F3] flex-shrink-0">
                                     {product.image_url ? (
-                                      <img src={product.image_url} alt="" className="w-full h-full object-cover" />
+                                      <img src={product.image_url.includes('placeholder-generic') && product.code ? `/product-images/${product.code}.svg` : product.image_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                                     ) : (
                                       <div className="w-full h-full flex items-center justify-center text-[#A8BAA8]"><Package size={20} /></div>
                                     )}
@@ -1156,6 +1159,14 @@ export default function AdminProducts() {
                             );
                           })}
                         </div>
+                        {!showAllGroups.has(group.code) && group.products.length > 40 && (
+                          <button
+                            onClick={() => setShowAllGroups(prev => new Set(prev).add(group.code))}
+                            className="w-full py-3 text-xs text-[#4A7C59] hover:bg-[#FAFCFA] transition-colors border-t border-[#F0F4F0]"
+                          >
+                            显示全部 {group.products.length} 款（已显示 40）
+                          </button>
+                        )}
                       </>
                     )}
                   </div>
@@ -1336,6 +1347,25 @@ export default function AdminProducts() {
 // 产品卡片组件（列表行）
 // ============================================
 
+// 英文全译覆盖清单按需动态加载（原静态 import 把 97KB gzip 文案块拖进列表页）
+let enFullCodesCache: Set<string> | null = null;
+let enFullCodesPromise: Promise<Set<string>> | null = null;
+function useEnFullCodes(): Set<string> | null {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (enFullCodesCache) return;
+    if (!enFullCodesPromise) {
+      enFullCodesPromise = import('../../data/productEnFull')
+        .then(m => { enFullCodesCache = new Set(Object.keys(m.PRODUCT_EN_FULL)); return enFullCodesCache; })
+        .catch(() => { enFullCodesCache = new Set<string>(); return enFullCodesCache; });
+    }
+    let alive = true;
+    enFullCodesPromise.then(() => { if (alive) setTick(n => n + 1); });
+    return () => { alive = false; };
+  }, []);
+  return enFullCodesCache;
+}
+
 function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggleActive, showDetail, onToggleDetail, canToggle, canEdit, selected, onToggleSelect, onClone, onPatch }: {
   product: Product;
   productBoundCountries: Record<string, string[]>;
@@ -1351,6 +1381,7 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
   onClone: () => void;
   onPatch: (product: Product, patch: Partial<Product>, label: string) => Promise<void>;
 }) {
+  const enFullCodes = useEnFullCodes();
   // 检查是否是香系列
   const isJing = product.category === 'aesthetic' || product.category === 'meditation';
   const unit = isJing ? '件' : 'ml';
@@ -1363,7 +1394,7 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
         {/* 缩略图 */}
         <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#F2F7F3] flex-shrink-0">
           {product.image_url ? (
-            <img src={product.image_url} alt="" className="w-full h-full object-cover" />
+            <img src={product.image_url.includes('placeholder-generic') && product.code ? `/product-images/${product.code}.svg` : product.image_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-[#A8BAA8]"><Package size={18} /></div>
           )}
@@ -1461,7 +1492,7 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
             {[
               ['系列', product.series?.name_cn],
               ['子分类', product.category ? (SUB_CATEGORY_LABELS[product.category as keyof typeof SUB_CATEGORY_LABELS] || product.category) : null],
-              ['英文全译', product.code ? (PRODUCT_EN_FULL[product.code] ? '已覆盖' : '缺') : null],
+              ['英文全译', product.code ? (enFullCodes?.has(product.code) ? '已覆盖' : enFullCodes ? '缺' : '…') : null],
               ['国家绑定', productBoundCountries[product.id]?.join('、')],
               ['学名', product.scientific_name],
               ['产地', product.origin],
@@ -1485,7 +1516,7 @@ function ProductCard({ product, productBoundCountries, onEdit, onDelete, onToggl
           )}
           {Array.isArray(product.gallery_urls) && product.gallery_urls.length > 0 && (
             <div className="mt-3 flex gap-2 flex-wrap">
-              {product.gallery_urls.slice(0, 6).map((url, i) => <img key={i} src={url} alt="" className="w-16 h-16 rounded-lg object-cover bg-[#F2F7F3]" />)}
+              {product.gallery_urls.slice(0, 6).map((url, i) => <img key={i} src={url} alt="" loading="lazy" decoding="async" className="w-16 h-16 rounded-lg object-cover bg-[#F2F7F3]" />)}
             </div>
           )}
         </div>

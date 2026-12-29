@@ -88,7 +88,9 @@ export default function AdminDashboard() {
       setLoadError(null);
 
       // === 快速查询（并行，不阻塞） ===
-      const [products, countries, banners, reviewResult, pStats, sStats, fStats] = await Promise.all([
+      const since30 = new Date(Date.now() - 30 * 864e5).toISOString();
+      // 性能专项：待审计数与订单查询并入并行组（原串行多等两轮往返）
+      const [products, countries, banners, reviewResult, pStats, sStats, fStats, pendingReviews, orderRes] = await Promise.all([
         productService.getAll(),
         countryService.getAll(),
         bannerService.getAll(),
@@ -96,19 +98,17 @@ export default function AdminDashboard() {
         purchaseService.getDashboardStats(),
         salesService.getDashboardStats(),
         financeRecordService.getDashboardStats(),
+        reviewService.countPending().catch(() => 0),
+        Promise.resolve(
+          supabase.from('orders').select('status,note,total_price,created_at').gte('created_at', since30).limit(1000)
+        ).catch(() => ({ data: null, error: new Error('orders') } as any)),
       ]);
       setAllProducts(products);
 
       const activeProducts = products.filter(p => p.is_active).length;
       const activeCountries = countries.filter(c => c.is_active).length;
       const totalReviews = reviewResult.total;
-      // 待审口径修正：按 status='pending' 全量计数（旧版只数第一页 15 条且用旧字段）
-      const pendingReviews = await reviewService.countPending().catch(() => 0);
-      // 待办：待关注商品 / 待发货（paid+prepared）/ 待核销（pending 且 PayPal 已付款）
-      const since30 = new Date(Date.now() - 30 * 864e5).toISOString();
-      const orderRes = await Promise.resolve(
-        supabase.from('orders').select('status,note,total_price,created_at').gte('created_at', since30).limit(1000)
-      ).catch(() => ({ data: null, error: new Error('orders') } as any));
+      // 待审口径：按 status='pending' 全量计数；待办：待关注 / 待发货 / 待核销
       const rows: any[] = !orderRes.error && Array.isArray(orderRes.data) ? orderRes.data : [];
       setOrdersFailed(!!orderRes.error);
       setOrderRows(rows);
@@ -390,7 +390,7 @@ export default function AdminDashboard() {
                         onClick={() => selectQuickProduct(p)}
                         className="w-full text-left px-3 py-2 rounded-lg text-sm text-[#1A2E1A] hover:bg-[#F4F7F4] transition-colors flex items-center gap-2"
                       >
-                        {p.image_url && <img src={p.image_url} className="w-6 h-6 rounded object-cover" alt="" />}
+                        {p.image_url && <img src={p.image_url} loading="lazy" decoding="async" className="w-6 h-6 rounded object-cover" alt="" />}
                         <span className="flex-1 truncate">{p.name_cn}</span>
                         <span className="text-[10px] text-[#9AAA9A]">{SERIES_INFO[p.series_code as SeriesCode]?.slogan?.split('/')[0]}</span>
                       </button>
@@ -810,7 +810,7 @@ export default function AdminDashboard() {
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[#F8FAF8] hover:bg-[#EEF4EF] transition-colors"
               >
                 {product.image_url && (
-                  <img src={product.image_url} alt="" className="w-8 h-8 rounded-md object-cover" />
+                  <img src={product.image_url} alt="" loading="lazy" decoding="async" className="w-8 h-8 rounded-md object-cover" />
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-[#1A2E1A] truncate">{product.name_cn}</p>

@@ -1,25 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
 import { SiteHome } from './components/SiteHome';
-import { BrandStory } from './components/BrandStory';
+const BrandStory = React.lazy(() => import('./components/BrandStory').then(m => ({ default: m.BrandStory })));
 import { ProductCatalog } from './components/ProductCatalog';
-import { ProductDetailV2 } from './components/ProductDetailV2';
+const ProductDetailV2 = React.lazy(() => import('./components/ProductDetailV2').then(m => ({ default: m.ProductDetailV2 })));
 import { usePicks } from './data/picksConfig';
-import { AIScentConsultant } from './components/AIScentConsultant';
-import { UserProfileView } from './components/UserProfileView';
+const AIScentConsultant = React.lazy(() => import('./components/AIScentConsultant').then(m => ({ default: m.AIScentConsultant })));
+const UserProfileView = React.lazy(() => import('./components/UserProfileView').then(m => ({ default: m.UserProfileView })));
 import { FloatingSocialDock } from './components/FloatingSocialDock';
-import { AmbientSoundscape } from './components/AmbientSoundscape';
-import { SiteAtlas } from './components/SiteAtlas';
-import AdminRouter from './admin/router';
+const AmbientSoundscape = React.lazy(() => import('./components/AmbientSoundscape').then(m => ({ default: m.AmbientSoundscape })));
+const SiteAtlas = React.lazy(() => import('./components/SiteAtlas').then(m => ({ default: m.SiteAtlas })));
+const AdminRouter = React.lazy(() => import('./admin/router'));
 import { BrandOpeningSplash } from './components/BrandOpeningSplash';
 import { ReadingProgressBar } from './components/ReadingProgressBar';
 import { MonthlyScentJournal } from './components/MonthlyScentJournal';
 import { ProductItem } from './types';
-import { CartDrawer } from './components/CartDrawer';
-import { CuratedPavilion } from './components/CuratedPavilion';
-import { PoliciesPage } from './components/PoliciesPage';
+const CartDrawer = React.lazy(() => import('./components/CartDrawer').then(m => ({ default: m.CartDrawer })));
+const CuratedPavilion = React.lazy(() => import('./components/CuratedPavilion').then(m => ({ default: m.CuratedPavilion })));
+const PoliciesPage = React.lazy(() => import('./components/PoliciesPage').then(m => ({ default: m.PoliciesPage })));
 import { useCart } from './context/CartContext';
 import { useWishlist } from './hooks/useWishlist';
 import { ShieldCheck, ArrowUp, ShoppingBag, X } from 'lucide-react';
@@ -29,6 +29,17 @@ import { ALL_PRODUCTS } from './data/catalogData';
 import { usdInt, parseCnyPrice } from './lib/useCurrency';
 import { track } from './lib/track';
 import { prefetchProductCopy } from './data/productCopy';
+
+// 性能专项（2026-12-29）：非首屏 Tab/后台/详情/购物车懒加载，骨架兜底不白屏。
+// 首页与馆藏（主链路）保持静态引入，规避历史 React.lazy 白屏问题。
+const TabFallback = () => (
+  <div className="max-w-7xl mx-auto px-4 py-16 w-full" aria-busy="true">
+    <div className="skeleton-breathe h-8 w-48 rounded-lg bg-[#e7e0d4] mb-6" />
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {[0,1,2,3].map(i => <div key={i} className="skeleton-breathe aspect-[4/5] rounded-2xl bg-[#e7e0d4]" />)}
+    </div>
+  </div>
+);
 
 // 前台 Tab ↔ Hash 路由映射（刷新/前进后退保持当前页的常规方案）
 const TAB_HASH: Record<string, string> = {
@@ -296,7 +307,7 @@ export default function App() {
 
   // #/admin 路由 → 整页只渲染完整后台（登录/侧边栏/全部功能）
   if (window.location.hash.includes('/admin')) {
-    return <AdminRouter />;
+    return (<Suspense fallback={<TabFallback />}><AdminRouter /></Suspense>);
   }
 
   return (
@@ -354,10 +365,12 @@ export default function App() {
       {/* Soundscape Control Widget */}
       {soundscapePlaying && (
         <div className="max-w-7xl mx-auto px-4 w-full pt-4 no-print">
-          <AmbientSoundscape
-            isPlaying={soundscapePlaying}
-            onTogglePlay={() => setSoundscapePlaying((prev) => !prev)}
-          />
+          <Suspense fallback={null}>
+            <AmbientSoundscape
+              isPlaying={soundscapePlaying}
+              onTogglePlay={() => setSoundscapePlaying((prev) => !prev)}
+            />
+          </Suspense>
         </div>
       )}
 
@@ -375,6 +388,7 @@ export default function App() {
             }}
             className="w-full"
           >
+          <Suspense fallback={<TabFallback />}>
             {activeTab === 'home' && (
               <SiteHome
                 onSelectProduct={openProduct}
@@ -449,6 +463,7 @@ export default function App() {
             {(activeTab === 'admin' || window.location.hash.includes('/admin')) && (
               <AdminRouter />
             )}
+          </Suspense>
           </motion.div>
         </AnimatePresence>
       </main>
@@ -570,6 +585,8 @@ export default function App() {
       </footer>
 
       {/* Product Detail：全量 V2 骨架；本月严选名单内为主推（金边+3D倾斜/光泽+徽章） */}
+      {selectedProduct && (
+      <Suspense fallback={null}>
       <ProductDetailV2
         product={selectedProduct}
         featured={!!selectedProduct && picks.codes.includes(selectedProduct.code)}
@@ -577,6 +594,8 @@ export default function App() {
         onSelectProduct={openProduct}
         onOpenCart={() => setCartOpen(true)}
       />
+      </Suspense>
+      )}
 
       {/* 悬浮购物车入口：有商品时常驻右下角，随时可结算 */}
       {cartCount > 0 && !cartOpen && (
@@ -613,6 +632,8 @@ export default function App() {
       )}
 
       {/* 购物车抽屉 */}
+      {(cartOpen || directCheckoutItems) && (
+      <Suspense fallback={null}>
       <CartDrawer
         open={cartOpen}
         onClose={() => { setCartOpen(false); setDirectCheckoutItems(null); }}
@@ -620,6 +641,8 @@ export default function App() {
         onRemoveWishlist={removeWishlistItems}
         checkoutItems={directCheckoutItems}
       />
+      </Suspense>
+      )}
 
     </div>
     </ErrorBoundary>

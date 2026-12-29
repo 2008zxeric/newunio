@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'motion/react';
 import { SERIES_META, ALL_PRODUCTS } from '../data/catalogData';
 import { fetchProductsFromSupabase } from '../data/siteDataService';
-import { matchProductWithPinyin, getSearchRelevanceScore } from '../utils/pinyinSearch';
+import { matchProductWithPinyin, getSearchRelevanceScore, preloadPinyin } from '../utils/pinyinSearch';
 import { getPrimaryUsage } from '../utils/productUsage';
 import { ProductItem, SeriesKey } from '../types';
 import { Search, Filter, ShieldCheck, CheckCircle2, ArrowUpDown, Star, MessageSquare, Heart, BookOpen, FlaskConical, Package, Sparkles, ChevronUp, ChevronDown } from 'lucide-react';
@@ -60,6 +60,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   // Load real products from Supabase
+  useEffect(() => { preloadPinyin(); }, []);
   useEffect(() => {
     let mounted = true;
     // ★ 立即渲染 catalogData 全量（秒开不空白），Supabase 数据到达后增强覆盖（数据以 DB 为准）
@@ -70,7 +71,9 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({ onSelectProduct,
         setLoading(false);
       }
     });
-    return () => { mounted = false; };
+    const onUpdated = (e: Event) => { if (mounted) { setAllProducts((e as CustomEvent).detail); setLoading(false); } };
+    window.addEventListener('unio:products-updated', onUpdated);
+    return () => { mounted = false; window.removeEventListener('unio:products-updated', onUpdated); };
   }, []);
 
   // 入口系列参数变化时同步筛选（如在馆藏页内再次点击页脚系列入口）
