@@ -232,7 +232,7 @@ export const productService = {
     const costsPromise = fetchProductCosts();
     const { data, error } = await supabase
       .from('products')
-      .select('id, code, name_cn, name_en, display_name, image_url, gallery_urls, is_active, series_id, sort_order, series(code, name_cn), price_10ml, price_30ml, price_50ml, price_100ml, price_piece, price_5ml, price_15ml, category, element, short_desc, scientific_name, origin, specification, created_at')
+      .select('id, code, name_cn, name_en, display_name, image_url, gallery_urls, is_active, series_id, sort_order, series(code, name_cn), price_10ml, price_30ml, price_50ml, price_100ml, price_piece, price_5ml, price_15ml, category, element, short_desc, benefits, usage, scientific_name, origin, specification, created_at')
       .order('sort_order');
     if (error) throw error;
     const costs = await costsPromise;
