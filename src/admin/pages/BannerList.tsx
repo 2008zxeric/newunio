@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
-import { Plus, Edit2, Trash2, Image as ImageIcon, X, Loader2, Home, BookOpen, LayoutGrid, Save } from 'lucide-react';
+import { SkTable } from '../components/Skeleton';
+import { Plus, Edit2, Trash2, Image as ImageIcon, X, Home, BookOpen, LayoutGrid, Save } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../components/Toast';
 import { bannerService } from '../../lib/dataService';
@@ -149,7 +150,7 @@ export default function AdminBanners() {
       </div>
 
       {loading ? (
-        <div className="text-center py-20 text-[#6B856B]"><Loader2 size={24} className="animate-spin mx-auto mb-2" />加载中...</div>
+        <div className="bg-white rounded-2xl border border-[#E0ECE0]"><SkTable cols={4} rows={5} /></div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {slotsInGroup.map(slot => {
