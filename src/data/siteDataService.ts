@@ -369,7 +369,7 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
   // 1. 先立即 resolve catalogData（同步可用，页面不等待）
   const fallback = Promise.resolve(ALL_PRODUCTS);
   // 日记长文拆块：后台动态加载后补齐并派发更新（首屏不带 ~100KB gzip 长文）
-  import('./catalogDiary').then(({ PRODUCT_DIARY_MAP }) => {
+  import('./diaryLoader').then(({ loadDiaryMap }) => loadDiaryMap()).then((PRODUCT_DIARY_MAP) => {
     const enriched = ALL_PRODUCTS.map((p) => {
       const diary = PRODUCT_DIARY_MAP[p.code];
       return diary ? { ...p, ericNotes: diary.ericNotes, aromatherapistNotes: diary.aromatherapistNotes } : p;

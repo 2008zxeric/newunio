@@ -1,26 +1,27 @@
 import React, { useState, useEffect, Suspense } from 'react';
-import { lazyWithRetry } from './lib/lazyWithRetry';
+import { lazyWithRetry, preloadOnIdle } from './lib/lazyWithRetry';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
 import { SiteHome } from './components/SiteHome';
-const BrandStory = React.lazy(() => import('./components/BrandStory').then(m => ({ default: m.BrandStory })));
+const BrandStory = lazyWithRetry(() => import('./components/BrandStory').then(m => ({ default: m.BrandStory })));
 import { ProductCatalog } from './components/ProductCatalog';
-const ProductDetailV2 = React.lazy(() => import('./components/ProductDetailV2').then(m => ({ default: m.ProductDetailV2 })));
+const loadProductDetail = () => import('./components/ProductDetailV2').then(m => ({ default: m.ProductDetailV2 }));
+const ProductDetailV2 = lazyWithRetry(loadProductDetail);
 import { usePicks } from './data/picksConfig';
-const AIScentConsultant = React.lazy(() => import('./components/AIScentConsultant').then(m => ({ default: m.AIScentConsultant })));
-const UserProfileView = React.lazy(() => import('./components/UserProfileView').then(m => ({ default: m.UserProfileView })));
+const AIScentConsultant = lazyWithRetry(() => import('./components/AIScentConsultant').then(m => ({ default: m.AIScentConsultant })));
+const UserProfileView = lazyWithRetry(() => import('./components/UserProfileView').then(m => ({ default: m.UserProfileView })));
 import { FloatingSocialDock } from './components/FloatingSocialDock';
-const AmbientSoundscape = React.lazy(() => import('./components/AmbientSoundscape').then(m => ({ default: m.AmbientSoundscape })));
-const SiteAtlas = React.lazy(() => import('./components/SiteAtlas').then(m => ({ default: m.SiteAtlas })));
+const AmbientSoundscape = lazyWithRetry(() => import('./components/AmbientSoundscape').then(m => ({ default: m.AmbientSoundscape })));
+const SiteAtlas = lazyWithRetry(() => import('./components/SiteAtlas').then(m => ({ default: m.SiteAtlas })));
 const AdminRouter = lazyWithRetry(() => import('./admin/router'));
 import { BrandOpeningSplash } from './components/BrandOpeningSplash';
 import { ReadingProgressBar } from './components/ReadingProgressBar';
 import { MonthlyScentJournal } from './components/MonthlyScentJournal';
 import { ProductItem } from './types';
-const CartDrawer = React.lazy(() => import('./components/CartDrawer').then(m => ({ default: m.CartDrawer })));
-const CuratedPavilion = React.lazy(() => import('./components/CuratedPavilion').then(m => ({ default: m.CuratedPavilion })));
-const PoliciesPage = React.lazy(() => import('./components/PoliciesPage').then(m => ({ default: m.PoliciesPage })));
+const CartDrawer = lazyWithRetry(() => import('./components/CartDrawer').then(m => ({ default: m.CartDrawer })));
+const CuratedPavilion = lazyWithRetry(() => import('./components/CuratedPavilion').then(m => ({ default: m.CuratedPavilion })));
+const PoliciesPage = lazyWithRetry(() => import('./components/PoliciesPage').then(m => ({ default: m.PoliciesPage })));
 import { useCart } from './context/CartContext';
 import { useWishlist } from './hooks/useWishlist';
 import { ShieldCheck, ArrowUp, ShoppingBag, X } from 'lucide-react';
@@ -33,14 +34,52 @@ import { prefetchProductCopy } from './data/productCopy';
 
 // 性能专项（2026-12-29）：非首屏 Tab/后台/详情/购物车懒加载，骨架兜底不白屏。
 // 首页与馆藏（主链路）保持静态引入，规避历史 React.lazy 白屏问题。
-const TabFallback = () => (
+const TabFallback = () => {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 10000); return () => clearTimeout(t); }, []);
+  return (
   <div className="max-w-7xl mx-auto px-4 py-16 w-full" aria-busy="true">
     <div className="skeleton-breathe h-8 w-48 rounded-lg bg-[#e7e0d4] mb-6" />
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {[0,1,2,3].map(i => <div key={i} className="skeleton-breathe aspect-[4/5] rounded-2xl bg-[#e7e0d4]" />)}
     </div>
+    {slow && (
+      <div className="mt-8 text-center">
+        <p className="text-sm text-[#7A6C55] mb-3">加载有点慢，可能是网络或版本更新。点重试即可。</p>
+        <button onClick={() => window.location.reload()} className="px-6 min-h-[44px] rounded-full bg-[#1A2E1A] text-[#f6f2eb] text-sm font-bold active:scale-95 transition-transform">重新加载</button>
+      </div>
+    )}
   </div>
-);
+  );
+};
+
+// 详情骨架：首次打开详情 chunk 加载期间有形骨架（不再 fallback=null 空等），
+// >8s 未就绪显示人话重试+关闭，绝不无限挂起。
+const DetailFallback = ({ onClose }: { onClose: () => void }) => {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t); }, []);
+  return (
+    <div className="fixed inset-0 z-[120] bg-[#f6f2eb] overflow-hidden" aria-busy="true" role="dialog" aria-label="作品详情加载中">
+      <div className="max-w-3xl mx-auto px-6 py-10">
+        <div className="skeleton-breathe aspect-[4/3] rounded-3xl bg-[#e7e0d4] mb-6" />
+        <div className="skeleton-breathe h-8 w-2/3 rounded-lg bg-[#e7e0d4] mb-3" />
+        <div className="skeleton-breathe h-4 w-1/2 rounded bg-[#e7e0d4] mb-8" />
+        <div className="skeleton-breathe h-12 w-full rounded-full bg-[#e7e0d4]" />
+        {slow ? (
+          <div className="mt-10 text-center">
+            <p className="text-sm text-[#7A6C55] mb-4">详情加载有点慢，可能是网络或版本更新。重试一下就好。</p>
+            <div className="flex justify-center gap-3">
+              <button onClick={() => window.location.reload()} className="px-6 min-h-[44px] rounded-full bg-[#1A2E1A] text-[#f6f2eb] text-sm font-bold active:scale-95 transition-transform">重新加载</button>
+              <button onClick={onClose} className="px-6 min-h-[44px] rounded-full border border-[#d8cfbc] text-sm font-bold text-[#1A2E1A] active:scale-95 transition-transform">先关闭</button>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-8 text-center text-xs tracking-[0.3em] text-[#7A6C55]">正在打开这件作品…</p>
+        )}
+      </div>
+    </div>
+  );
+};
 
 // 前台 Tab ↔ Hash 路由映射（刷新/前进后退保持当前页的常规方案）
 const TAB_HASH: Record<string, string> = {
@@ -246,6 +285,7 @@ export default function App() {
     try { localStorage.setItem('unio_lang', lang); } catch { /* noop */ }
     // 空闲预取当前语言详情文案（不抢首屏，点开详情即就绪）
     prefetchProductCopy(lang === 'en' ? 'en' : 'zh');
+    preloadOnIdle(loadProductDetail);
   }, [lang]);
   const [directCheckoutItems, setDirectCheckoutItems] = useState<any[] | null>(null);
   const { cart, cartTotal } = useCart();
@@ -587,7 +627,7 @@ export default function App() {
 
       {/* Product Detail：全量 V2 骨架；本月严选名单内为主推（金边+3D倾斜/光泽+徽章） */}
       {selectedProduct && (
-      <Suspense fallback={null}>
+      <Suspense fallback={<DetailFallback onClose={closeProduct} />}>
       <ProductDetailV2
         product={selectedProduct}
         featured={!!selectedProduct && picks.codes.includes(selectedProduct.code)}

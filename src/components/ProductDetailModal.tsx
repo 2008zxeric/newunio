@@ -58,7 +58,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   useEffect(() => {
     if (!activeProduct?.code) return;
     let alive = true;
-    import('../data/catalogDiary').then(({ PRODUCT_DIARY_MAP }) => {
+    import('../data/diaryLoader').then(({ loadDiaryMap }) => loadDiaryMap()).then((PRODUCT_DIARY_MAP) => {
       const diary = PRODUCT_DIARY_MAP[activeProduct.code];
       if (alive && diary && activeProduct.aromatherapistNotes !== diary.aromatherapistNotes) {
         setActiveProduct((prev) => prev && prev.code === activeProduct.code
