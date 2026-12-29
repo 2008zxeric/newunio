@@ -635,7 +635,7 @@ export default function ImageLibrary() {
                     />
                   </td>
                   <td className="px-4 py-3">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={file.publicUrl}
                       alt={file.name}
                       className="w-10 h-10 rounded-lg object-cover border border-[#E0ECE0]"

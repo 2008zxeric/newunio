@@ -202,23 +202,15 @@ function readStoredSession(): StoredSession | null {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({
-    user: null,
-    isAuthenticated: false,
-    loading: true,
-  });
-
-  // 初始化：从 sessionStorage 恢复（24h 内有效；过期/无时间戳的旧会话 → 清除并要求重新登录）
-  useEffect(() => {
+  // 同步初始化会话：首帧即知登录态，避免守卫 loading 闪烁/登录后空白
+  const [state, setState] = useState<AuthState>(() => {
     const session = readStoredSession();
     if (session && session.user.is_active && session.loginAt && Date.now() - session.loginAt < ADMIN_SESSION_TTL) {
-      setState({ user: session.user, isAuthenticated: true, loading: false });
-      return;
+      return { user: session.user, isAuthenticated: true, loading: false };
     }
-    // 过期或格式不合法 → 清除残留会话
-    if (sessionStorage.getItem(SESSION_KEY)) sessionStorage.removeItem(SESSION_KEY);
-    setState(s => ({ ...s, loading: false }));
-  }, []);
+    try { if (sessionStorage.getItem(SESSION_KEY)) sessionStorage.removeItem(SESSION_KEY); } catch {}
+    return { user: null, isAuthenticated: false, loading: false };
+  });
 
   const login = useCallback(async (username: string, password: string): Promise<{ success: boolean; error?: string }> => {
     const uname = username.trim().toLowerCase();

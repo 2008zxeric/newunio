@@ -1098,7 +1098,7 @@ function ProductPreviewModal({ form, isJing, productId, onClose }: {
           {/* 产品图片 */}
           {form.image_url ? (
             <div className="aspect-square rounded-2xl overflow-hidden bg-[#F2F7F3]">
-              <img src={form.image_url} alt={form.display_name || form.name_cn}
+              <img loading="lazy" decoding="async" src={form.image_url} alt={form.display_name || form.name_cn}
                 className="w-full h-full object-cover" />
             </div>
           ) : (
@@ -1160,7 +1160,7 @@ function ProductPreviewModal({ form, isJing, productId, onClose }: {
             {galleryUrls.length > 0 && (
               <div className="grid grid-cols-3 gap-2">
                 {galleryUrls.slice(0, 6).map((url, i) => (
-                  <img key={i} src={url} alt="" className="rounded-xl w-full aspect-square object-cover bg-[#F2F7F3]" />
+                  <img loading="lazy" decoding="async" key={i} src={url} alt="" className="rounded-xl w-full aspect-square object-cover bg-[#F2F7F3]" />
                 ))}
               </div>
             )}

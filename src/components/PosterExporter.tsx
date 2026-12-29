@@ -436,7 +436,7 @@ export const PosterExporter: React.FC = () => {
                       }`}
                     >
                       {bg.url ? (
-                        <img src={bg.url} alt={bg.label} className="w-7 h-7 rounded-lg object-cover shrink-0 border border-black/10" />
+                        <img loading="lazy" decoding="async" src={bg.url} alt={bg.label} className="w-7 h-7 rounded-lg object-cover shrink-0 border border-black/10" />
                       ) : (
                         <div className="w-7 h-7 rounded-lg bg-[#F5F2EC] border border-[#8C7E6A]/30 shrink-0 flex items-center justify-center">
                           <ImageIcon className="w-3.5 h-3.5 text-[#8C7E6A]" />
@@ -739,7 +739,7 @@ export const PosterExporter: React.FC = () => {
               {/* Optional Background Image Layer */}
               {bgImageId !== 'none' && currentBgPreset?.url && (
                 <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-                  <img 
+                  <img loading="lazy" decoding="async" 
                     src={currentBgPreset.url} 
                     alt="Poster Ambient Texture" 
                     className="w-full h-full object-cover scale-105 filter brightness-90"
@@ -839,7 +839,7 @@ export const PosterExporter: React.FC = () => {
                     
                     {/* Top Row: Image & Basic Info */}
                     <div className="flex items-start gap-3.5">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={featuredProduct.image}
                         alt={featuredProduct.cn}
                         crossOrigin="anonymous"
@@ -956,21 +956,21 @@ export const PosterExporter: React.FC = () => {
                     
                     {/* QR 1: 微信客服 */}
                     <div className="flex flex-col items-center">
-                      <img src="/wechat-qr.png" alt="微信客服" className="w-[52px] h-[52px] object-contain rounded-lg border border-[#8C7E6A]/30" />
+                      <img loading="lazy" decoding="async" src="/wechat-qr.png" alt="微信客服" className="w-[52px] h-[52px] object-contain rounded-lg border border-[#8C7E6A]/30" />
                       <span className="text-[9px] font-serif text-[#8C7E6A] mt-0.5">客服微信</span>
                       <span className="text-[8px] text-[#8C7E6A]/70">1对1专属调配</span>
                     </div>
 
                     {/* QR 2: 微信公众号 */}
                     <div className="flex flex-col items-center">
-                      <img src="/wechat-pub.webp" alt="公众号" className="w-[52px] h-[52px] object-contain rounded-lg border border-[#8C7E6A]/30" />
+                      <img loading="lazy" decoding="async" src="/wechat-pub.webp" alt="公众号" className="w-[52px] h-[52px] object-contain rounded-lg border border-[#8C7E6A]/30" />
                       <span className="text-[9px] font-serif text-[#8C7E6A] mt-0.5">公众号</span>
                       <span className="text-[8px] text-[#8C7E6A]/70">23年真实日记</span>
                     </div>
 
                     {/* QR 3: 微信小程序 */}
                     <div className="flex flex-col items-center">
-                      <img src="/wechat-miniapp.jpg" alt="小程序" className="w-[52px] h-[52px] object-contain rounded-lg border border-[#8C7E6A]/30" />
+                      <img loading="lazy" decoding="async" src="/wechat-miniapp.jpg" alt="小程序" className="w-[52px] h-[52px] object-contain rounded-lg border border-[#8C7E6A]/30" />
                       <span className="text-[9px] font-serif text-[#8C7E6A] mt-0.5">小程序</span>
                       <span className="text-[8px] text-[#8C7E6A]/70">极速下单预订</span>
                     </div>

@@ -1,4 +1,6 @@
 import { supabase } from './supabase';
+import { swrFetch, invalidateAdminCache, peekAdminCache } from './adminCache';
+export { peekAdminCache, invalidateAdminCache };
 import type { 
   Product, Country, Series, SeriesCode, Banner, SiteText, HomeRecommend,
   PurchaseRecord, SalesRecord, ProductInventory, DictItem, AdminUser, FinanceRecord
@@ -13,6 +15,7 @@ async function getAll<T>(table: string, options?: {
   orderBy?: { column: string; ascending?: boolean };
   limit?: number;
 }): Promise<T[]> {
+  return swrFetch(`table:${table}:${JSON.stringify(options || {})}`, async () => {
   let query = supabase.from(table).select('*');
   
   if (options?.filters) {
@@ -34,6 +37,7 @@ async function getAll<T>(table: string, options?: {
   const { data, error } = await query;
   if (error) throw error;
   return (data || []) as T[];
+  });
 }
 
 async function getById<T>(table: string, id: string): Promise<T | null> {
@@ -45,18 +49,21 @@ async function getById<T>(table: string, id: string): Promise<T | null> {
 async function create<T>(table: string, record: Partial<T>): Promise<T> {
   const { data, error } = await supabase.from(table).insert(record as any).select().single();
   if (error) throw error;
+  invalidateAdminCache(`table:${table}`); invalidateAdminCache('inventory:'); invalidateAdminCache('stats:');
   return data as T;
 }
 
 async function update<T>(table: string, id: string, record: Partial<T>): Promise<T> {
   const { data, error } = await supabase.from(table).update(record as any).eq('id', id).select().single();
   if (error) throw error;
+  invalidateAdminCache(`table:${table}`); invalidateAdminCache('inventory:'); invalidateAdminCache('stats:');
   return data as T;
 }
 
 async function remove(table: string, id: string): Promise<void> {
   const { error } = await supabase.from(table).delete().eq('id', id);
   if (error) throw error;
+  invalidateAdminCache(`table:${table}`); invalidateAdminCache('inventory:'); invalidateAdminCache('stats:');
 }
 
 // ============================================
@@ -221,7 +228,7 @@ export const productService = {
   },
 
   // 后台用：全部产品（含下架）— 轻量版（仅取仪表盘/库存管理需要的列，跳过 description/narrative 等大文本）
-  getAll: async (): Promise<Product[]> => {
+  getAll: async (): Promise<Product[]> => swrFetch('products:all', async () => {
     const costsPromise = fetchProductCosts();
     const { data, error } = await supabase
       .from('products')
@@ -239,7 +246,7 @@ export const productService = {
         series: (series as unknown as Series) || undefined,
       };
     });
-  },
+  }),
 
   // 全量版（含 description/narrative 等大文本）— 仅产品编辑/详情页使用
   getAllFull: async (): Promise<Product[]> => {
@@ -266,15 +273,17 @@ export const productService = {
     const { data, error } = await supabase.from('products').insert(record as any)
       .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`).single();
     if (error) throw error;
+    invalidateAdminCache('products:'); invalidateAdminCache('inventory:');
     return transformProducts([data as any])[0];
   },
   update: async (id: string, record: Partial<Product>): Promise<Product> => {
     const { data, error } = await supabase.from('products').update(record as any).eq('id', id)
       .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`).single();
     if (error) throw error;
+    invalidateAdminCache('products:'); invalidateAdminCache('inventory:');
     return transformProducts([data as any])[0];
   },
-  delete: (id: string) => remove('products', id),
+  delete: async (id: string) => { await remove('products', id); invalidateAdminCache('products:'); invalidateAdminCache('inventory:'); },
 
   // 批量上架/下架：检查 error 并返回实际更新行数（旧版吞错，失败也报成功）
   bulkUpdateStatus: async (ids: string[], isActive: boolean): Promise<number> => {
@@ -285,6 +294,7 @@ export const productService = {
       .in('id', ids)
       .select('id');
     if (error) throw error;
+    invalidateAdminCache('products:'); invalidateAdminCache('inventory:');
     return (data || []).length;
   },
 
@@ -295,6 +305,7 @@ export const productService = {
       .insert(records)
       .select(`${PUBLIC_PRODUCT_COLUMNS}, series(*)`);
     if (error) throw error;
+    invalidateAdminCache('products:'); invalidateAdminCache('inventory:');
     return transformProducts(data || []);
   },
 };
@@ -398,7 +409,7 @@ export const purchaseService = {
   delete: (id: string) => remove('purchase_records', id),
 
   /** Dashboard 专用：只查 3 列算总成本和待报销数，不拉全量 */
-  getDashboardStats: async (): Promise<{ totalCost: number; pendingReimburse: number }> => {
+  getDashboardStats: async (): Promise<{ totalCost: number; pendingReimburse: number }> => swrFetch('stats:purchase', async () => {
     const { data, error } = await supabase
       .from('purchase_records')
       .select('volume_ml, unit_cost, total_cost, reimbursed');
@@ -411,7 +422,7 @@ export const purchaseService = {
       if (!r.reimbursed && cost > 0) pendingReimburse++;
     }
     return { totalCost, pendingReimburse };
-  },
+  }),
 };
 
 export const salesService = {
@@ -425,14 +436,14 @@ export const salesService = {
   delete: (id: string) => remove('sales_records', id),
 
   /** Dashboard 专用：只查 total_amount 列算总销售额 */
-  getDashboardStats: async (): Promise<{ totalRevenue: number }> => {
+  getDashboardStats: async (): Promise<{ totalRevenue: number }> => swrFetch('stats:sales', async () => {
     const { data, error } = await supabase
       .from('sales_records')
       .select('total_amount');
     if (error) throw error;
     const totalRevenue = (data || []).reduce((s: number, r: any) => s + (Number(r.total_amount) || 0), 0);
     return { totalRevenue };
-  },
+  }),
 };
 
 // ============================================
@@ -467,7 +478,7 @@ export const inventoryService = {
     };
   },
 
-  getAllSummaries: async (products?: Product[]): Promise<ProductInventory[]> => {
+  getAllSummaries: async (products?: Product[]): Promise<ProductInventory[]> => swrFetch('inventory:summaries', async () => {
     // 接受已有产品列表（调用方已获取），避免重复 productService.getAll()
     const prods = products || await productService.getAll();
     const [purchasesRes, salesRes] = await Promise.all([
@@ -511,11 +522,11 @@ export const inventoryService = {
         total_profit: sal.totalRevenue - pur.totalCost,
       };
     });
-  },
+  }),
 };
 
 export const dictService = {
-  getByType: async (type: string): Promise<DictItem[]> => {
+  getByType: async (type: string): Promise<DictItem[]> => swrFetch(`dict:${type}`, async () => {
     const { data, error } = await supabase
       .from('dict_items')
       .select('*')
@@ -524,7 +535,7 @@ export const dictService = {
       .order('sort_order');
     if (error) throw error;
     return (data || []) as DictItem[];
-  },
+  }),
   /** 获取指定系列下的子分类 */
   getSubcategoriesBySeries: async (seriesId: string): Promise<DictItem[]> => {
     const { data, error } = await supabase
@@ -717,7 +728,7 @@ export const financeRecordService = {
   /** Dashboard 专用：只查 3 列算收支汇总和待报销数 */
   getDashboardStats: async (): Promise<{
     totalIncome: number; totalExpense: number; pendingReimburse: number;
-  }> => {
+  }> => swrFetch('stats:finance', async () => {
     const { data, error } = await supabase
       .from('finance_records')
       .select('record_type, amount, reimbursed');
@@ -733,7 +744,7 @@ export const financeRecordService = {
       }
     }
     return { totalIncome, totalExpense, pendingReimburse };
-  },
+  }),
 };
 
 // ============================================

@@ -1210,7 +1210,7 @@ export const BrandBookViewer: React.FC<BrandBookViewerProps> = ({
           const bgUrl = PAGE_BACKGROUNDS[i] || PAGE_BACKGROUNDS[0];
           pagesHTMLArray.push(`
             <div class="relative h-full w-full p-6 md:p-10 flex flex-col justify-between overflow-hidden bg-[#2c2a26] text-[#f6f2eb] border border-[#d2c4ad]/25 rounded-2xl shadow-2xl font-sans select-none">
-              <img src="${assetMap.get(bgUrl) || bgUrl}" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none opacity-60" />
+              <img loading="lazy" decoding="async" src="${assetMap.get(bgUrl) || bgUrl}" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none opacity-60" />
               <div class="relative z-10 h-full flex flex-col items-center justify-center text-center">
                 <span class="text-[10px] font-mono tracking-[0.3em] text-[#d2c4ad]/70">UNIO AROMA · 2003-2026</span>
                 <h2 class="mt-4 text-3xl font-serif font-bold text-[#d2c4ad]">${pageTitles[i] || `P.${String(i + 1).padStart(2, '0')}`}</h2>

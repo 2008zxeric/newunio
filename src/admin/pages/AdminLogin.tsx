@@ -16,6 +16,8 @@ const ADMIN_ACCOUNTS = [
 ];
 
 export default function AdminLogin() {
+  // 预载登录后首屏 chunk，避免登录成功后空白等待
+  useEffect(() => { import('./Dashboard').catch(() => {}); import('./ProductList').catch(() => {}); }, []);
   const navigate = useNavigate();
   const { login, isAuthenticated } = useAuth();
   const [username, setUsername] = useState('');

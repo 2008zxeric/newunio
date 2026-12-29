@@ -264,7 +264,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
       {/* Top Banner Header */}
       <div className="relative rounded-[2rem] overflow-hidden bg-[#17251B] text-[#f6f2eb] p-6 md:p-12 border border-[#d2c4ad]/25 shadow-[0_24px_60px_-24px_rgba(23,37,27,0.55)]">
         {/* 顶部底图：随当前选中产地风景变化，缓慢推近；深绿渐变压暗保证文字对比 */}
-        <img key={selectedCountry?.id || 'hero'} src={selectedCountry?.scenery_url || selectedCountry?.image_url || '/home-hero-bg.webp'} alt="" aria-hidden
+        <img loading="lazy" decoding="async" key={selectedCountry?.id || 'hero'} src={selectedCountry?.scenery_url || selectedCountry?.image_url || '/home-hero-bg.webp'} alt="" aria-hidden
           className="absolute inset-0 w-full h-full object-cover object-center opacity-45 scale-105 transition-opacity duration-700" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#17251B]/95 via-[#17251B]/78 to-[#17251B]/35" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#17251B]/85 via-transparent to-[#17251B]/25" />
@@ -468,7 +468,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
                 onClick={() => selectedCountry && openReader(selectedCountry)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (selectedCountry) openReader(selectedCountry); } }}
                 className="group relative h-64 md:h-80 rounded-[1.4rem] overflow-hidden ring-1 ring-black/5 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
-                <img key={selectedCountry.id}
+                <img loading="lazy" decoding="async" key={selectedCountry.id}
                   src={selectedCountry.scenery_url || selectedCountry.image_url}
                   alt={countryName(selectedCountry)}
                   className="w-full h-full object-cover"
@@ -627,7 +627,7 @@ export const SiteAtlas: React.FC<SiteAtlasProps> = ({ onSelectProduct }) => {
             <article key={selectedCountry.id} className="max-w-5xl mx-auto px-4 md:px-6 pb-16" style={{ paddingBottom: 'max(4rem, env(safe-area-inset-bottom))' }}>
               {/* 大图 */}
               <div className="relative mt-4 md:mt-6 h-[42vh] md:h-[54vh] rounded-[1.6rem] overflow-hidden ring-1 ring-[#d2c4ad]/30 shadow-[0_32px_80px_-32px_rgba(0,0,0,0.8)]">
-                <img src={selectedCountry.scenery_url || selectedCountry.image_url} alt={countryName(selectedCountry)}
+                <img loading="lazy" decoding="async" src={selectedCountry.scenery_url || selectedCountry.image_url} alt={countryName(selectedCountry)}
                   className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
                 <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/70 to-transparent" />
