@@ -239,6 +239,12 @@ export interface Order {
   trackingNumber?: string;
   createdAt: string;
   note?: string;
+  /** UX-4 订单结构化字段（migration 20261229010000 执行后落库，未执行时为空） */
+  carrier?: string;
+  buyerEmail?: string;
+  currency?: string;
+  shippingAddress?: string;
+  recipientName?: string;
 }
 
 export interface OfflineLocation {
