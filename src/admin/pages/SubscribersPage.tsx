@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { EmptyState } from '../components/EmptyState';
+import { SkTable } from '../components/Skeleton';
 import { Mail, Search, Download, RefreshCw, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../components/Toast';
@@ -103,11 +105,11 @@ export default function SubscribersPage() {
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         {loading ? (
-          <p className="p-8 text-center text-sm text-slate-400">加载中…</p>
+          <SkTable cols={3} rows={5} />
         ) : dbError ? (
           <p className="p-8 text-center text-sm text-amber-600">读取失败：{dbError}</p>
         ) : filtered.length === 0 ? (
-          <p className="p-8 text-center text-sm text-slate-400">暂无订阅者——前台期刊表单订阅后自动入名单。</p>
+          <EmptyState title="暂无订阅者" hint="前台期刊表单订阅后自动入名单；有订阅后可在此导出 CSV 发月度严选邮件。" />
         ) : (
           <div className="divide-y divide-slate-100">
             {filtered.map((r) => (
@@ -118,7 +120,7 @@ export default function SubscribersPage() {
                     {(r.topics || []).join(' · ') || '未选主题'} · {new Date(r.created_at).toLocaleDateString('zh-CN')}
                   </p>
                 </div>
-                <button onClick={() => remove(r)} title="删除" className="p-1.5 hover:bg-red-50 rounded-lg shrink-0">
+                <button onClick={() => remove(r)} title="删除" aria-label={`删除订阅者 ${r.email}`} className="p-1.5 hover:bg-red-50 rounded-lg shrink-0">
                   <Trash2 size={14} className="text-red-400" />
                 </button>
               </div>
