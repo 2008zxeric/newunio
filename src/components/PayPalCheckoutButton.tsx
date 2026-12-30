@@ -3,12 +3,15 @@ import { useLang, t } from '../lib/useLang';
 
 /**
  * PayPal 美元结账按钮（海外用户）
- * Client ID 优先读 Vercel 环境变量 VITE_PAYPAL_CLIENT_ID；
- * 未配置时使用内置 Live Client ID（公开标识符，非密钥，可安全暴露于前端）。
+ * Client ID 以代码为准（2026-12-30 切换至新商家账号 Live App「unioaroma」）。
+ * 不再读 Vercel 环境变量 VITE_PAYPAL_CLIENT_ID：env 中若残留旧账号 ID
+ * 会静默覆盖代码，且当前无法经连接器核查/修改 env，故移除覆盖路径，
+ * 确保线上实际生效的就是下面这个 ID。日后换 ID 改这里并走 PR 即可。
+ * Client ID 是公开标识符，非密钥，可安全暴露于前端；
  * Secret Key 绝不进入前端代码。
  */
-const FALLBACK_CLIENT_ID =
-  'BAAsHu1WEXHZptGpSqJf6-05q9Erh6PVeBcrB9f1dC6w_NFtdV0VAZ1Q_10_gVuUWAOMcgZR-2qU153vH4';
+const PAYPAL_CLIENT_ID =
+  'BAAdTwUxX8JBeHkQmX7BftuU7TtR27LIbLboiDnUcjuVQO3tSWocyWBIqgYuCSkCZhziQ7OINwsz1i_fRo';
 
 export const CNY_PER_USD = 7.2;
 /** 海外运费规则：商品满 $49 包邮，未满收 $12 */
@@ -74,9 +77,7 @@ export function PayPalCheckoutButton({ totalCny, totalUsd, description, forceFre
 
   useEffect(() => {
     let cancelled = false;
-    const clientId =
-      (import.meta as any).env?.VITE_PAYPAL_CLIENT_ID || FALLBACK_CLIENT_ID;
-    loadPayPalSdk(clientId)
+    loadPayPalSdk(PAYPAL_CLIENT_ID)
       .then((paypal) => {
         if (cancelled || !containerRef.current) return;
         containerRef.current.innerHTML = '';
