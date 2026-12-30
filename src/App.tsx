@@ -26,7 +26,7 @@ import { useCart } from './context/CartContext';
 import { useWishlist } from './hooks/useWishlist';
 import { ShieldCheck, ArrowUp, ShoppingBag, X } from 'lucide-react';
 import { FOUNDING_YEAR, YEAR_RANGE_TEXT } from './utils/brandConstants';
-import { CURATED_PRODUCTS } from './data/commerce';
+import { CURATED_PRODUCTS, TEST_PAYPAL_CODE, TEST_PAYPAL_PRODUCT } from './data/commerce';
 import { ALL_PRODUCTS } from './data/catalogData';
 import { usdInt, parseCnyPrice } from './lib/useCurrency';
 import { MARKETS, marketOfCurrency, hasManualMarket, markManualMarket, suggestionDismissed, dismissSuggestion, fetchIpMarketSuggestion, type Market } from './lib/market';
@@ -262,7 +262,8 @@ export default function App() {
     const openFromHash = () => {
       const code = getProductCodeFromHash();
       if (!code) return;
-      const found = ALL_PRODUCTS.find((x) => x.code === code);
+      const found = ALL_PRODUCTS.find((x) => x.code === code)
+        || (code === TEST_PAYPAL_CODE ? TEST_PAYPAL_PRODUCT : undefined);
       if (found) setSelectedProduct((prev) => (prev?.code === code ? prev : found));
     };
     openFromHash();
