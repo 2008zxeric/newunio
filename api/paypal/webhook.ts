@@ -3,7 +3,10 @@
  * PayPal 后台 Webhook URL 填 https://www.unioaroma.com/api/paypal/webhook
  * 勾选事件：PAYMENT.CAPTURE.COMPLETED / CHECKOUT.ORDER.APPROVED /
  *   PAYMENT.CAPTURE.DENIED / PAYMENT.CAPTURE.REFUNDED / CUSTOMER.DISPUTE.CREATED
- * env 未填（PAYPAL_CLIENT_SECRET / PAYPAL_WEBHOOK_ID）返回 503，结账不受影响。
+ * env 未填（PAYPAL_CLIENT_SECRET / PAYPAL_WEBHOOK_ID）返回 401 验签失败
+ * （configured:false），而非 503：PayPal 后台创建 Webhook 时会探测 URL，
+ * 503 会导致无法 Save、拿不到 WEBHOOK_ID 形成死循环；401 可保存。
+ * 未配置时绝不标记 verified、不写订单。结账不受影响。
  * 无 SUPABASE_SERVICE_ROLE_KEY 时只验签+日志，不写库（报告/后台待核销队列兜底）。
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
@@ -33,9 +36,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: '仅支持 POST' });
   const { cfg, missing } = paypalConfig();
   if (!cfg) {
-    return res.status(503).json({
-      error: `PayPal 服务端核验未配置（缺 ${missing.join('、')}），请在 Vercel 环境变量填写后重新部署`,
+    // 未配置（含缺 PAYPAL_WEBHOOK_ID）一律 401 验签失败，不写库、不标记
+    // verified；避免 503 让 PayPal 后台无法保存 Webhook 的死循环。
+    console.warn('[paypal-webhook] 未配置，拒绝事件（401）缺', missing.join('、'));
+    return res.status(401).json({
+      error: `验签失败：PayPal 服务端核验未配置（缺 ${missing.join('、')}），事件未处理`,
       configured: false,
+      missing,
     });
   }
   const event = typeof req.body === 'string' ? safeParse(req.body) : req.body;
