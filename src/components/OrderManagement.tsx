@@ -999,6 +999,35 @@ function VerifyModal({ order: o, reconcile: r, paymentSupported, onClose, onConf
     currency: r.paid.currency || r.expected.currency,
   });
   const [busy, setBusy] = useState(false);
+  const [serverCheck, setServerCheck] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  /** 服务端查 PayPal 订单（/api/paypal/verify-order，未配置 secret 时人话提示） */
+  const checkPayPalServer = async () => {
+    setChecking(true); setServerCheck(null);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const resp = await fetch('/api/paypal/verify-order', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sess.session?.access_token || ''}`,
+        },
+        body: JSON.stringify({ paypalOrderId: form.ref.trim() }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) { setServerCheck(data.error || `查询失败（HTTP ${resp.status}）`); return; }
+      setServerCheck(
+        `PayPal 状态 ${data.status}${data.captureStatus ? ` · 捕获 ${data.captureStatus}` : ''}` +
+        `${data.amount != null ? ` · ${data.currency} ${Number(data.amount).toFixed(2)}` : ''}` +
+        `${data.payerEmail ? ` · ${data.payerEmail}` : ''}`,
+      );
+      if (data.amount != null) {
+        setForm((f) => ({ ...f, amount: String(data.amount), currency: data.currency || f.currency }));
+      }
+    } catch {
+      setServerCheck('查询失败，请检查网络后重试');
+    } finally { setChecking(false); }
+  };
   const amountNum = Number(form.amount);
   const mismatch = form.amount !== '' && r.expected.amount != null
     && form.currency === r.expected.currency
@@ -1019,8 +1048,8 @@ function VerifyModal({ order: o, reconcile: r, paymentSupported, onClose, onConf
           {!r.anomalies.length && <p className="text-ok font-semibold">对账无异常</p>}
         </div>
         <p className="text-[11px] text-muted leading-relaxed">
-          请先到 PayPal / 收款账户核对实际到账，再登记实收核销。服务端 webhook 核验待 PayPal secret
-          配置后接入，当前手动核销全程审计留痕。
+          请先到 PayPal / 收款账户核对实际到账，再登记实收核销。webhook 服务端核验在 Vercel 填好 PayPal secret 后自动生效；
+          也可点「服务端查 PayPal」即时核对，手动核销全程审计留痕。
           {paymentSupported === false && ' 支付字段待 migration 20261229050000 执行，本次核销结论追加进订单备注留痕。'}
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -1056,6 +1085,15 @@ function VerifyModal({ order: o, reconcile: r, paymentSupported, onClose, onConf
           <p className="text-xs text-bad font-semibold">
             ⚠ 登记实收与应收差 {(amountNum - (r.expected.amount || 0)).toFixed(2)}，核销时将强制二次确认
           </p>
+        )}
+        {form.channel === 'paypal' && form.ref.trim() && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <button type="button" disabled={checking} onClick={checkPayPalServer}
+              className="px-3 py-2 rounded-control border border-line text-xs font-semibold min-h-[44px] disabled:opacity-40">
+              {checking ? '查询中…' : '服务端查 PayPal'}
+            </button>
+            {serverCheck && <p className="text-xs text-muted">{serverCheck}</p>}
+          </div>
         )}
         <div className="flex justify-end gap-2 pt-1">
           <button onClick={onClose} className="px-4 py-2 rounded-control border border-line text-xs font-semibold min-h-[44px]">取消</button>

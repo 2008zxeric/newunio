@@ -45,7 +45,7 @@ export const PAYMENT_FLOW: Record<PaymentStatus, PaymentStatus[]> = {
 
 /** 支付通道配置：第二通道仅占位灰置，资质/密钥到位前绝不伪造开通 */
 export const PAYMENT_CHANNELS = [
-  { id: 'paypal', label: 'PayPal（USD）', enabled: true, note: '现行通道；webhook 服务端核验待 secret 配置后接入，当前手动核销+对账校验' },
+  { id: 'paypal', label: 'PayPal（USD）', enabled: true, note: '现行通道；webhook 服务端核验已接入代码，Vercel 填 PAYPAL_CLIENT_SECRET/PAYPAL_WEBHOOK_ID 后生效' },
   { id: 'offline', label: '线下支付（CNY）', enabled: true, note: '中国市场现行方式，客服确认收款后后台核销' },
   { id: 'wechat', label: '微信支付', enabled: false, note: '待中国企业资质，未开通' },
   { id: 'alipay', label: '支付宝', enabled: false, note: '待中国企业资质，未开通' },
