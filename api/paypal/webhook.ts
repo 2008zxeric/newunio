@@ -3,14 +3,14 @@
  * PayPal 后台 Webhook URL 填 https://www.unioaroma.com/api/paypal/webhook
  * 勾选事件：PAYMENT.CAPTURE.COMPLETED / CHECKOUT.ORDER.APPROVED /
  *   PAYMENT.CAPTURE.DENIED / PAYMENT.CAPTURE.REFUNDED / CUSTOMER.DISPUTE.CREATED
- * env 未填（PAYPAL_CLIENT_SECRET / PAYPAL_WEBHOOK_ID）返回 503，结账不受影响。
+ * env 未填返回 401 验签失败（不列 env 名），结账不受影响。
  * 无 SUPABASE_SERVICE_ROLE_KEY 时只验签+日志，不写库（报告/后台待核销队列兜底）。
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   paypalConfig, paypalApi, findOrderByPayPalRef, updateOrder,
   claimEvent, completeEvent, releaseEvent, reconcile, moneyOf, paypalOrderIdOf, type DbOrder,
-} from './_shared';
+} from './_shared.js';
 
 async function verifySignature(cfg: any, req: VercelRequest, event: any): Promise<boolean> {
   const h = req.headers;
@@ -33,8 +33,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: '仅支持 POST' });
   const { cfg } = paypalConfig();
   if (!cfg) {
-    // 不向未授权调用方列缺失 env 变量名（审计建议项）
-    return res.status(503).json({ error: 'PayPal 服务端核验未配置', configured: false });
+    // 未配置一律 401 验签失败（PR#29：503 会让 PayPal 后台无法保存 Webhook）；
+    // 响应不列缺失 env 变量名（审计建议项），不写库、不标记 verified。
+    console.warn('[paypal-webhook] 未配置，拒绝事件（401）');
+    return res.status(401).json({ error: '验签失败：PayPal 服务端核验未配置，事件未处理', configured: false });
   }
   const event = typeof req.body === 'string' ? safeParse(req.body) : req.body;
   if (!event?.event_type) return res.status(400).json({ error: '事件体无效' });
