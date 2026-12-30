@@ -10,7 +10,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   paypalConfig, paypalApi, findOrderByPayPalRef, updateOrder,
   claimEvent, reconcile, moneyOf, paypalOrderIdOf, type DbOrder,
-} from './_shared';
+} from './_shared.js';
 
 async function verifySignature(cfg: any, req: VercelRequest, event: any): Promise<boolean> {
   const h = req.headers;

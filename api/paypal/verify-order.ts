@@ -5,7 +5,7 @@
  * env 未填 secret 时返回 503 人话错误，不崩、结账不受影响。
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { paypalConfig, paypalApi, moneyOf } from './_shared';
+import { paypalConfig, paypalApi, moneyOf } from './_shared.js';
 
 async function isAdmin(cfg: any, authHeader: string): Promise<boolean> {
   const token = authHeader.replace(/^Bearer\s+/i, '');
