@@ -115,16 +115,39 @@ export interface DbOrder {
 const ORDER_COLS =
   'id,status,note,currency,revenue_amount,total_price,payment_status,payment_ref,paid_amount,paid_currency,refund_amount';
 
-/** 按 PayPal 订单号匹配内部订单：payment_ref 精确，或 note 含「PayPal 订单号 X」 */
-export async function findOrderByPayPalRef(cfg: PayPalConfig, ref: string): Promise<DbOrder | null> {
-  const safe = ref.replace(/[^A-Za-z0-9-]/g, '');
-  if (!safe) return null;
-  const url = `${cfg.supabaseUrl}/rest/v1/orders?select=${ORDER_COLS}` +
-    `&or=(payment_ref.eq.${safe},note.ilike.*${safe}*)&limit=2`;
+export interface OrderMatch {
+  order: DbOrder | null;
+  /** 多行命中：歧义，调用方必须拦截标异常，不得自动核销任意一单 */
+  ambiguous: DbOrder[];
+}
+
+async function queryOrders(cfg: PayPalConfig, filter: string, limit: number): Promise<DbOrder[]> {
+  const url = `${cfg.supabaseUrl}/rest/v1/orders?select=${ORDER_COLS}&${filter}&limit=${limit}`;
   const resp = await fetch(url, { headers: sbHeaders(cfg) });
   if (!resp.ok) throw new Error(`Supabase 查询订单失败 HTTP ${resp.status}`);
-  const rows = (await resp.json()) as DbOrder[];
-  return rows[0] || null;
+  return (await resp.json()) as DbOrder[];
+}
+
+/**
+ * 按 PayPal 订单号匹配内部订单：
+ * 1) payment_ref 精确匹配；2) 无精确命中时 note「PayPal 订单号 X」完整边界匹配
+ *    （ilike 粗筛后代码内正则校验单号后不得再跟字母/数字/连字符，防子串误命中）。
+ * 任一步多行命中 → ambiguous 返回全部命中行，绝不取第一行自动核销。
+ */
+export async function findOrderByPayPalRef(cfg: PayPalConfig, ref: string): Promise<OrderMatch> {
+  const safe = ref.replace(/[^A-Za-z0-9-]/g, '');
+  if (!safe) return { order: null, ambiguous: [] };
+  const exact = await queryOrders(cfg, `payment_ref=eq.${safe}`, 5);
+  if (exact.length === 1) return { order: exact[0], ambiguous: [] };
+  if (exact.length > 1) return { order: null, ambiguous: exact };
+  const coarse = await queryOrders(
+    cfg, `note=ilike.${encodeURIComponent(`*PayPal 订单号 ${safe}*`)}`, 10,
+  );
+  const boundary = new RegExp(`PayPal 订单号\\s*${safe.replace(/-/g, '\\-')}(?![A-Za-z0-9-])`);
+  const rows = coarse.filter((r) => boundary.test(r.note || ''));
+  if (rows.length === 1) return { order: rows[0], ambiguous: [] };
+  if (rows.length > 1) return { order: null, ambiguous: rows };
+  return { order: null, ambiguous: [] };
 }
 
 export async function updateOrder(cfg: PayPalConfig, id: string, patch: Record<string, any>): Promise<void> {
@@ -137,32 +160,130 @@ export async function updateOrder(cfg: PayPalConfig, id: string, patch: Record<s
 }
 
 /**
- * 事件幂等：写入 paypal_webhook_events（migration 20261230010000）。
- * 返回 true=首次处理，false=重复事件跳过；表未建时返回 true（靠订单状态幂等兜底）。
+ * 事件幂等 claim 状态机（migration 20261230010000 建表 +
+ * 20261230020000 加 status/attempts/last_error/updated_at）：
+ *   claim(pending) → 处理成功 completeEvent(done)；处理失败/未匹配
+ *   releaseEvent 释放（回拨 updated_at 使其可立即被重投 reclaim）。
+ * 绝不在处理前把事件标死：未匹配/抛错后 PayPal 重投必须能再次处理。
+ * 返回：claimed=本次负责处理；duplicate=已 done 跳过；
+ *       in_progress=另一请求正在处理（调用方回 503 让 PayPal 稍后重投）；
+ *       unavailable=幂等表未建/异常，降级直接处理（订单状态层兜底）。
  */
+export type ClaimState = 'claimed' | 'duplicate' | 'in_progress' | 'unavailable';
+
+const CLAIM_STALE_MS = 5 * 60_000; // pending 超过 5 分钟视为处理者已崩，可 reclaim
+
 export async function claimEvent(
   cfg: PayPalConfig, eventId: string, eventType: string, resourceId: string,
-): Promise<boolean> {
-  if (!cfg.serviceRoleKey || !eventId) return true;
-  const resp = await fetch(`${cfg.supabaseUrl}/rest/v1/paypal_webhook_events`, {
+): Promise<ClaimState> {
+  if (!cfg.serviceRoleKey || !eventId) return 'unavailable';
+  const now = new Date().toISOString();
+  let resp = await fetch(`${cfg.supabaseUrl}/rest/v1/paypal_webhook_events`, {
     method: 'POST',
     headers: sbHeaders(cfg, { Prefer: 'resolution=ignore-duplicates,return=representation' }),
-    body: JSON.stringify({ event_id: eventId, event_type: eventType, resource_id: resourceId || null }),
+    body: JSON.stringify({
+      event_id: eventId, event_type: eventType, resource_id: resourceId || null,
+      status: 'pending', attempts: 1, updated_at: now,
+    }),
   });
-  if (resp.status === 404 || resp.status === 400) return true; // 表未建，降级
-  if (!resp.ok) return true; // 幂等表异常不阻断处理，订单状态层再兜底
+  if (resp.status === 400) {
+    // status 列 migration 未执行：退回旧表结构插入，release 时删行释放
+    resp = await fetch(`${cfg.supabaseUrl}/rest/v1/paypal_webhook_events`, {
+      method: 'POST',
+      headers: sbHeaders(cfg, { Prefer: 'resolution=ignore-duplicates,return=representation' }),
+      body: JSON.stringify({ event_id: eventId, event_type: eventType, resource_id: resourceId || null }),
+    });
+  }
+  if (resp.status === 404 || resp.status === 400) return 'unavailable'; // 表未建，降级
+  if (!resp.ok) return 'unavailable'; // 幂等表异常不阻断处理
   const rows = await resp.json().catch(() => []);
-  return Array.isArray(rows) && rows.length > 0;
+  if (Array.isArray(rows) && rows.length > 0) return 'claimed';
+
+  // 已存在：查状态决定 duplicate / in_progress / reclaim
+  const getResp = await fetch(
+    `${cfg.supabaseUrl}/rest/v1/paypal_webhook_events?select=*&event_id=eq.${encodeURIComponent(eventId)}&limit=1`,
+    { headers: sbHeaders(cfg) },
+  );
+  if (!getResp.ok) return 'unavailable';
+  const existing = (await getResp.json().catch(() => []))[0];
+  if (!existing) return 'unavailable';
+  if (!existing.status || existing.status === 'done') return 'duplicate'; // 旧表结构无状态=已处理
+  const updatedAt = existing.updated_at ? Date.parse(existing.updated_at) : 0;
+  if (Date.now() - updatedAt < CLAIM_STALE_MS) return 'in_progress';
+  // stale pending：以 updated_at 为条件原子 reclaim，防并发双抢
+  const patchResp = await fetch(
+    `${cfg.supabaseUrl}/rest/v1/paypal_webhook_events?event_id=eq.${encodeURIComponent(eventId)}` +
+    `&status=eq.pending&updated_at=eq.${encodeURIComponent(existing.updated_at)}`,
+    {
+      method: 'PATCH',
+      headers: sbHeaders(cfg, { Prefer: 'return=representation' }),
+      body: JSON.stringify({
+        attempts: Number(existing.attempts || 1) + 1, updated_at: now, last_error: null,
+      }),
+    },
+  );
+  if (!patchResp.ok) return 'unavailable';
+  const patched = await patchResp.json().catch(() => []);
+  return Array.isArray(patched) && patched.length > 0 ? 'claimed' : 'in_progress';
 }
 
-/** 对账：实付 vs 订单快照（revenue_amount 优先，币种锁定）。返回异常列表 */
+/** 处理成功后标记 done；旧表结构无 status 列时静默（行存在即 duplicate 语义） */
+export async function completeEvent(cfg: PayPalConfig, eventId: string): Promise<void> {
+  if (!cfg.serviceRoleKey || !eventId) return;
+  await fetch(
+    `${cfg.supabaseUrl}/rest/v1/paypal_webhook_events?event_id=eq.${encodeURIComponent(eventId)}`,
+    {
+      method: 'PATCH',
+      headers: sbHeaders(cfg, { Prefer: 'return=minimal' }),
+      body: JSON.stringify({ status: 'done', updated_at: new Date().toISOString(), last_error: null }),
+    },
+  ).catch(() => { /* 标记失败不影响已完成处理；重投时 stale reclaim 后状态层幂等兜底 */ });
+}
+
+/**
+ * 处理失败/未匹配时释放 claim，让 PayPal 重投能再次处理：
+ * 新表结构回拨 updated_at（保留 attempts/last_error 审计）；
+ * 旧表结构直接删行。释放失败只记日志，stale reclaim 仍可恢复。
+ */
+export async function releaseEvent(cfg: PayPalConfig, eventId: string, error: string): Promise<void> {
+  if (!cfg.serviceRoleKey || !eventId) return;
+  const backdated = new Date(Date.now() - CLAIM_STALE_MS - 1000).toISOString();
+  const resp = await fetch(
+    `${cfg.supabaseUrl}/rest/v1/paypal_webhook_events?event_id=eq.${encodeURIComponent(eventId)}&status=eq.pending`,
+    {
+      method: 'PATCH',
+      headers: sbHeaders(cfg, { Prefer: 'return=representation' }),
+      body: JSON.stringify({ updated_at: backdated, last_error: error.slice(0, 500) }),
+    },
+  ).catch(() => null);
+  const rows = resp?.ok ? await resp.json().catch(() => []) : [];
+  if (Array.isArray(rows) && rows.length > 0) return;
+  // 旧表结构（无 status 列 PATCH 失败/无行）：删行释放
+  await fetch(
+    `${cfg.supabaseUrl}/rest/v1/paypal_webhook_events?event_id=eq.${encodeURIComponent(eventId)}`,
+    { method: 'DELETE', headers: sbHeaders(cfg, { Prefer: 'return=minimal' }) },
+  ).catch(() => { /* stale reclaim 兜底 */ });
+}
+
+/**
+ * 对账：实付 vs 订单快照（revenue_amount，币种锁定）。返回异常列表。
+ * 空值不放行：事件金额/币种为空、应收快照为空都算异常，
+ * 调用方据此标 pending_verify 人工核销，绝不 verified。
+ */
 export function reconcile(order: DbOrder, paidAmount: number | null, paidCurrency: string | null): string[] {
   const anomalies: string[] = [];
   const expectedCurrency = order.currency || 'USD';
-  if (paidCurrency && paidCurrency !== expectedCurrency) {
+  if (!paidCurrency) {
+    anomalies.push('事件币种为空，无法对账');
+  } else if (paidCurrency !== expectedCurrency) {
     anomalies.push(`币种不一致：实付 ${paidCurrency}，订单锁定 ${expectedCurrency}`);
   }
-  if (order.revenue_amount != null && paidAmount != null
+  if (paidAmount == null || Number.isNaN(paidAmount)) {
+    anomalies.push('事件金额为空，无法对账');
+  }
+  if (order.revenue_amount == null) {
+    anomalies.push('应收快照（revenue_amount）为空，无法对账');
+  } else if (paidAmount != null && !Number.isNaN(paidAmount)
       && Math.abs(Number(order.revenue_amount) - paidAmount) > 0.01) {
     anomalies.push(`金额不一致：实付 ${paidAmount}，应收快照 ${order.revenue_amount}`);
   }

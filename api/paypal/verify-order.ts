@@ -5,12 +5,13 @@
  * env 未填 secret 时返回 503 人话错误，不崩、结账不受影响。
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { paypalConfig, paypalApi, moneyOf } from './_shared.js';
+import { paypalConfig, paypalApi, moneyOf } from './_shared';
 
-async function isAdmin(cfg: any, authHeader: string): Promise<boolean> {
+async function isAdmin(authHeader: string): Promise<boolean> {
   const token = authHeader.replace(/^Bearer\s+/i, '');
   if (!token) return false;
-  const resp = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/is_unio_admin`, {
+  const supabaseUrl = (process.env.SUPABASE_URL || 'https://xuicjydgtoltdhkbqoju.supabase.co').replace(/\/$/, '');
+  const resp = await fetch(`${supabaseUrl}/rest/v1/rpc/is_unio_admin`, {
     method: 'POST',
     headers: {
       // apikey 用公开 publishable key（随前端下发，非密钥）；身份以用户 JWT 为准
@@ -27,15 +28,13 @@ async function isAdmin(cfg: any, authHeader: string): Promise<boolean> {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: '仅支持 POST' });
-  const { cfg, missing } = paypalConfig();
-  if (!cfg) {
-    return res.status(503).json({
-      error: `PayPal 服务端核验未配置（缺 ${missing.join('、')}），请先在 Vercel 填写环境变量`,
-      configured: false,
-    });
-  }
-  if (!(await isAdmin(cfg, String(req.headers.authorization || '')))) {
+  // 先鉴权再报配置状态；503 不列缺失 env 变量名（审计建议项）
+  if (!(await isAdmin(String(req.headers.authorization || '')))) {
     return res.status(403).json({ error: '需要管理员登录后查询' });
+  }
+  const { cfg } = paypalConfig();
+  if (!cfg) {
+    return res.status(503).json({ error: 'PayPal 服务端核验未配置', configured: false });
   }
   const paypalOrderId = String(req.body?.paypalOrderId || '').trim();
   if (!/^[A-Za-z0-9-]{6,40}$/.test(paypalOrderId)) {
