@@ -25,12 +25,31 @@ export default function AdminLogin() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [shake, setShake] = useState(false);
-  // 看图验证码（判断真人 · 最基础流程）
+  // 看图验证码：服务端发题/校验（/api/admin/captcha，答案不下发前端）；
+  // 接口未配置/网络异常时回退旧前端验证码，不锁死管理员（真实防线 Auth+RLS）。
   const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaImage, setCaptchaImage] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
   const [captchaInput, setCaptchaInput] = useState('');
 
-  const refreshCaptcha = useCallback(() => {
-    setCaptchaCode(genCaptchaCode());
+  const refreshCaptcha = useCallback(async () => {
+    setCaptchaInput('');
+    try {
+      const r = await fetch('/api/admin/captcha', { cache: 'no-store' });
+      const d = await r.json().catch(() => null);
+      if (r.ok && d?.ok && d.image && d.token) {
+        setCaptchaImage(d.image);
+        setCaptchaToken(d.token);
+        setCaptchaCode('');
+        return;
+      }
+      throw new Error(d?.error || 'captcha unavailable');
+    } catch {
+      // 降级：前端验证码（仅接口不可用时）
+      setCaptchaImage('');
+      setCaptchaToken('');
+      setCaptchaCode(genCaptchaCode());
+    }
   }, []);
 
   // 初始生成一张验证码
@@ -46,9 +65,33 @@ export default function AdminLogin() {
     e.preventDefault();
     if (!username.trim()) { setError('请输入用户名'); return; }
     if (!pwd) { setError('请输入密码'); return; }
-    // 看图验证码校验（大小写不敏感）
+    // 看图验证码校验（大小写不敏感）：服务端模式先过 /api/admin/captcha
+    // 校验+限流，通过才放行 Supabase Auth 登录尝试；降级模式走前端比对。
     if (!captchaInput.trim()) { setError('请输入验证码'); return; }
-    if (captchaInput.trim().toUpperCase() !== captchaCode) {
+    if (captchaToken) {
+      setLoading(true);
+      try {
+        const r = await fetch('/api/admin/captcha', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: captchaToken, answer: captchaInput.trim(), username: username.trim() }),
+        });
+        const d = await r.json().catch(() => null);
+        if (!r.ok || !d?.ok) {
+          setError(d?.error || '验证码错误，请重新输入');
+          setShake(true);
+          setTimeout(() => setShake(false), 600);
+          setLoading(false);
+          refreshCaptcha();
+          return;
+        }
+      } catch {
+        setError('验证码服务暂时不可用，请点击图片重试');
+        setLoading(false);
+        refreshCaptcha();
+        return;
+      }
+    } else if (captchaInput.trim().toUpperCase() !== captchaCode) {
       setError('验证码错误，请重新输入');
       setShake(true);
       setTimeout(() => setShake(false), 600);
@@ -143,6 +186,7 @@ export default function AdminLogin() {
 
             {/* 看图验证码（判断真人 · 最基础流程） */}
             <CaptchaField
+              image={captchaImage}
               code={captchaCode}
               value={captchaInput}
               onChange={setCaptchaInput}

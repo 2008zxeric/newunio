@@ -68,33 +68,45 @@ export function drawCaptcha(canvas: HTMLCanvasElement, code: string): void {
 }
 
 interface CaptchaFieldProps {
-  /** 当前验证码答案（由父组件生成并管理） */
+  /** 服务端验证码图片 data URL（优先）；为空时回退前端 canvas（code） */
+  image?: string;
+  /** 回退模式的验证码答案（由父组件生成并管理） */
   code: string;
   value: string;
   onChange: (v: string) => void;
   onRefresh: () => void;
 }
 
-/** 验证码输入区：左侧 canvas 图片（点击换一张）+ 右侧输入框 */
-export default function CaptchaField({ code, value, onChange, onRefresh }: CaptchaFieldProps) {
+/** 验证码输入区：左侧图片（服务端 PNG 优先，点击换一张）+ 右侧输入框 */
+export default function CaptchaField({ image, code, value, onChange, onRefresh }: CaptchaFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (canvasRef.current && code) drawCaptcha(canvasRef.current, code);
-  }, [code]);
+    if (!image && canvasRef.current && code) drawCaptcha(canvasRef.current, code);
+  }, [image, code]);
 
   return (
     <div className="space-y-1.5">
       <label className="text-xs font-semibold text-[#b4aca2] tracking-wider uppercase">验证码</label>
       <div className="flex items-stretch gap-2.5">
-        <canvas
-          ref={canvasRef}
-          width={110}
-          height={40}
-          onClick={onRefresh}
-          title="看不清？点击换一张"
-          className="h-11 w-[110px] shrink-0 rounded-xl border border-[#d2c4ad]/25 cursor-pointer select-none"
-        />
+        {image ? (
+          <img
+            src={image}
+            alt="验证码"
+            onClick={onRefresh}
+            title="看不清？点击换一张"
+            className="h-11 w-[132px] shrink-0 rounded-xl border border-[#d2c4ad]/25 cursor-pointer select-none object-cover"
+          />
+        ) : (
+          <canvas
+            ref={canvasRef}
+            width={110}
+            height={40}
+            onClick={onRefresh}
+            title="看不清？点击换一张"
+            className="h-11 w-[110px] shrink-0 rounded-xl border border-[#d2c4ad]/25 cursor-pointer select-none"
+          />
+        )}
         <input
           type="text"
           value={value}
