@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import { ProductItem, Country, Banner, Review, InventoryItem, DictItem } from '../types';
 import { ALL_PRODUCTS } from './catalogData';
 import { DB_IMAGE_MAP } from './catalogData';
+import { TEST_PAYPAL_CODE } from './commerce';
 
 // 规范化产地显示：Supabase origin 原始值写法混杂（France(法国普罗旺斯)、澳洲、印尼、
 // 中国蕲春、'-' 等 137 种），合并时统一为与本地目录一致的写法（国家·地区、' / ' 分隔）。
@@ -405,7 +406,8 @@ export async function fetchProductsFromSupabase(): Promise<ProductItem[]> {
       }
 
       // ── 合并策略：Supabase 真实数据 + catalogData 补全缺失款（225 款完整目录）──
-      const dbProducts = data.map((p: any, idx: number) => ({
+      // TEST- 测试商品不进列表/计数/搜索，仅直达链接可见（commerce.ts）
+      const dbProducts = data.filter((p: any) => p.code !== TEST_PAYPAL_CODE).map((p: any, idx: number) => ({
         id: p.id,
         no: p.sort_order || idx + 1,
         code: p.code || `Y-${idx + 1}`,

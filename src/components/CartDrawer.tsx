@@ -6,7 +6,7 @@ import { useSettings } from '../context/SettingsContext';
 import { useWishlist } from '../hooks/useWishlist';
 import { Order, CartItem } from '../types';
 import { PayPalCheckoutButton } from './PayPalCheckoutButton';
-import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX, SHIPPING_POLICY, CURATED_PRODUCTS } from '../data/commerce';
+import { getSaleMode, getStock, WAITLIST_NOTE_PREFIX, SHIPPING_POLICY, CURATED_PRODUCTS, TEST_PAYPAL_CODE } from '../data/commerce';
 import { useStockVersion } from '../data/stockConfig';
 import { useCurrency, formatPrice, formatAmount, usdInt, parseCnyPrice } from '../lib/useCurrency';
 import { useLang, t } from '../lib/useLang';
@@ -147,7 +147,9 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
     : Math.max(0, directTotal - (market === 'CN' ? couponDiscount : 0));
   const payTotalUsd = Math.round((wholesaleOk ? directUsd * wholesaleDiscount
     : Math.max(0, directUsd - (market === 'US' ? couponDiscount : 0))) * 100) / 100;
-  const shippingUsdCharged = couponFreeShip || payTotalUsd >= mkt.freeShipThreshold ? 0 : (mkt.shipFee || 0);
+  // 纯 $1 测试单免邮（混入正常商品则恢复正常运费规则）
+  const testOnly = directItems.length > 0 && directItems.every((i) => i.code === TEST_PAYPAL_CODE);
+  const shippingUsdCharged = testOnly || couponFreeShip || payTotalUsd >= mkt.freeShipThreshold ? 0 : (mkt.shipFee || 0);
   const couponMeta = couponEffective ? {
     couponCode: coupon!.code, couponDiscount,
     couponSubtotal, couponShippingSaved: couponFreeShip ? (market === 'US' ? 12 : 86) : 0,
@@ -417,7 +419,9 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <div className="px-5 py-4 border-t border-[#d2c4ad]/25 bg-white/60 backdrop-blur-sm space-y-2">
                     {(() => { const cur = market === 'CN' ? cartTotal : cart.reduce((a, i) => a + unitUsd(i) * i.qty, 0); const left = Math.max(0, mkt.freeShipThreshold - cur); const sym = market === 'CN' ? '¥' : '$'; return (
                       <div className="space-y-1.5">
-                        <p className="text-xs text-[#7A6C55]">{left > 0
+                        <p className="text-xs text-[#7A6C55]">{cart.length > 0 && cart.every((i) => i.code === TEST_PAYPAL_CODE)
+                          ? t(lang, '测试订单免邮，总价 $1', 'Test order — free shipping, total $1')
+                          : left > 0
                           ? t(lang, `再加 ${sym}${left.toFixed(2).replace(/\.00$/, '')} 即可免邮${market === 'CN' ? '（满 ¥299 包邮暂定，未满运费 ¥86 暂定）' : '（未满运费 $12）'}`, `Add ${sym}${left.toFixed(2).replace(/\.00$/, '')} more for free shipping (otherwise $12)`)
                           : t(lang, `已满 ${sym}${mkt.freeShipThreshold}，本单免邮${mkt.thresholdTentative ? '（门槛暂定）' : ''}`, `Your order ships free (${sym}${mkt.freeShipThreshold}+)`)}</p>
                         <div className="h-1.5 rounded-full bg-[#EFEDE7] overflow-hidden"><div className="h-full rounded-full bg-[#D4AF37] transition-all" style={{ width: `${Math.min(100, (cur / mkt.freeShipThreshold) * 100)}%` }} /></div>
@@ -664,7 +668,7 @@ export function CartDrawer({ open, onClose, wishlistCodes = [], onRemoveWishlist
                   <PayPalCheckoutButton
                     totalCny={payTotalCny}
                     totalUsd={payTotalUsd}
-                    forceFreeShipping={couponFreeShip}
+                    forceFreeShipping={couponFreeShip || testOnly}
                     description={`UNIO AROMA - ${directItems.map((i) => i.en || i.cn).join(', ')}`.slice(0, 120)}
                     onSuccess={handlePayPalSuccess}
                     onError={(msg) => { setPaypalError(msg); track('paypal_error', { qty: directItems.reduce((a, i) => a + i.qty, 0), valueUsd: directUsd }); }}

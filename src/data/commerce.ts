@@ -13,7 +13,36 @@
  * 缺货订单承诺全额退款。
  */
 
+import type { ProductItem } from '../types';
+
 export const DEFAULT_STOCK = 1;
+
+/**
+ * PayPal $1 测试商品（2026-12-30 Zhou「做一个1usd的测试单」）：
+ * price_piece ¥7.2 ÷ 7.2 = $1.00（与结账整数美元口径一致）。
+ * 仅直达链接 #/collection?product=TEST-PAYPAL-1USD 可见，
+ * 不进首页/系列/搜索/SEO；纯测试单免邮，总价正好 $1。
+ * 测完在后台下架即可（DB 记录见 migration 20261230030000）。
+ */
+export const TEST_PAYPAL_CODE = 'TEST-PAYPAL-1USD';
+export const TEST_PAYPAL_PRODUCT: ProductItem = {
+  no: 0,
+  code: TEST_PAYPAL_CODE,
+  series: 'jing',
+  subgroup: '测试',
+  cn: 'PayPal 测试订单',
+  en: 'PayPal Test Order',
+  origin: 'UNIO AROMA',
+  prices: ['¥7.2/件'],
+  tag: '测试',
+  shortDesc: '内部支付测试 · 请勿购买',
+  description: 'Internal payment test item — please do not purchase. 内部支付测试商品，请勿购买。',
+  coaNumber: '',
+  batchTrace: '',
+  image: '/product-placeholder.svg',
+  isActive: true,
+  stock: 1,
+};
 
 /** 库存覆盖表：code → 库存件数（未列出的默认 1） */
 export const STOCK_OVERRIDES: Record<string, number> = {

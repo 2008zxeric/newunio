@@ -155,7 +155,7 @@ async function main() {
     { headers: { apikey: PUBLISHABLE_KEY } },
   );
   if (!res.ok) throw new Error(`products fetch ${res.status}`);
-  const products = (await res.json()).filter((p) => p.code && /^[A-Za-z0-9-]+$/.test(p.code));
+  const products = (await res.json()).filter((p) => p.code && /^[A-Za-z0-9-]+$/.test(p.code) && !p.code.startsWith('TEST-'));
   if (products.length < 50) throw new Error(`suspiciously few active products: ${products.length}, aborting to keep existing pages`);
 
   const dir = join(ROOT, 'public', 'p');
